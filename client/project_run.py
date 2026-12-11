@@ -1,7 +1,7 @@
 """The Train action for a project that follows STRUCTURE.md:
 check the folder -> lock it on the server -> wait for the seed -> run prep, then train, on a private copy ->
 send logs and alarms while it runs -> upload outputs/. No pause and no resume: any stop closes the run."""
-import hashlib, json, os, shutil, subprocess, sys, tempfile, time, webbrowser
+import collections, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, webbrowser
 import requests
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -50,6 +50,8 @@ def _run(server, H, lock, project, models, confirm, say, cancelled, device, poll
     if not confirm(report["files"], report["skipped"]):
         return None
     vft = project_schema.parse(files["vft.json"])
+    if pf.not_supported(vft):
+        say(f"Training was not started (unsupported). {pf.not_supported(vft)}"); return None
     base = vft["base_model"]
     try:
         say(f"Getting the base model {base['hf_repo']} ...")
@@ -87,6 +89,7 @@ def _run(server, H, lock, project, models, confirm, say, cancelled, device, poll
         if r.status_code != 202:
             lock.clear(); say(f"Server stopped the run: {r.text}"); return run
         time.sleep(poll)
+    flags += alarms.beacon_clock(plan.get("beacon_time"))
 
     if plan.get("replay_env"):
         diff = differences(fingerprint(device), plan["replay_env"])
@@ -121,8 +124,9 @@ def _run(server, H, lock, project, models, confirm, say, cancelled, device, poll
         deadline = time.time() + pf.max_seconds(vft)
         for name, args in pf.steps(vft):
             say(f"Running {name}: python {' '.join(args)}")
-            proc = subprocess.Popen([sys.executable, *args], cwd=work, env=env,
+            proc = subprocess.Popen([sys.executable, *args], cwd=work, env=env, stderr=subprocess.PIPE,
                                     start_new_session=os.name != "nt")
+            errors, reader = _show_errors(proc)
             try:
                 while proc.poll() is None:
                     try:
@@ -138,8 +142,9 @@ def _run(server, H, lock, project, models, confirm, say, cancelled, device, poll
                 _kill(proc); return cancel("cancelled by the user (Ctrl-C)")
             except Exception as e:
                 _kill(proc); return cancel(f"lost contact with the server: {str(e)[:120]}")
+            reader.join(timeout=10)
             if proc.returncode != 0:
-                return cancel(f"incomplete: {name} {end_reason(proc.returncode)}")
+                return cancel(f"incomplete: {name} {end_reason(proc.returncode, ''.join(errors))} (exit code {proc.returncode})")
         try:
             send(force=True)
         except Exception as e:
@@ -175,12 +180,40 @@ def _run(server, H, lock, project, models, confirm, say, cancelled, device, poll
         shutil.rmtree(work, ignore_errors=True)
 
 
-def end_reason(code):
-    if code in (-2, 130, 0xC000013A):
-        return "was interrupted"
-    if code in (-9, -15, 137):
-        return "was killed"
-    return f"crashed (exit code {code})"
+OOM_SIGNS = ("out of memory", "CUDA error", "cuda runtime error", "CUBLAS", "DefaultCPUAllocator: not enough memory", "MemoryError")
+
+
+def end_reason(code, errors=""):
+    """Why training ended, from what is left behind. The first that fits (PLAN rule 2). Only "ok" is complete."""
+    if code == 0:
+        return "ok"
+    if code in (-2, 130, 0xC000013A) or "KeyboardInterrupt" in errors:
+        return "interrupted"
+    if code in (-9, -15, 137, 143):
+        return "killed"
+    if any(sign.lower() in errors.lower() for sign in OOM_SIGNS):
+        return "oom_or_cuda_error"
+    if "Traceback" in errors or 0 < code < 256 or code in (0xC0000005, 0xC0000409):
+        return "crashed"
+    return "unknown_exit"
+
+
+def _show_errors(proc):
+    """Print the training's error output as it comes, and keep its end to explain a crash."""
+    last = collections.deque(maxlen=60)
+
+    def read():
+        for line in iter(proc.stderr.readline, b""):
+            text = line.decode("utf-8", errors="replace")
+            last.append(text)
+            try:
+                sys.stderr.write(text)
+                sys.stderr.flush()
+            except (OSError, UnicodeError, ValueError):
+                pass
+    thread = threading.Thread(target=read, daemon=True)
+    thread.start()
+    return last, thread
 
 
 def _kill(proc):

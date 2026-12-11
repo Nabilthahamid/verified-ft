@@ -1,7 +1,7 @@
 """The alarms of PLAN section 4. They only add a flag to the record; they never change a verdict. The replay decides.
 
   workspace_changed_during_run   a locked file was edited, added or removed while training ran
-  suspend_or_clock_jump          the PC slept, or the clock was changed
+  suspend_or_clock_jump          the PC slept, the clock was changed, or it differs from the public beacon
   secret_excluded                a file looked like it held a token or key, so it was not sent
   outside_train_action           training started in a terminal (seen by the VS Code extension, which writes it
                                  into .vft/alarms.jsonl; the client passes it on)"""
@@ -39,6 +39,14 @@ class ClockWatch:
         if steady > JUMP_SECONDS:
             return [line("suspend_or_clock_jump", f"nothing ran for {steady:.0f} s")]
         return []
+
+
+def beacon_clock(beacon_time, now=None):
+    """PLAN rule 10: the public random number has a known time. A PC clock more than 120 s away from it is flagged."""
+    if not beacon_time:
+        return []
+    off = (time.time() if now is None else now) - beacon_time
+    return [line("suspend_or_clock_jump", f"this PC's clock is {off:+.0f} s from the public random-number service")] if abs(off) > 120 else []
 
 
 class FileWatch:

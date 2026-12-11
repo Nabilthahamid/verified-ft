@@ -28,7 +28,7 @@ Then `Ctrl+Shift+P`, **Verified FT: Set server and token**. The token is kept in
 5. You see which files will be sent. Press **Train**. Recording and training start together.
 6. When the state is `finished`, open the run (click the status bar) and press **Submit for replay** or **Delete**.
 
-**Cancel** closes the run for good. So does a crash, sleep, a power cut, a lost network or closing VS Code. Start again from the beginning.
+**Cancel** closes the run for good. So does a crash, sleep, a power cut, a lost network or closing VS Code. Start again from the beginning. The run's page says why it closed (`incomplete: ...`).
 
 The base model in the template (`local/signs-tiny`) is a small test model. To use it, add it to your model store once:
 
@@ -57,6 +57,9 @@ Keep these, or the server cannot repeat your result:
 - All randomness comes from `VFT_SEED`.
 - Write results only inside `VFT_OUTPUT_DIR`; the final result goes in `VFT_OUTPUT_DIR/final`, as `.safetensors`, `.json` or `.jsonl`.
 - Use deterministic GPU settings, no data-loader workers, no network.
+- One GPU, one process, and always from the beginning: a train command with `--resume...`, `--num_processes`, `--multi_gpu` or similar is refused as `unsupported`.
+
+LoRA, QLoRA (4-bit, needs `bitsandbytes` on your PC and on the server) and a full fine-tune have been tested.
 
 `templates/vft-project-template/src/train.py` is a working example.
 
@@ -78,7 +81,7 @@ A flag is a note on the record. It never changes a result.
 |---|---|
 | `outside_train_action` | A training command ran in a VS Code terminal. |
 | `workspace_changed_during_run` | A project file changed while training ran. |
-| `suspend_or_clock_jump` | The PC slept or its clock changed. |
+| `suspend_or_clock_jump` | The PC slept, its clock changed, or its clock is more than 2 minutes wrong. |
 | `secret_excluded` | A file looked like it held a key or token, so it was not sent. |
 
 ## Run the server (the operator)

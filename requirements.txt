@@ -15,3 +15,6 @@ fastapi
 uvicorn
 python-multipart
 httpx
+
+# Only if you train QLoRA projects (needed on the user PC and on the server):
+# bitsandbytes==0.50.2

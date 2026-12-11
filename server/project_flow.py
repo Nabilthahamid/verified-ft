@@ -46,6 +46,10 @@ class ProjectFlow:
         if problems:
             self._refuse(run_id, problems)
         vft = project_schema.parse(vft_bytes)
+        why = pf.not_supported(vft)
+        if why:
+            self._close(run_id, f"{states.UNSUPPORTED}: {why}")
+            raise HttpError(422, f"{states.UNSUPPORTED}: {why}")
         base = vft["base_model"]
         try:
             model_dir = model_store.resolve(base["hf_repo"], base["commit"], self.models)

@@ -5,6 +5,9 @@ import hashlib, io, os, shlex, zipfile
 RAW, PROCESSED = "data/raw/", "data/processed/"
 RESULT_ENDINGS = (".safetensors", ".json", ".jsonl")
 RAW_CHECKED, BY_LOCKED_CODE, UNVERIFIED = "raw_checked", "processed_by_locked_code", "processed_unverified"
+RESUME_OPTIONS = {"--resume", "--resume_from_checkpoint", "--resume-from-checkpoint", "--resume_from", "--resume-from"}
+MANY_GPU_OPTIONS = {"--nproc_per_node", "--nproc-per-node", "--num_processes", "--num-processes", "--multi_gpu", "--multi-gpu",
+                    "--distributed", "--deepspeed"}
 
 
 class BadArchive(Exception):
@@ -80,8 +83,22 @@ def steps(vft):
     return out
 
 
+def not_supported(vft):
+    """PLAN rules 3 and 4: resuming and training on several GPUs cannot be replayed. Returns why, or None.
+    (A checkpoint to resume from cannot be smuggled in either: weight files are not allowed in the project and
+    outputs/ must be empty.)"""
+    for name, args in steps(vft):
+        options = {a.split("=", 1)[0] for a in args}
+        if options & RESUME_OPTIONS:
+            return f"resume: {name}.command asks to resume from a checkpoint; every run starts from the beginning"
+        if options & MANY_GPU_OPTIONS:
+            return f"multi-gpu: {name}.command asks for several GPUs or processes; only one GPU is supported"
+    return None
+
+
 def train_env(seed, project, model_dir):
-    return {"VFT_SEED": seed, "VFT_OUTPUT_DIR": os.path.join(project, "outputs"), "VFT_BASE_MODEL": model_dir}
+    return {"VFT_SEED": seed, "VFT_OUTPUT_DIR": os.path.join(project, "outputs"), "VFT_BASE_MODEL": model_dir,
+            "CUDA_VISIBLE_DEVICES": "0"}                                  # one GPU, on the user's PC and in the replay
 
 
 def max_seconds(vft):

@@ -20,6 +20,12 @@ def future_round(seconds_ahead=60, fetch=get, now=time.time):
     return round_at(now() + seconds_ahead, info["genesis_time"], info["period"])
 
 
+def time_of(rnd, fetch=get):
+    """The moment (unix time) a round is published."""
+    info = fetch("/info")
+    return info["genesis_time"] + (rnd - 1) * info["period"]
+
+
 def randomness(rnd, fetch=get):
     return fetch(f"/public/{rnd}")["randomness"]   # hex text; the request fails until that round exists
 

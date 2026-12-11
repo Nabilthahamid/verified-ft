@@ -229,7 +229,12 @@ class Service(ProjectFlow, Janitor, Viewer):
     def start_run(self, token):                                           # 1. POST /runs
         owner = self._user(token)
         run_id = uuid.uuid4().hex
-        self._append(run_id, "started", {"run_id": run_id, "started_at": int(self.clock())}, start_owner=owner)
+        try:
+            newest = self.drand.future_round(0)                   # nobody knew this public number before now (rule 10)
+        except Exception:
+            newest = None
+        self._append(run_id, "started", {"run_id": run_id, "started_at": int(self.clock()), "drand_round_at_start": newest},
+                     start_owner=owner)
         self.ids[run_id_bytes(run_id)] = run_id
         self.runtime[run_id] = Runtime(self.clock())
         return run_id
@@ -351,8 +356,12 @@ class Service(ProjectFlow, Janitor, Viewer):
         ents = self._entries(run_id)
         locked, picked, seeded = (self._payload(run_id, k, ents) for k in ("locked", "rows_picked", "seed_made"))
         if locked.get("mode") == "project":
+            try:
+                beacon = self.drand.time_of(seeded["drand_round"])
+            except Exception:
+                beacon = None
             return {"mode": "project", "seed": seeded["seed"], "replay_env": locked.get("replay_env"),
-                    "base_model": locked["base_model"], "label": locked["dataset"]["label"]}
+                    "base_model": locked["base_model"], "label": locked["dataset"]["label"], "beacon_time": beacon}
         rows = decrypt(self._run_key(run_id, locked), self.ipfs.get(picked["rows_cid"]), run_id, "rows")
         return {"rows": [int(x) for x in rows.decode().split(",") if x], "seed": seeded["seed"],
                 "settings": locked["settings"], "trainer_sha256": locked["trainer_sha256"], "replay_env": locked.get("replay_env")}
@@ -545,7 +554,7 @@ class Service(ProjectFlow, Janitor, Viewer):
         now = self.clock()
         for run_id, rt in list(self.runtime.items()):
             if now - rt.last_seen > self.idle:
-                self._close(run_id, f"no message for {self.idle} seconds")
+                self._close(run_id, f"incomplete: no message for {self.idle} seconds")
 
     def recover(self):
         """After a restart: append closed for every run that was still open when the server went down."""
