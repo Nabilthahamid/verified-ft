@@ -74,13 +74,26 @@ class T(unittest.TestCase):
         full_run(rec, "r", u); rec.append("r", "deleted", ph(99), "c")
         self.assertEqual([e["kind"] for e in rec.entries("r")][-2:], ["verdict", "deleted"])
 
-    def test_checker_failed_can_repeat_then_a_verdict_closes_the_open_run(self):
+    def test_checker_failed_can_repeat_then_a_verdict_ends_the_run(self):
         w3, rec = fresh(); u = owner_id("t"); rec.add_user(u)
         full_run(rec, "r", u, upto=8)                                  # ... finished, submitted
         rec.append("r", "checker_failed", ph(1), "c"); rec.append("r", "checker_failed", ph(2), "c")
-        self.assertNotEqual(rec.open_run(u), bytes(32))                # still open
         rec.append("r", "verdict", ph(3), "c")
+        self.assertEqual(rec.state("r")[0], "verdict")
+
+    def test_a_finished_run_does_not_block_a_new_one_and_only_the_newest_can_be_submitted(self):
+        w3, rec = fresh(); u = owner_id("t"); rec.add_user(u)
+        full_run(rec, "old", u, upto=7)                                # ... finished
         self.assertEqual(rec.open_run(u), bytes(32))
+        with self.assertRaises(REVERT): rec.append("old", "superseded", ph(1), "c")     # it is still the newest
+        full_run(rec, "new", u, upto=7)
+        with self.assertRaises(REVERT): rec.append("old", "submitted", ph(2), "c")      # replaced
+        rec.append("old", "superseded", ph(3), "c")
+        for bad in ("submitted", "deleted", "expired"):                                  # the end
+            with self.assertRaises(REVERT): rec.append("old", bad, ph(4), "c")
+        rec.append("new", "submitted", ph(5), "c")
+        for bad in ("superseded", "expired", "deleted"):                                 # a submitted run is kept
+            with self.assertRaises(REVERT): rec.append("new", bad, ph(6), "c")
 
     def test_changed_removed_or_cut_entries_in_a_copy_are_found(self):
         w3, rec = fresh(); u = owner_id("t"); rec.add_user(u); full_run(rec, "r", u)

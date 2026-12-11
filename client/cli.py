@@ -63,7 +63,7 @@ def why_not(server, e):
     if text.startswith("401"):
         return "Could not start: the server did not accept your token. Set it again."
     if "already has an open run" in text:
-        return "Could not start: you already have a run waiting. Open the website and Submit or Delete it first."
+        return "Could not start: you already have a run training. Cancel it first (website or VS Code)."
     return f"Could not start: {text[:200]}"
 
 

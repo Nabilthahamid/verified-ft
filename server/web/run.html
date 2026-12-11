@@ -14,7 +14,7 @@ let last = "";
 
 function tracker(s) {
   const st = s.state, order = ["started", "locked", "rows_picked", "seed_made", "training", "finished", "submitted", "verdict"];
-  const at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, checkpoint: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7 };
+  const at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, checkpoint: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7, superseded: 5, expired: 5 };
   let cur = st === "closed" ? (s.entry_kinds || []).reduce((m, k) => Math.max(m, at[k] ?? 0), 0) : (at[st] ?? 0);
   return `<div class="tracker">${VFT.STEPS.map(([k, name], i) => {
     const cls = st === "closed" && i === cur ? "stop" : i < cur || (i === cur && st === "verdict") ? "done" : i === cur ? "done now" : "";
@@ -29,17 +29,19 @@ function view(t) {
       <b>${E(VFT.RESULT[v.result] || v.result)}</b> — ${E(v.reason)} <span style="color:var(--mute)">(attempt ${E(v.attempt)}, ${E(v.seconds)} s)</span></div>` : "";
   const closed = s.closed_reason ? `<div class="note bad"><b>This run was closed:</b> ${E(s.closed_reason)}. A closed run cannot be resumed. Start again from the beginning.</div>` : "";
   const flags = (s.flags || []).length ? `<div class="note"><b>Flags:</b> ${E(s.flags.join(", "))}. A flag is a note about the run. It does not change the verdict.</div>` : "";
+  const gone = { superseded: "A newer run of yours finished, so this one can no longer be submitted. Its files were removed; its hashes stay on the record.",
+    expired: "Nobody chose Submit or Delete in time. The files were removed; the hashes stay on the record." }[s.state];
   const project = s.mode === "project", m = s.base_model || {}, p = s.project || {};
   const f = s.filter, fil = f && f.kind === "menu" ? JSON.stringify(f.spec) : (f && f.kind) || "";
   const cps = (s.checkpoints || []).map((c) => `<tr><td>${E(c.step)}</td><td>${mono(c.adapter)}</td><td>${mono(c.optimizer)}</td></tr>`).join("");
   const files = Object.entries(s.result_files || {}).map(([n, m]) => `<tr><td>${E(n)}</td><td>${mono(m.sha256)}</td><td>${E(m.size)}</td></tr>`).join("");
   const ents = t.entries.map((e) => `<tr><td>${E(e.seq)}</td><td>${VFT.badge(e.kind)}</td><td>${mono(e.payload_hash)}</td><td><span class="mono" style="word-break:break-all">${E(e.cid)}</span></td></tr>`).join("");
   return `<p><a href="/runs">← All runs</a></p>
-  <div class="bar" style="justify-content:space-between"><div><h1>Run <code style="font-size:.55em">${E(t.run_id)}</code></h1>${VFT.badge(s.state, v && v.result)} ${open ? '<span class="live"><i></i>live</span>' : ""}</div>
+  <div class="bar" style="justify-content:space-between"><div><h1>Run <code style="font-size:.55em">${E(t.run_id)}</code></h1>${VFT.badge(s.state, v && v.result)} ${s.attempts ? `<span style="color:var(--mute)">attempt ${E(s.attempt)} of ${E(s.attempts)}</span>` : ""} ${open ? '<span class="live"><i></i>live</span>' : ""}</div>
     <div>${s.state === "finished" ? '<button class="btn" data-a="submit">Submit for replay</button> ' : ""}${open ? '<button class="btn danger" data-a="cancel">■ Stop (closes the run)</button> ' : ""}${["finished", "closed", "checker_failed", "verdict"].includes(s.state) ? '<button class="btn alt" data-a="delete">Delete files</button>' : ""}</div></div>
   ${tracker(s)}
   <div class="note ${t.chain_ok ? "info" : "bad"}" style="${t.chain_ok ? "border-color:var(--ok);background:var(--okbg)" : ""}"><b>Record check:</b> ${E(t.chain_message)}</div>
-  ${verdictCard}${closed}${flags}
+  ${verdictCard}${closed}${gone ? `<div class="note">${E(gone)}</div>` : ""}${flags}
   <h2 style="margin-top:30px">Locked before training</h2>
   ${project ? kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
     ["Data origin", E(VFT.DATA[s.dataset_label] || s.dataset_label || "")], ["Data hash", mono(s.dataset_sha256 || "")], ["Project files hash", mono(s.codebase_sha256 || "")],

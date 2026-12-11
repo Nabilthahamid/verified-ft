@@ -25,7 +25,7 @@ def main(argv):
         from server.app import build_service_from_env
         svc = build_service_from_env()
         token = secrets.token_urlsafe(32)
-        svc.rec.add_user(owner_id(token))
+        svc.add_user(token)
         print(token)
     elif cmd in ("verify", "retry"):
         from server.app import build_service_from_env

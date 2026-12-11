@@ -10,7 +10,7 @@ import json, os, queue, re, shutil, subprocess, sys, threading, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
-from common.chainrecord import canonical, payload_hash, owner_id, run_id_bytes, NAMES
+from common.chainrecord import canonical, payload_hash, pseudonym, run_id_bytes, NAMES
 from common.crypt import new_key, encrypt, decrypt, wrap_run_key, unwrap_run_key
 from common.cmd import TRAINER_ARGS
 from common.hashing import sha
@@ -21,6 +21,7 @@ from server import drand as drand_module
 from client import lock_rules                                 # the SAME file the user's extension runs
 from server.replay import decide
 from server.errors import HttpError
+from server.janitor import Janitor, KEEP_DAYS, collect_cids
 from server.project_flow import ProjectFlow, public_dataset_check
 from server.project_replay import jail_runner
 
@@ -87,38 +88,22 @@ def clean_settings(raw):
     return out
 
 
-def collect_cids(obj, found=None):
-    """Every IPFS file a payload points to: keys called 'cid' or ending '_cid', and lists called 'cids'."""
-    found = set() if found is None else found
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if isinstance(v, str) and (k == "cid" or k.endswith("_cid")):
-                found.add(v)
-            elif k == "cids" and isinstance(v, list):
-                found.update(x for x in v if isinstance(x, str))
-            else:
-                collect_cids(v, found)
-    elif isinstance(obj, list):
-        for x in obj:
-            collect_cids(x, found)
-    return found
-
-
 class Runtime:
     """Temporary, per open run: the idle timer and log pieces not yet written to the chain."""
     def __init__(self, now):
         self.last_seen, self.pending, self.lock = now, [], threading.RLock()
 
 
-class Service(ProjectFlow):
+class Service(ProjectFlow, Janitor):
     def __init__(self, rec, ipfs, master_key, model_dir, workdir, device="cuda", min_keep=0.7, idle_seconds=120,
                  replay_timeout=6 * 3600, max_attempts=3, drand=drand_module, sandbox=run_sandbox, clock=time.time,
                  limits=None, seed_wait=600, pieces_per_entry=10, trainer=TRAINER, models=None, runner=jail_runner,
-                 public_check=public_dataset_check):
+                 public_check=public_dataset_check, keep_days=KEEP_DAYS):
         self.rec, self.ipfs, self.master, self.model_dir, self.workdir = rec, ipfs, master_key, model_dir, workdir
         self.device, self.min_keep, self.idle, self.replay_timeout = device, min_keep, idle_seconds, replay_timeout
         self.max_attempts, self.drand, self.sandbox, self.clock = max_attempts, drand, sandbox, clock
         self.seed_wait, self.pieces_per_entry = seed_wait, pieces_per_entry
+        self.keep_seconds = keep_days * 86400
         self.limits = dict(dataset=200 << 20, codebase=200 << 20, filter=200_000, file=1 << 30, finish=2 << 30,
                            log_request=2 << 20)
         self.limits.update(limits or {})
@@ -136,6 +121,14 @@ class Service(ProjectFlow):
         os.makedirs(workdir, exist_ok=True)
 
     # ---------- small helpers ----------
+    def owner(self, token):
+        """The user's name on the chain: made with the server's key, so the chain alone does not tell who is who."""
+        return pseudonym(self.master, token)
+
+    def add_user(self, token):
+        with self.chain_lock:
+            self.rec.add_user(self.owner(token))
+
     @property
     def model_sha256(self):
         if self._model_sha is None:
@@ -168,15 +161,15 @@ class Service(ProjectFlow):
 
     def _owner_of(self, run_id):
         with self.chain_lock:
-            owner, _head, seq, _kind = self.rec.c.functions.runs(run_id_bytes(run_id)).call()
-        return bytes(owner) if seq else None
+            info = self.rec.info(run_id_bytes(run_id))
+        return info["owner"] if info["kind"] else None
 
     def _mine(self, run_id, token):
         """The run's state kind, after checking that this token owns it. A run of someone else looks like a missing run."""
         if not re.fullmatch(r"[0-9a-f]{32}", run_id or ""):
             raise HttpError(404, "no such run")
         owner = self._owner_of(run_id)
-        if owner is None or owner != owner_id(token):
+        if owner is None or owner != self.owner(token):
             raise HttpError(404, "no such run")
         rt = self.runtime.get(run_id)
         if rt:
@@ -226,7 +219,7 @@ class Service(ProjectFlow):
     # ---------- the routes' logic, in the order of one run ----------
     def _user(self, token):
         """The owner id of a token the operator has added; anything else is 401."""
-        owner = owner_id(token)
+        owner = self.owner(token)
         with self.chain_lock:
             if not self.rec.c.functions.users(owner).call():
                 raise HttpError(401, "unknown user")
@@ -442,6 +435,10 @@ class Service(ProjectFlow):
                 self._flush(run_id, rt)
             self._append(run_id, "finished", {"files": stored})
         self.runtime.pop(run_id, None)
+        try:
+            self.supersede_older(self.owner(token), run_id)          # only the newest finished run can be submitted
+        except Exception:
+            pass                                                     # the janitor does it later
 
     def cancel(self, run_id, token, reason="cancelled by the user"):     # POST /runs/{id}/cancel
         kind = self._mine(run_id, token)
@@ -452,8 +449,9 @@ class Service(ProjectFlow):
         self._forget(run_id)
 
     def submit(self, run_id, token):                                      # 8. POST /runs/{id}/submit
-        if self._mine(run_id, token) != "finished":
-            raise HttpError(409, "only a finished run can be submitted")
+        kind = self._mine(run_id, token)
+        if kind != "finished":
+            raise HttpError(409, f"only a finished run can be submitted; this one is {kind}")
         self._append(run_id, "submitted", {})
         self.jobs.put(run_id)
 
@@ -461,21 +459,7 @@ class Service(ProjectFlow):
         kind = self._mine(run_id, token)
         if kind not in DELETABLE:
             raise HttpError(409, f"a run in state {kind} cannot be deleted")
-        ents = self._entries(run_id)
-        cids = set()
-        for e in ents:                                                     # the files each payload points to
-            try:
-                collect_cids(json.loads(self.ipfs.get(e["cid"])), cids)
-            except Exception:
-                pass
-        self._append(run_id, "deleted", {"files_removed": len(cids)})    # the chain refuses it if the state is wrong
-        for cid in cids:                                                   # payloads of hashes stay: they are the audit trail
-            try:
-                self.ipfs.unpin(cid)
-            except Exception:
-                pass
-        self.ipfs.gc()
-        self._forget(run_id)
+        self._drop_files(run_id, "deleted")                               # payloads of hashes stay: they are the audit trail
 
     # ---------- the website's reads ----------
     def run_id_of(self, run_hash):
@@ -494,11 +478,11 @@ class Service(ProjectFlow):
         with self.chain_lock:
             hashes = self.rec.runs_of(owner)
         out = []
-        for h in hashes:
+        for attempt, h in enumerate(hashes, start=1):                 # every Train is one attempt, and stays counted
             rid = self.run_id_of(h)
             if rid:
                 kind, seq = self._state(rid)
-                out.append({"run_id": rid, "state": kind, "entries": seq})
+                out.append({"run_id": rid, "state": kind, "entries": seq, "attempt": attempt})
         return out
 
     def describe(self, run_id, token):
@@ -548,7 +532,10 @@ class Service(ProjectFlow):
                    "base_model": lk.get("base_model"), "project": lk.get("vft"),
                    "checkpoints": by.get("checkpoint", []), "result_files": {n: {"sha256": m["sha256"], "size": m["size"]} for n, m in (fin.get("files") or {}).items()},
                    "verdicts": [{"kind": e["kind"], **e["payload"]} for e in out if e["kind"] in ("verdict", "checker_failed")],
-                   "closed_reason": g("closed").get("reason")}
+                   "closed_reason": g("closed").get("reason"), "replaced_by": g("superseded").get("by")}
+        with self.chain_lock:
+            attempts = [bytes(h) for h in self.rec.runs_of(self.owner(token))]
+        summary["attempt"], summary["attempts"] = attempts.index(run_id_bytes(run_id)) + 1, len(attempts)
         return {"run_id": run_id, "chain_ok": ok, "chain_message": msg, "summary": summary, "entries": out}
 
     # ---------- timers, restart, workers ----------
@@ -579,9 +566,13 @@ class Service(ProjectFlow):
 
     def start_background(self, sweep_every=10):
         def sweeper():
+            next_clean = 0.0                                          # once at start, then every hour
             while not self._stop.wait(sweep_every):
                 try:
                     self.sweep()
+                    if time.time() >= next_clean:
+                        next_clean = time.time() + 3600
+                        self.clean()
                 except Exception:
                     pass
 

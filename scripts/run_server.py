@@ -10,7 +10,7 @@ import argparse, os, re, secrets, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
-from common.chainrecord import ChainRecord, owner_id
+from common.chainrecord import ChainRecord
 from common.crypt import new_key
 from server.ipfs import Ipfs
 from server.nodes import Nodes
@@ -47,7 +47,7 @@ def record(nodes):
     return rec
 
 
-def add_user(rec, data, name):
+def add_user(service, data, name):
     if not re.fullmatch(r"[A-Za-z0-9_\-]{1,40}", name):
         sys.exit("A user name may hold letters, digits, - and _ only.")
     folder = os.path.join(data, "tokens")
@@ -57,7 +57,7 @@ def add_user(rec, data, name):
         print(f"{name} already has a token: {path}")
         return
     token = secrets.token_urlsafe(24)
-    rec.add_user(owner_id(token))
+    service.add_user(token)
     with open(path, "x") as f:
         f.write(token)
     print(f"Token for {name} written to {path}")
@@ -86,10 +86,10 @@ def main():
     a.add_argument("--port", type=int, default=8000)
     a.add_argument("--add-user", action="append", default=[], metavar="NAME")
     a = a.parse_args()
-    nodes, rec, service = build(a.data, os.path.abspath(a.model), a.device)
+    nodes, _, service = build(a.data, os.path.abspath(a.model), a.device)
     try:
         for name in a.add_user or ([] if os.path.isdir(os.path.join(nodes.data, "tokens")) else ["me"]):
-            add_user(rec, nodes.data, name)
+            add_user(service, nodes.data, name)
         print(f"Server data: {nodes.data}")
         print(f"Website: http://127.0.0.1:{a.port}   (Ctrl+C stops the server; nothing is lost)", flush=True)
         uvicorn.run(create_app(service), host="127.0.0.1", port=a.port, log_level="warning")

@@ -102,7 +102,7 @@ class RealNodes(unittest.TestCase):
 
         n, rec, svc = server()
         for name in ("alice", "bob"):
-            add_user(rec, self.data, name)
+            add_user(svc, self.data, name)
         alice, bob = token("alice"), token("bob")
         checked = train(svc, alice)
         svc.submit(checked, alice)

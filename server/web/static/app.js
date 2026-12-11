@@ -20,14 +20,14 @@ const VFT = (() => {
 
   const OPEN = ["started", "locked", "rows_picked", "seed_made", "log_piece", "checkpoint"];
   const STEPS = [["started", "Started"], ["locked", "Inputs locked"], ["rows_picked", "Rows picked"], ["seed_made", "Seed made"], ["training", "Training"], ["finished", "Finished"], ["submitted", "Submitted"], ["verdict", "Verdict"]];
-  const LABEL = { started: "Started", locked: "Locked", rows_picked: "Rows picked", seed_made: "Seed made", log_piece: "Training", checkpoint: "Training", finished: "Finished", submitted: "Replaying", verdict: "Verdict", closed: "Closed", checker_failed: "Checker failed", deleted: "Deleted" };
+  const LABEL = { started: "Started", locked: "Locked", rows_picked: "Rows picked", seed_made: "Seed made", log_piece: "Training", checkpoint: "Training", finished: "Finished", submitted: "Replaying", verdict: "Verdict", closed: "Closed", checker_failed: "Checker failed", deleted: "Deleted", superseded: "Replaced by a newer run", expired: "Expired" };
   // only "reject" counts against the user, so it is the only result shown as bad
   const RESULT = { accept: "Accepted", reject: "Rejected", unsupported: "Could not be checked", environment_mismatch: "Server software changed" };
   const DATA = { raw_checked: "Raw data checked against the public dataset", processed_by_locked_code: "Processed by the locked code (the replay repeats it)", processed_unverified: "Processed data, origin not checked" };
   function badge(state, result) {
     let c = "";
     if (state === "verdict") c = result === "accept" ? "ok" : result === "reject" ? "bad" : "warn";
-    else if (state === "closed") c = "bad"; else if (state === "checker_failed") c = "warn"; else if (state === "deleted") c = "gray"; else if (state === "finished") c = "ok";
+    else if (state === "closed") c = "bad"; else if (state === "checker_failed") c = "warn"; else if (["deleted", "superseded", "expired"].includes(state)) c = "gray"; else if (state === "finished") c = "ok";
     const name = state === "verdict" && result ? (RESULT[result] || result) : (LABEL[state] || state);
     return `<span class="badge ${c}">${esc(name)}</span>`;
   }

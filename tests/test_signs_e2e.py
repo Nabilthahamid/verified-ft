@@ -51,7 +51,7 @@ class Signs(Base):
     def setUpClass(cls):
         super().setUpClass()
         cls.tok3, cls.tok4 = "token-three", "token-four"
-        for t in (cls.tok3, cls.tok4): cls.rec.add_user(owner_id(t))
+        for t in (cls.tok3, cls.tok4): cls.svc.add_user(t)
         cls.test_path = os.path.join(SIGNS, "test.jsonl")
 
     @classmethod
@@ -63,7 +63,7 @@ class Signs(Base):
     def tearDown(self):
         """Leave no open run for any user: close it, or delete it if it already finished."""
         for t in (self.tok, self.tok3, self.tok4, self.tok2):
-            h = self.rec.open_run(owner_id(t))
+            h = self.rec.open_run(self.svc.owner(t))
             if not any(h): continue
             rid = self.svc.run_id_of(h); kind = self.rec.state(rid)[0]
             if kind in ("started", "locked", "rows_picked", "seed_made", "log_piece", "checkpoint"): self.svc._close(rid, "test cleanup")
@@ -320,9 +320,9 @@ class Signs(Base):
         self.assertNotIn(b"secret", b"".join(self.ipfs.blobs.values()))                # never stored, not even encrypted
 
     def test_46_user_does_not_confirm_nothing_is_sent(self):
-        before = len(self.rec.runs_of(owner_id(self.tok)))
+        before = len(self.rec.runs_of(self.svc.owner(self.tok)))
         self.assertIsNone(self.start_with(confirm=lambda f, s: False))
-        self.assertEqual(len(self.rec.runs_of(owner_id(self.tok))), before); self.say("user presses No on the file list", "nothing sent", "")
+        self.assertEqual(len(self.rec.runs_of(self.svc.owner(self.tok))), before); self.say("user presses No on the file list", "nothing sent", "")
 
     def test_47_cancel_in_the_middle_then_start_again(self):
         run = self.start_with(settings=FULL, cancelled=lambda: self.kind_of_open() == "checkpoint")
@@ -331,7 +331,7 @@ class Signs(Base):
         run2 = self.start_with(settings=FAST); self.assertEqual(self.kind(run2), "finished")        # a new Start is allowed
 
     def kind_of_open(self):
-        h = self.rec.open_run(owner_id(self.tok))
+        h = self.rec.open_run(self.svc.owner(self.tok))
         return self.rec.state(self.svc.run_id_of(h))[0] if any(h) else None
 
     def test_48_client_with_another_trainer_file_is_stopped_before_training(self):

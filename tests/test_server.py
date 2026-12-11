@@ -67,7 +67,7 @@ class Base(unittest.TestCase):
         for name in ("state", "open_run", "runs_of", "entries", "verify", "add_user", "start", "append"):
             setattr(cls.rec, name, cls._locked(getattr(cls.rec, name), cls.svc.chain_lock))   # eth-tester is not thread-safe
         cls.tok, cls.tok2 = "token-one", "token-two"
-        for t in (cls.tok, cls.tok2): cls.rec.add_user(owner_id(t))
+        for t in (cls.tok, cls.tok2): cls.svc.add_user(t)
         port = free_port()
         cls.server = uvicorn.Server(uvicorn.Config(create_app(cls.svc, background=False), port=port, log_level="error"))
         threading.Thread(target=cls.server.run, daemon=True).start()
@@ -95,7 +95,7 @@ class Base(unittest.TestCase):
     def close_open_run(self):
         """Leave no open run behind (for any test user), so the next test can Start: close it, or delete it if it already finished."""
         for t in (self.tok, self.tok2):
-            h = self.rec.open_run(owner_id(t))
+            h = self.rec.open_run(self.svc.owner(t))
             if not any(h): continue
             rid = self.svc.run_id_of(h); kind = self.rec.state(rid)[0]
             if kind in ("started", "locked", "rows_picked", "seed_made", "log_piece", "checkpoint"): self.svc._close(rid, "test cleanup")

@@ -6,7 +6,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
 import uvicorn
 from web3 import Web3, EthereumTesterProvider
-from common.chainrecord import ChainRecord, owner_id
+from common.chainrecord import ChainRecord
 from common.crypt import new_key
 from server.app import create_app
 from server.ipfs import MemoryIpfs
@@ -19,8 +19,8 @@ a = a.parse_args()
 w3 = Web3(EthereumTesterProvider())
 rec = ChainRecord.deploy(w3, w3.eth.accounts[0])
 token = secrets.token_urlsafe(16)
-rec.add_user(owner_id(token))
 svc = Service(rec, MemoryIpfs(), new_key(), a.model_dir, os.path.join("/tmp" if os.name != "nt" else ".", "demo_work"), device=a.device,
               sandbox=run_sandbox)
+svc.add_user(token)
 print(f"\nTOKEN: {token}\nWebsite: http://localhost:{a.port}/runs#token={token}\n", flush=True)
 uvicorn.run(create_app(svc), host=a.host, port=a.port, log_level="warning")

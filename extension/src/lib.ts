@@ -2,7 +2,7 @@
 
 export interface Problem { check: number; message: string; }
 export interface Report { problems: Problem[]; files: string[]; skipped: [string, string][]; outputs: string[]; }
-export interface RunInfo { run_id: string; state: string; entries: number; }
+export interface RunInfo { run_id: string; state: string; entries: number; attempt?: number; }
 
 export function parseRunId(line: string): string | null {
   const m = /^RUN_ID ([0-9a-f]{32})\s*$/.exec(line);
@@ -68,6 +68,9 @@ export function traceHtml(t: any): string {
 <style>body{font-family:var(--vscode-font-family);padding:12px 18px}table{border-collapse:collapse;width:100%;margin:6px 0 18px}td,th{border-bottom:1px solid var(--vscode-panel-border);padding:3px 8px;text-align:left;font-size:12px}
 h2{margin:18px 0 4px;font-size:14px}code{font-family:var(--vscode-editor-font-family)}.ok{color:var(--vscode-testing-iconPassed)}.bad{color:var(--vscode-errorForeground)}button{margin-right:8px;padding:4px 12px}</style></head><body>
 <h1 style="font-size:17px">Run <code>${esc(t.run_id)}</code> · <b>${esc(s.state)}</b></h1>
+${s.attempts ? `<p>Attempt ${esc(s.attempt)} of ${esc(s.attempts)}</p>` : ""}
+${s.replaced_by ? "<p>Replaced by a newer run. Its files were removed.</p>" : ""}
+${s.state === "expired" ? "<p>Expired: nobody chose Submit or Delete in time. Its files were removed.</p>" : ""}
 <p class="${t.chain_ok ? "ok" : "bad"}">Record check: ${esc(t.chain_message)}</p>
 ${s.closed_reason ? `<p class="bad">Closed: ${esc(s.closed_reason)}. A closed run cannot be resumed; start again from the beginning.</p>` : ""}
 ${flags}

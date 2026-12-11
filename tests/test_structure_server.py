@@ -23,13 +23,13 @@ class Structure(Base):
         self.assertEqual((r.status_code, r.json()["problems"]), (200, []))
 
     def test_a_broken_project_is_refused_and_nothing_is_recorded(self):
-        before = len(self.rec.runs_of(owner_id(self.tok)))
+        before = len(self.rec.runs_of(self.svc.owner(self.tok)))
         files, vft = self.template()
         files["src/model.pt"] = 10
         del files["data/DATASET.md"]
         r = self.check(files, vft.replace('"commit": "0000000000000000000000000000000000000001"', '"commit": "main"'))
         self.assertEqual({p["check"] for p in r.json()["problems"]}, {2, 3, 7})
-        self.assertEqual(len(self.rec.runs_of(owner_id(self.tok))), before)
+        self.assertEqual(len(self.rec.runs_of(self.svc.owner(self.tok))), before)
 
     def test_the_client_and_the_server_use_one_file(self):
         import server.service

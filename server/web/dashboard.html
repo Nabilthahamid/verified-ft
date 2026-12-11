@@ -23,15 +23,15 @@ function draw() {
   app.innerHTML = `<div class="bar" style="justify-content:space-between"><div><h1>My runs</h1><span class="live"><i></i>updates every 5 seconds</span></div>
     <div><a class="btn" href="/start">How to start a run</a> <button class="btn alt" id="out">Sign out</button></div></div>
     <div class="stats">
-      <div class="stat"><b>${list.length}</b><span>runs in total</span></div>
+      <div class="stat"><b>${list.length}</b><span>attempts (every Train counts)</span></div>
       <div class="stat"><b>${n((r) => VFT.OPEN.includes(r.state))}</b><span>running now</span></div>
       <div class="stat"><b>${n((r) => r.state === "finished" || r.state === "submitted")}</b><span>waiting for you or the checker</span></div>
       <div class="stat"><b style="color:var(--ok)">${n((r) => results[r.run_id] === "accept")}</b><span>accepted</span></div>
       <div class="stat"><b style="color:var(--bad)">${n((r) => r.state === "closed" || results[r.run_id] === "reject")}</b><span>closed or rejected</span></div>
     </div>
     <input type="search" id="q" placeholder="Search by run id or state" value="${E(q)}">
-    ${rows.length ? `<div class="tbl"><table><tr><th>Run</th><th>State</th><th>Entries on the record</th><th></th></tr>${rows.map((r) =>
-      `<tr><td><code>${E(r.run_id)}</code></td><td>${VFT.badge(r.state, results[r.run_id])}</td><td>${r.entries}</td><td><a class="btn alt sm" href="/runs/${E(r.run_id)}">Open</a></td></tr>`).join("")}</table></div>`
+    ${rows.length ? `<div class="tbl"><table><tr><th>Attempt</th><th>Run</th><th>State</th><th>Entries on the record</th><th></th></tr>${rows.map((r) =>
+      `<tr><td>${E(r.attempt)}</td><td><code>${E(r.run_id)}</code></td><td>${VFT.badge(r.state, results[r.run_id])}</td><td>${r.entries}</td><td><a class="btn alt sm" href="/runs/${E(r.run_id)}">Open</a></td></tr>`).join("")}</table></div>`
       : `<div class="empty"><b>${list.length ? "No run matches your search." : "No runs yet."}</b><br>${list.length ? "" : 'Start one from VS Code. <a href="/start">Install guide</a>'}</div>`}`;
   document.getElementById("out").onclick = VFT.signOut;
   const qi = document.getElementById("q"); qi.oninput = () => { q = qi.value.trim(); const p = qi.selectionStart; draw(); const n2 = document.getElementById("q"); n2.focus(); n2.setSelectionRange(p, p); };

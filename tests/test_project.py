@@ -38,7 +38,7 @@ class ProjectRun(Base):
 
     def setUp(self):
         self.tok = "token-" + self.id()                     # one open run per user, so every test is its own user
-        self.rec.add_user(owner_id(self.tok))
+        self.svc.add_user(self.tok)
 
     def project(self, train=None, steps=6):
         """A copy of the template that uses the tiny test model."""

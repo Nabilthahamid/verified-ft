@@ -9,7 +9,7 @@ sys.path.insert(0, ROOT)
 import uvicorn
 from web3 import Web3, EthereumTesterProvider
 from common import model_store
-from common.chainrecord import ChainRecord, owner_id
+from common.chainrecord import ChainRecord
 from common.crypt import new_key
 from server.app import create_app
 from server.ipfs import MemoryIpfs
@@ -34,8 +34,8 @@ with open(os.path.join(profile, "User", "settings.json"), "w") as f:
 w3 = Web3(EthereumTesterProvider())
 rec = ChainRecord.deploy(w3, w3.eth.accounts[0])
 token = os.urandom(16).hex()
-rec.add_user(owner_id(token))
 svc = Service(rec, MemoryIpfs(), new_key(), a.model, os.path.join(work, "server"), device="cuda", models=store)
+svc.add_user(token)
 s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
 server = uvicorn.Server(uvicorn.Config(create_app(svc), host="127.0.0.1", port=port, log_level="warning"))
 threading.Thread(target=server.run, daemon=True).start()
