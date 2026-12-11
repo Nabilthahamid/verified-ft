@@ -4,6 +4,7 @@ transformers
 peft
 safetensors
 accelerate
+pyyaml
 datasets
 cryptography
 requests

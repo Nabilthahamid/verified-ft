@@ -2,7 +2,7 @@
   python scripts/setup_client.py                   # PyTorch for your GPU if one is found, otherwise CPU
   python scripts/setup_client.py --torch cpu       # force CPU
   python scripts/setup_client.py --torch cu130     # force a CUDA build (cu126, cu128, cu130 ...)
-  python scripts/setup_client.py --install-extension   # also copy the VS Code extension into your VS Code
+  python scripts/setup_client.py --install-extension   # also build the VS Code extension and copy it into your VS Code (needs Node.js)
 It makes ./.venv, installs PyTorch and requirements-client.txt, checks the install, and prints the two paths to put in VS Code."""
 import argparse, os, shutil, subprocess, sys
 
@@ -32,6 +32,25 @@ def cuda_tag():
         return "cu128"
 
 
+def install_extension(extensions=None):
+    """Build the TypeScript extension and put it where VS Code looks for extensions."""
+    source = os.path.join(ROOT, "extension")
+    npm = shutil.which("npm")
+    if not npm:
+        sys.exit("Node.js is needed to build the extension (npm was not found).")
+    for cmd in ((npm, "install", "--no-audit", "--no-fund"), (npm, "run", "compile")):
+        print("+", " ".join(cmd), flush=True)
+        subprocess.run(cmd, cwd=source, check=True)
+    base = extensions or os.path.join(os.path.expanduser("~"), ".vscode", "extensions")
+    dest = os.path.join(base, "verified-ft.verified-ft-0.1.0")
+    shutil.rmtree(dest, ignore_errors=True)
+    os.makedirs(dest)
+    shutil.copy(os.path.join(source, "package.json"), dest)
+    for folder in ("out", "media"):
+        shutil.copytree(os.path.join(source, folder), os.path.join(dest, folder))
+    print("VS Code extension copied to", dest, "(restart VS Code)")
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--torch", default="auto", help="auto, cpu, or a CUDA tag such as cu128")
@@ -50,15 +69,10 @@ def main():
     run(py, "-m", "pip", "install", "-r", os.path.join(ROOT, "requirements-client.txt"))
     run(py, "-c", "import torch, transformers, peft, safetensors, requests; print('torch', torch.__version__, 'cuda available:', torch.cuda.is_available())")
     if a.install_extension:
-        for base in (os.path.join(os.path.expanduser("~"), ".vscode", "extensions"),):
-            dest = os.path.join(base, "verified-ft.verified-ft-0.1.0")
-            shutil.rmtree(dest, ignore_errors=True)
-            shutil.copytree(os.path.join(ROOT, "vscode-extension"), dest, ignore=shutil.ignore_patterns("test", "node_modules"))
-            print("VS Code extension copied to", dest, "(restart VS Code)")
+        install_extension()
     print("\nDone. In VS Code settings (search 'Verified Fine-Tuning') set:")
     print("  verifiedFt.pythonPath =", py)
     print("  verifiedFt.clientPath =", ROOT)
-    print("  verifiedFt.modelDir   = the folder of your fixed base model")
     print('Then press Ctrl+Shift+P and run "Verified FT: Set server and token".')
 
 

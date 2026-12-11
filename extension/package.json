@@ -1,0 +1,50 @@
+{
+  "name": "verified-ft",
+  "displayName": "Verified Fine-Tuning",
+  "description": "Train once with the Train action: the run is locked, recorded, and later replayed by the server.",
+  "version": "0.2.0",
+  "publisher": "verified-ft",
+  "engines": { "vscode": "^1.93.0" },
+  "categories": ["Machine Learning", "Other"],
+  "main": "./out/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Viewing runs works. Training runs the project's code, so Train needs a trusted folder.",
+      "restrictedConfigurations": ["verifiedFt.pythonPath", "verifiedFt.clientPath", "verifiedFt.server", "verifiedFt.modelStore"]
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      { "command": "verifiedFt.train", "title": "Verified FT: Train" },
+      { "command": "verifiedFt.cancel", "title": "Verified FT: Cancel training (closes the run for good)" },
+      { "command": "verifiedFt.newProject", "title": "Verified FT: Create project from template" },
+      { "command": "verifiedFt.setup", "title": "Verified FT: Set server and token" },
+      { "command": "verifiedFt.runs", "title": "Verified FT: My runs and trace" },
+      { "command": "verifiedFt.rules", "title": "Verified FT: Rules of use" }
+    ],
+    "viewsContainers": { "activitybar": [ { "id": "verifiedFt", "title": "Verified FT", "icon": "media/icon.svg" } ] },
+    "views": { "verifiedFt": [ { "type": "webview", "id": "verifiedFt.panel", "name": "Train" } ] },
+    "configuration": {
+      "title": "Verified Fine-Tuning",
+      "properties": {
+        "verifiedFt.server": { "type": "string", "default": "http://127.0.0.1:8000", "description": "Address of the verification server." },
+        "verifiedFt.pythonPath": { "type": "string", "default": "python", "description": "Python of the environment where training runs (see USER_GUIDE.md)." },
+        "verifiedFt.clientPath": { "type": "string", "default": "", "description": "The verified-ft folder (it holds client/, common/ and templates/)." },
+        "verifiedFt.modelStore": { "type": "string", "default": "", "description": "Folder for downloaded base models. Empty: .vft/models in your home folder." },
+        "verifiedFt.device": { "type": "string", "default": "", "description": "cuda or cpu. Empty: cuda if available." }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "tsc -p . && node --test test/lib.test.js test/alarms.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "1.93.0",
+    "typescript": "^5.6.0"
+  }
+}

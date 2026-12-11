@@ -2,29 +2,29 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const http = require("node:http");
-const { PRESETS, buildSpec, parseRunId, Api, traceHtml, esc } = require("../lib");
+const { parseRunId, parseReport, problemLines, Api, traceHtml, esc } = require("../out/lib");
 
 test("run id line is parsed, nothing else is", () => {
   assert.strictEqual(parseRunId("RUN_ID " + "ab".repeat(16)), "ab".repeat(16));
   for (const bad of ["RUN_ID abc", "run_id " + "ab".repeat(16), "Training started.", "RUN_ID " + "zz".repeat(16)]) assert.strictEqual(parseRunId(bad), null);
 });
 
-test("presets build specs the server accepts", () => {
-  const spec = JSON.parse(buildSpec([...PRESETS[1].build("500"), ...PRESETS[3].build(), ...PRESETS[5].build("0.8"), ...PRESETS[6].build("a, b ,")]));
-  assert.deepStrictEqual(spec.filters, [{ type: "max_output_chars", value: 500 }, { type: "drop_duplicates", field: "instruction" }, { type: "keep_fraction", value: 0.8 }, { type: "label_in", values: ["a", "b"] }]);
-  assert.deepStrictEqual(JSON.parse(buildSpec(PRESETS[0].build())), { filters: [] });
+test("the structure report is read from the last line, problems are listed", () => {
+  const r = parseReport('some warning\n{"problems":[{"check":3,"message":"requirements.txt is missing"}],"files":[],"skipped":[],"outputs":[]}\n');
+  assert.deepStrictEqual(problemLines(r.problems), ["check 3: requirements.txt is missing"]);
+  assert.throws(() => parseReport("Traceback"));
 });
 
 test("html is escaped", () => { assert.strictEqual(esc('<img src=x onerror="1">'), "&lt;img src=x onerror=&quot;1&quot;&gt;"); });
 
-test("trace page shows state, hashes, verdict and escapes server text", () => {
+test("trace page shows state, label, flags, verdict and escapes server text", () => {
   const t = { run_id: "r1", chain_ok: true, chain_message: "all 3 entries match", entries: [{ seq: 1, kind: "started", payload_hash: "a".repeat(64), cid: "mem1", payload: {} }],
-    summary: { state: "verdict", dataset_sha256: "d".repeat(64), codebase_sha256: "c".repeat(64), environment_sha256: "e".repeat(64), filter: { kind: "menu", spec: { filters: [] } },
-      rows_kept: 90, dataset_rows: 100, share_kept: 0.9, settings: { steps: 10 }, trainer_sha256: "t", base_model_sha256: "m", seed: "s", drand_round: 5, log_pieces: 3,
-      checkpoints: [{ step: 10, adapter: "1".repeat(64), optimizer: "2".repeat(64) }], result_files: { "manifest.json": { sha256: "f".repeat(64), size: 9 } },
-      verdicts: [{ kind: "verdict", result: "accept", reason: "<script>x</script>", attempt: 1, seconds: 2 }] } };
+    summary: { state: "verdict", dataset_label: "processed_unverified", project: { name: "demo", method: "lora" }, base_model: { hf_repo: "org/m", commit: "1".repeat(40) },
+      flags: ["workspace_changed_during_run"], log_pieces: 3, result_files: { "final/a.json": { sha256: "f".repeat(64), size: 9 } },
+      verdicts: [{ kind: "verdict", result: "unsupported", reason: "<script>x</script>", attempt: 1, seconds: 2 }] } };
   const h = traceHtml(t);
-  assert.match(h, /verdict/); assert.match(h, /90 of 100 \(90\.0%\)/); assert.match(h, /accept/); assert.ok(!h.includes("<script>x</script>"));
+  assert.match(h, /unsupported/); assert.match(h, /origin not checked/); assert.match(h, /workspace_changed_during_run/); assert.match(h, /org\/m @ 111111111111/);
+  assert.ok(!h.includes("<script>x</script>"));
   assert.ok(!h.includes("Submit for replay"), "no Submit button after a verdict"); assert.match(h, /Delete files/);
   t.summary.state = "finished"; assert.match(traceHtml(t), /Submit for replay/);
   t.summary.state = "closed"; t.summary.closed_reason = "cancelled"; assert.match(traceHtml(t), /cannot be resumed/);

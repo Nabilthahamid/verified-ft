@@ -8,22 +8,39 @@
 
 <h2>The rules</h2>
 <div class="steps">
-  <div class="step"><div><b>Everything is locked before training starts</b><span>Dataset, codebase, data filter, settings, trainer hash, base model hash and the PC's software are hashed and stored encrypted. The hashes go on the record. Only then is the seed made.</span></div></div>
-  <div class="step"><div><b>You do not choose the training rows</b><span>The filter is a fixed menu. No user code runs.</span></div></div>
-  <div class="step"><div><b>Nothing can be paused, edited or resumed</b><span>The trainer reads a private read-only copy of the dataset, so editing the original file during training changes nothing.</span></div></div>
-  <div class="step"><div><b>Any stop closes the run for good</b><span>Cancel, closing VS Code, killing the program, a crash, a power cut or a lost network. The run is closed at once if the client can still say so, otherwise after 120 s of silence, and again at the next Start on that PC.</span></div></div>
-  <div class="step"><div><b>Everything is traceable</b><span>Every step is an entry with a hash. The run page shows all of it.</span></div></div>
-  <div class="step"><div><b>The server checks by training again</b><span>A match is <code>accept</code>. Anything else is <code>reject</code> with the reason. A crash of the server's own checker is <code>checker_failed</code>, never a reject.</span></div></div>
+  <div class="step"><div><b>Follow the project structure</b><span>It is checked before Train and again on the server. A project that breaks it is refused; that is not a reject.</span></div></div>
+  <div class="step"><div><b>Train only with the Train action</b><span>Training started in a terminal is not recorded and cannot be submitted.</span></div></div>
+  <div class="step"><div><b>One run at a time on one PC</b><span>Finish, cancel, submit or delete before the next.</span></div></div>
+  <div class="step"><div><b>Code and data stay in the project folder</b><span>The base model comes from Hugging Face with a fixed commit.</span></div></div>
+  <div class="step"><div><b>No secrets in the folder</b><span><code>.env</code>, keys and tokens are skipped. A run that needs them fails.</span></div></div>
+  <div class="step"><div><b>Your training code follows three rules</b><span>Read the seed from <code>VFT_SEED</code>, write only inside <code>outputs/</code>, use no network. The server runs your code in a locked box that blocks the rest.</span></div></div>
+  <div class="step"><div><b>Any stop closes the run for good</b><span>Cancel, crash, sleep, power cut, lost network or closing VS Code. There is no resume.</span></div></div>
+  <div class="step"><div><b>Keep the PC awake and online</b><span>A silent run is closed after 120 seconds.</span></div></div>
+  <div class="step"><div><b>Do not edit files during a run</b><span>Edits do not change the run, but they are flagged on the record.</span></div></div>
+  <div class="step"><div><b>Same software as the server</b><span>OS, PyTorch, CUDA, GPU and libraries must match. A different PC cannot start.</span></div></div>
+  <div class="step"><div><b>One GPU, no notebooks</b><span>Multi-GPU training is not supported.</span></div></div>
+  <div class="step"><div><b>Submit or Delete when it finishes</b><span>A finished run waits for your choice.</span></div></div>
+  <div class="step"><div><b>The operator can read your files</b><span>The replay needs them.</span></div></div>
 </div>
 
+<h2 style="margin-top:44px">What the result means</h2>
+<div class="tbl"><table>
+<tr><th>Result</th><th>Meaning</th></tr>
+<tr><td>Accepted</td><td>The server ran your locked code again and got the same result.</td></tr>
+<tr><td>Rejected</td><td>Two server runs agreed with each other and differed from yours. This is the only result that counts against you.</td></tr>
+<tr><td>Could not be checked (<code>unsupported</code>)</td><td>Two server runs differed from each other (the code is not repeatable), or the code tried to use the network or files outside the project.</td></tr>
+<tr><td>Server software changed (<code>environment_mismatch</code>)</td><td>The server was updated after your run. Never a reject.</td></tr>
+<tr><td>Checker failed</td><td>The server's own run crashed or timed out. Never a reject.</td></tr>
+</table></div>
+
 <h2 style="margin-top:44px">What a match proves</h2>
-<div class="note info">The submitted adapter was produced by the fixed trainer from the locked dataset, with the rows chosen by the filter menu and the locked settings. It does <b>not</b> prove that the dataset is good or safe. Edits on the user's PC are detected, not prevented.</div>
+<div class="note info">The submitted result is what the server's replay of the locked data, code, settings and seed produces on the recorded software. It does <b>not</b> prove that the code is honest or that the data is good.</div>
 
 <h2 style="margin-top:44px">Limits, stated plainly</h2>
-<div class="note bad"><b>Not decentralized.</b> One operator runs the server, the chain and the checker. The chain shows tampering only to someone who kept a copy of an earlier state.</div>
+<div class="note bad"><b>One operator.</b> Inputs and verdicts are recorded on a blockchain, and checking is automatic, but one operator runs the server, the chain and the checker. A change to the record shows only to someone who kept an earlier copy.</div>
 <div class="note bad"><b>You own your PC.</b> Nothing stops you from writing a different client or editing files. The replay and the record catch a run that does not match what was locked.</div>
-<div class="note"><b>Same software needed.</b> Replay is exact only with the same OS, PyTorch, CUDA, GPU model and library versions. Otherwise a correct run could fail.</div>
-<div class="note"><b>Not yet tested:</b> the extension across many VS Code versions, a real chain node and IPFS node under load, and drand signature checks.</div>
+<div class="note"><b>Same software needed.</b> Replay is exact only with the same OS, PyTorch, CUDA, GPU model and library versions.</div>
+<div class="note"><b>Not yet tested:</b> a real chain node and IPFS node under load, and drand signature checks.</div>
 
 <h2 style="margin-top:44px">Questions</h2>
 <details><summary>Why can't I pause and resume?</summary><p>Resuming would let someone change data or settings between the pieces. A run must be one unbroken process from the lock to the result.</p></details>

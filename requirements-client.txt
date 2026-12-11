@@ -3,4 +3,5 @@ transformers
 peft
 safetensors
 accelerate
+pyyaml
 requests

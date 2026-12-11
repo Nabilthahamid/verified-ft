@@ -6,7 +6,7 @@ an in-memory chain, an in-memory IPFS, a fake drand and a fake sandbox.
 The order of one run (Step 4 of the guide):
   start -> inputs (lock) -> rows_picked -> seed_made -> log pieces / checkpoints -> finish -> submit -> replay -> verdict
 """
-import hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time, uuid
+import json, os, queue, re, shutil, subprocess, sys, threading, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -16,9 +16,13 @@ from common.cmd import TRAINER_ARGS
 from common.hashing import sha
 from common.filters import FilterError, select_rows, validate_spec
 from common.envinfo import fingerprint
+from common.model_store import dir_hash
 from server import drand as drand_module
 from client import lock_rules                                 # the SAME file the user's extension runs
 from server.replay import decide
+from server.errors import HttpError
+from server.project_flow import ProjectFlow, public_dataset_check
+from server.project_replay import jail_runner
 
 try:                                                        # a refused contract call comes back as one of these
     from web3.exceptions import ContractLogicError
@@ -37,16 +41,11 @@ SANDBOX = os.path.join(HERE, "..", "sandbox", "run_sandboxed.py")
 OPEN_KINDS = ("started", "locked", "rows_picked", "seed_made", "log_piece", "checkpoint")   # can still be closed
 LOGGING_KINDS = ("seed_made", "log_piece", "checkpoint")
 DELETABLE = ("finished", "closed", "checker_failed", "verdict")
-LOG_FILES = ("log.jsonl", "checkpoints.jsonl")
+LOG_FILES = ("log.jsonl", "checkpoints.jsonl", "alarms.jsonl")
+FLAGS = ("outside_train_action", "workspace_changed_during_run", "suspend_or_clock_jump", "secret_excluded")
 UPLOAD_SUFFIX = (".safetensors", ".json", ".jsonl")          # no pickle, ever
 NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,100}(/[A-Za-z0-9_.\-]{1,100})?$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
-
-
-class HttpError(Exception):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status, self.message = status, message
 
 
 class SandboxError(Exception):
@@ -65,21 +64,6 @@ def run_sandbox(code_path, data_path, outdir, min_keep):
     with open(os.path.join(outdir, "out1.jsonl")) as f:
         ids = sorted(int(x) for x in f.read().split())
     return ids, json.loads(p.stdout)
-
-
-def dir_hash(folder):
-    """One hash for a folder (the base model): path and hash of every file, in path order."""
-    h = hashlib.sha256()
-    for root, dirs, names in os.walk(folder):
-        dirs.sort()
-        for n in sorted(names):
-            full = os.path.join(root, n)
-            fh = hashlib.sha256()
-            with open(full, "rb") as f:
-                for chunk in iter(lambda: f.read(1 << 20), b""):
-                    fh.update(chunk)
-            h.update(f"{os.path.relpath(full, folder).replace(os.sep, '/')}|{fh.hexdigest()}\n".encode())
-    return h.hexdigest()
 
 
 def clean_settings(raw):
@@ -126,10 +110,11 @@ class Runtime:
         self.last_seen, self.pending, self.lock = now, [], threading.RLock()
 
 
-class Service:
+class Service(ProjectFlow):
     def __init__(self, rec, ipfs, master_key, model_dir, workdir, device="cuda", min_keep=0.7, idle_seconds=120,
                  replay_timeout=6 * 3600, max_attempts=3, drand=drand_module, sandbox=run_sandbox, clock=time.time,
-                 limits=None, seed_wait=600, pieces_per_entry=10, trainer=TRAINER):
+                 limits=None, seed_wait=600, pieces_per_entry=10, trainer=TRAINER, models=None, runner=jail_runner,
+                 public_check=public_dataset_check):
         self.rec, self.ipfs, self.master, self.model_dir, self.workdir = rec, ipfs, master_key, model_dir, workdir
         self.device, self.min_keep, self.idle, self.replay_timeout = device, min_keep, idle_seconds, replay_timeout
         self.max_attempts, self.drand, self.sandbox, self.clock = max_attempts, drand, sandbox, clock
@@ -140,7 +125,9 @@ class Service:
         self.trainer = trainer
         with open(trainer, "rb") as f:
             self.trainer_sha256 = sha(f.read())
-        self._model_sha = None
+        self._model_sha, self._model_hashes = None, {}
+        self.models, self.runner, self.public_check = models, runner, public_check     # for user projects
+        self.projects = set()                                       # open runs that are user projects
         self.replay_env = fingerprint(device)                       # the software this server replays on: users must match it
         self.chain_lock = threading.RLock()
         self.runtime, self.ids, self.keys = {}, {}, {}
@@ -154,6 +141,11 @@ class Service:
         if self._model_sha is None:
             self._model_sha = dir_hash(self.model_dir)
         return self._model_sha
+
+    def _hash_model(self, folder):
+        if folder not in self._model_hashes:                        # a model folder never changes: it is named by its commit
+            self._model_hashes[folder] = dir_hash(folder)
+        return self._model_hashes[folder]
 
     def _append(self, run_id, kind, payload, start_owner=None):
         """Write one entry: the payload goes to IPFS, its hash and CID go to the chain. The contract guards the order."""
@@ -218,6 +210,7 @@ class Service:
     def _forget(self, run_id):
         self.runtime.pop(run_id, None)
         self.keys.pop(run_id, None)
+        self.projects.discard(run_id)
         shutil.rmtree(os.path.join(self.workdir, run_id), ignore_errors=True)
 
     def check_structure(self, token, files, vft_text):                 # POST /structure-check
@@ -317,24 +310,34 @@ class Service:
                 "rows_cid": self._put(run_key, run_id, "rows", body), "rows_sha256": sha(body),
                 "count": len(ids), "dataset_rows": n_rows, "share_kept": round(len(ids) / max(1, n_rows), 6),
                 "min_keep": self.min_keep, "sandbox_sha256": summary.get("sha256")})
-            deadline = self.clock() + self.seed_wait
-            while True:
-                try:
-                    seed = self.drand.make_seed(lock_hash, rnd)
-                    break
-                except Exception:                                         # the round does not exist yet
-                    if self.clock() > deadline or self._stop.is_set():
-                        raise TimeoutError("the drand number was not available in time")
-                    time.sleep(2)
-            self._append(run_id, "seed_made", {"seed": seed, "drand_round": rnd, "lock_hash": lock_hash})
+            self._append(run_id, "seed_made", {"seed": self._wait_seed(lock_hash, rnd), "drand_round": rnd, "lock_hash": lock_hash})
         except Exception as e:
             self._close(run_id, f"server could not prepare the run: {type(e).__name__}: {str(e)[-300:]}")
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
+    def _wait_seed(self, lock_hash, rnd):
+        deadline = self.clock() + self.seed_wait
+        while True:
+            try:
+                return self.drand.make_seed(lock_hash, rnd)
+            except Exception:                                             # the round does not exist yet
+                if self.clock() > deadline or self._stop.is_set():
+                    raise TimeoutError("the drand number was not available in time")
+                time.sleep(2)
+
+    def _flush_before_close(self, run_id):
+        """A run that ends early keeps what it already sent: logs and flags not yet written to the chain."""
+        rt = self.runtime.get(run_id)
+        if rt:
+            with rt.lock:
+                if rt.pending and self._state(run_id)[0] in LOGGING_KINDS:
+                    self._flush(run_id, rt)
+
     def _close(self, run_id, reason):
         try:
             if self._state(run_id)[0] in OPEN_KINDS:
+                self._flush_before_close(run_id)
                 self._append(run_id, "closed", {"reason": reason})
         except Exception:
             pass
@@ -353,6 +356,9 @@ class Service:
             raise HttpError(409, f"the run is in state {kind}")
         ents = self._entries(run_id)
         locked, picked, seeded = (self._payload(run_id, k, ents) for k in ("locked", "rows_picked", "seed_made"))
+        if locked.get("mode") == "project":
+            return {"mode": "project", "seed": seeded["seed"], "replay_env": locked.get("replay_env"),
+                    "base_model": locked["base_model"], "label": locked["dataset"]["label"]}
         rows = decrypt(self._run_key(run_id, locked), self.ipfs.get(picked["rows_cid"]), run_id, "rows")
         return {"rows": [int(x) for x in rows.decode().split(",") if x], "seed": seeded["seed"],
                 "settings": locked["settings"], "trainer_sha256": locked["trainer_sha256"], "replay_env": locked.get("replay_env")}
@@ -362,13 +368,22 @@ class Service:
         if kind not in LOGGING_KINDS:
             raise HttpError(409, f"the run is in state {kind}")
         if not isinstance(files, dict) or set(files) - set(LOG_FILES):
-            raise HttpError(400, "files must hold only log.jsonl and checkpoints.jsonl")
+            raise HttpError(400, "files must hold only log.jsonl, checkpoints.jsonl and alarms.jsonl")
         if any(not isinstance(v, list) or any(not isinstance(l, str) for l in v) for v in files.values()):
             raise HttpError(400, "each file must be a list of lines")
         if sum(len(l) for v in files.values() for l in v) > self.limits["log_request"]:
             raise HttpError(413, "log piece too large")
+        flags = []
+        for line in files.get("alarms.jsonl", []):
+            try:
+                flags.append(json.loads(line)["flag"])
+            except (ValueError, KeyError, TypeError):
+                raise HttpError(400, "an alarm line is not valid")
+        if any(f not in FLAGS for f in flags):
+            raise HttpError(400, "unknown alarm flag")
         checkpoints = []
-        for line in files.get("checkpoints.jsonl", []):
+        # a user's own code writes its own checkpoint lines: they are kept in the log pieces, not as chain entries
+        for line in [] if run_id in self.projects else files.get("checkpoints.jsonl", []):
             try:
                 c = json.loads(line)
                 ok = isinstance(c, dict) and isinstance(c.get("step"), int) and all(
@@ -383,8 +398,11 @@ class Service:
             rt.last_seen = self.clock()
             if any(files.values()):                                        # an empty piece is only a heartbeat
                 data = canonical(files)
-                rt.pending.append({"cid": self._put(self._run_key(run_id), run_id, f"piece{len(rt.pending)}", data),
-                                   "sha256": sha(data), "lines": sum(len(v) for v in files.values())})
+                piece = {"cid": self._put(self._run_key(run_id), run_id, f"piece{len(rt.pending)}", data),
+                         "sha256": sha(data), "lines": sum(len(v) for v in files.values())}
+                if flags:
+                    piece["flags"] = sorted(set(flags))                    # shown on the site; a flag never changes a verdict
+                rt.pending.append(piece)
             kind = self._state(run_id)[0]
             if len(rt.pending) >= self.pieces_per_entry or (checkpoints and kind == "seed_made"):
                 self._flush(run_id, rt)                                    # seed_made may only be followed by log_piece
@@ -411,6 +429,10 @@ class Service:
             total += len(data)
         if total > self.limits["finish"]:
             raise HttpError(413, "the upload is too large")
+        if (self._payload(run_id, "locked") or {}).get("mode") == "project":
+            problems = lock_rules.check_outputs(names)                     # check 10
+            if problems:
+                raise HttpError(422, "; ".join(p["message"] for p in problems))
         rt = self.runtime.setdefault(run_id, Runtime(self.clock()))
         with rt.lock:
             key = self._run_key(run_id)
@@ -425,7 +447,8 @@ class Service:
         kind = self._mine(run_id, token)
         if kind not in OPEN_KINDS:
             raise HttpError(409, f"the run is in state {kind}")
-        self._append(run_id, "closed", {"reason": str(reason)[:200]})
+        self._flush_before_close(run_id)
+        self._append(run_id, "closed", {"reason": str(reason)[:600]})
         self._forget(run_id)
 
     def submit(self, run_id, token):                                      # 8. POST /runs/{id}/submit
@@ -520,6 +543,9 @@ class Service:
                    "rows_kept": rp.get("count"), "dataset_rows": rp.get("dataset_rows"), "share_kept": rp.get("share_kept"),
                    "seed": sd.get("seed"), "drand_round": sd.get("drand_round") or lk.get("drand_round"),
                    "log_pieces": sum(len(p.get("pieces", [])) for p in by.get("log_piece", [])),
+                   "flags": sorted({f for p in by.get("log_piece", []) for x in p.get("pieces", []) for f in x.get("flags", [])}),
+                   "mode": lk.get("mode", "recipe"), "dataset_label": (lk.get("dataset") or {}).get("label"),
+                   "base_model": lk.get("base_model"), "project": lk.get("vft"),
                    "checkpoints": by.get("checkpoint", []), "result_files": {n: {"sha256": m["sha256"], "size": m["size"]} for n, m in (fin.get("files") or {}).items()},
                    "verdicts": [{"kind": e["kind"], **e["payload"]} for e in out if e["kind"] in ("verdict", "checker_failed")],
                    "closed_reason": g("closed").get("reason")}
@@ -605,6 +631,8 @@ class Service:
                                        ("locked", "rows_picked", "seed_made", "finished"))
         if None in (locked, picked, seeded, fin):
             return "checker_failed", "an entry needed for the replay is missing"
+        if locked.get("mode") == "project":
+            return self._check_project(run_id, attempt, locked, seeded, fin)
         if locked["trainer_sha256"] != self.trainer_sha256:
             return "checker_failed", "the server's trainer is not the one locked at Start"
         if locked.get("model_sha256") != self.model_sha256:

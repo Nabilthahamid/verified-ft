@@ -21,11 +21,14 @@ const VFT = (() => {
   const OPEN = ["started", "locked", "rows_picked", "seed_made", "log_piece", "checkpoint"];
   const STEPS = [["started", "Started"], ["locked", "Inputs locked"], ["rows_picked", "Rows picked"], ["seed_made", "Seed made"], ["training", "Training"], ["finished", "Finished"], ["submitted", "Submitted"], ["verdict", "Verdict"]];
   const LABEL = { started: "Started", locked: "Locked", rows_picked: "Rows picked", seed_made: "Seed made", log_piece: "Training", checkpoint: "Training", finished: "Finished", submitted: "Replaying", verdict: "Verdict", closed: "Closed", checker_failed: "Checker failed", deleted: "Deleted" };
+  // only "reject" counts against the user, so it is the only result shown as bad
+  const RESULT = { accept: "Accepted", reject: "Rejected", unsupported: "Could not be checked", environment_mismatch: "Server software changed" };
+  const DATA = { raw_checked: "Raw data checked against the public dataset", processed_by_locked_code: "Processed by the locked code (the replay repeats it)", processed_unverified: "Processed data, origin not checked" };
   function badge(state, result) {
     let c = "";
-    if (state === "verdict") c = result === "accept" ? "ok" : result === "reject" ? "bad" : "";
+    if (state === "verdict") c = result === "accept" ? "ok" : result === "reject" ? "bad" : "warn";
     else if (state === "closed") c = "bad"; else if (state === "checker_failed") c = "warn"; else if (state === "deleted") c = "gray"; else if (state === "finished") c = "ok";
-    const name = state === "verdict" && result ? (result === "accept" ? "Accepted" : "Rejected") : (LABEL[state] || state);
+    const name = state === "verdict" && result ? (RESULT[result] || result) : (LABEL[state] || state);
     return `<span class="badge ${c}">${esc(name)}</span>`;
   }
   const short = (h, n = 14) => (h ? esc(String(h).slice(0, n)) + "…" : "");
@@ -34,7 +37,7 @@ const VFT = (() => {
   function chrome(active) {
     const logo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M8 12l3 3 5-6"/></svg>`;
     document.body.insertAdjacentHTML("afterbegin", `<header class="nav"><div class="wrap"><a class="logo" href="/">${logo}Verified Fine-Tuning</a><nav class="links">${LINKS.map(([h, t]) => `<a href="${h}" class="${h === active ? "on" : ""}">${t}</a>`).join("")}</nav></div></header>`);
-    document.body.insertAdjacentHTML("beforeend", `<footer><div class="wrap"><span>Verified Fine-Tuning · every training run locked, recorded and replayed.</span><span>One operator checks the runs. This is not a decentralized network. <a href="/rules">Read the limits</a>.</span></div></footer>`);
+    document.body.insertAdjacentHTML("beforeend", `<footer><div class="wrap"><span>Verified Fine-Tuning · every training run locked, recorded and replayed.</span><span>Inputs and verdicts are recorded on a blockchain, and checking is automatic. <a href="/rules">Read the limits</a>.</span></div></footer>`);
   }
-  return { esc, token, setToken, signOut, api, OPEN, STEPS, LABEL, badge, short, copy, chrome };
+  return { esc, token, setToken, signOut, api, OPEN, STEPS, LABEL, RESULT, DATA, badge, short, copy, chrome };
 })();

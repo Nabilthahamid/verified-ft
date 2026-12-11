@@ -73,6 +73,12 @@ def start(server, token, dataset, code_dir, filter_file, model_dir, settings,
     """Returns the run id, or None if nothing was started: not confirmed, another run active on this PC, or the server said no."""
     H = {"Authorization": f"Bearer {token}"}
     device = device or default_device()
+    return one_at_a_time(server, H, say, state_dir, lambda lock: _run(
+        server, H, lock, dataset, code_dir, filter_file, model_dir, settings, confirm, say, cancelled, device, poll, tick, heartbeat, open_site))
+
+
+def one_at_a_time(server, H, say, state_dir, body):
+    """Run body(lock) as the only run on this PC, after closing a run that an earlier, dead program left open."""
     lock = RunLock(state_dir)
     if not lock.acquire():
         say("Another verified run is already active on this PC. Finish or cancel it first."); return None
@@ -86,7 +92,7 @@ def start(server, token, dataset, code_dir, filter_file, model_dir, settings,
                     say(why_not(server, e)); return None
             lock.clear()
             say(f"An earlier run ({old['run_id'][:8]}) was interrupted. It is closed; this run starts from the beginning.")
-        return _run(server, H, lock, dataset, code_dir, filter_file, model_dir, settings, confirm, say, cancelled, device, poll, tick, heartbeat, open_site)
+        return body(lock)
     finally:
         lock.release()
 
@@ -205,11 +211,33 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__)
     for k in ("server", "token", "dataset", "code-dir", "filter-file", "model-dir"):
         a.add_argument(f"--{k}")
+    a.add_argument("--project", help="a folder with vft.json: check it, lock it, run prep and train (no --dataset needed)")
+    a.add_argument("--models", help="folder for downloaded base models (default ~/.vft/models)")
     a.add_argument("--device", default=None, help="cuda or cpu (default: cuda if available)")
     a.add_argument("--settings", default="{}", help="JSON, for example '{\"ckpt_every\": 50}'")
     a.add_argument("--yes", action="store_true", help="do not ask for confirmation of the file list (the VS Code extension asks itself)")
     a.add_argument("--list-only", action="store_true", help="print the files that would be sent, as JSON, and stop")
     a = a.parse_args()
+    a.token = a.token or os.environ.get("VFT_TOKEN")          # the extension passes it this way, not on the command line
+    if a.project:
+        from client.project_run import read_project, start_project
+        if a.list_only:
+            report = read_project(a.project)[0]
+            print(json.dumps(report))
+            sys.exit(0)
+        if not (a.server and a.token):
+            parser_error = "missing: --server and --token (or the VFT_TOKEN variable)"
+            sys.exit(parser_error)
+
+        def agree(files, skipped):
+            if a.yes:
+                return True
+            print("Will send:", *files, sep="\n  ")
+            print("Skipped:", *[f"{p} ({why})" for p, why in skipped], sep="\n  ")
+            return input("Send these files? Type yes: ") == "yes"
+        sys.stdout.reconfigure(line_buffering=True)
+        run = start_project(a.server, a.token, a.project, a.models, confirm=agree, device=a.device)
+        sys.exit(0 if run else 1)
     if a.list_only:
         files, skipped = collect(a.code_dir)
         print(json.dumps({"files": [r for r, _ in files], "skipped": [[p, why] for p, why in skipped]}))

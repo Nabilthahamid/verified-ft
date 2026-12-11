@@ -2,7 +2,7 @@
 If a version is not there it is downloaded from Hugging Face at exactly that commit. The store folder is
 VFT_MODEL_STORE, or ~/.vft/models. Put a local model in the store with:
   python -m common.model_store add ORG/NAME COMMIT FOLDER"""
-import os, shutil, sys
+import hashlib, os, shutil, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from common.project_schema import COMMIT, REPO
 
@@ -38,6 +38,21 @@ def add(repo, commit, folder, store=None):
     if not os.path.isdir(path):
         shutil.copytree(folder, path)
     return path
+
+
+def dir_hash(folder):
+    """One hash for a folder (the base model): path and hash of every file, in path order."""
+    h = hashlib.sha256()
+    for root, dirs, names in os.walk(folder):
+        dirs.sort()
+        for n in sorted(names):
+            full = os.path.join(root, n)
+            fh = hashlib.sha256()
+            with open(full, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    fh.update(chunk)
+            h.update(f"{os.path.relpath(full, folder).replace(os.sep, '/')}|{fh.hexdigest()}\n".encode())
+    return h.hexdigest()
 
 
 if __name__ == "__main__":
