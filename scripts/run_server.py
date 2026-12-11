@@ -3,6 +3,7 @@
   python scripts/run_server.py --model models/signs-tiny
   python scripts/run_server.py --model models/signs-tiny --add-user alice
   python scripts/run_server.py --model models/signs-tiny --share      # other PCs on your network can connect, by HTTPS
+  python scripts/run_server.py --model models/signs-tiny --signup invite   # the website lets people make accounts
 
 All server data is in one folder outside the repository (--data, default .vft/server in your home folder):
 the master key, the contract address, the node data and the user tokens. BACK IT UP: without master.key no stored
@@ -107,6 +108,8 @@ def main():
     a.add_argument("--add-user", action="append", default=[], metavar="NAME")
     a.add_argument("--share", action="store_true", help="also accept other PCs on your network, by HTTPS")
     a.add_argument("--share-port", type=int, default=8443)
+    a.add_argument("--signup", choices=("invite", "open"), help="let people make accounts on the website")
+    a.add_argument("--max-users", type=int, default=50, help="no more sign-ups after this many")
     a = a.parse_args()
     nodes, _, service = build(a.data, os.path.abspath(a.model), a.device)
     try:
@@ -114,7 +117,15 @@ def main():
             add_user(service, nodes.data, name)
         print(f"Server data: {nodes.data}")
         print(f"Website: http://127.0.0.1:{a.port}   (Ctrl+C stops the server; nothing is lost)", flush=True)
-        app = create_app(service)
+        signup = None
+        if a.signup:
+            from server.signup import Signup
+            signup = Signup(service, nodes.data, a.signup, a.max_users)
+            if a.signup == "invite":
+                print(f"Sign-up needs the invite code in: {signup.code_file}")
+            else:
+                print("Sign-up is OPEN: anyone who reaches the website can make an account and have code run on this PC.")
+        app = create_app(service, signup=signup)
         if a.share:
             share(app, nodes.data, a.share_port)
         sys.stdout.flush()

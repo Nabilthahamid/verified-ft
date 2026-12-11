@@ -15,7 +15,8 @@ CID_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server"
 # Every route that is not a plain read. None of them changes anything that was already sent:
 # they start a run, add to it, or end it.
 WRITES = {"/structure-check", "/runs", "/runs/{run_id}/inputs", "/runs/{run_id}/project", "/runs/{run_id}/log",
-          "/runs/{run_id}/finish", "/runs/{run_id}/cancel", "/runs/{run_id}/submit", "/runs/{run_id}/delete"}
+          "/runs/{run_id}/finish", "/runs/{run_id}/cancel", "/runs/{run_id}/submit", "/runs/{run_id}/delete",
+          "/register"}                                          # makes an account; it cannot touch a run
 
 
 class ViewerTests(Base):

@@ -120,6 +120,28 @@ On the website their browser warns that the certificate is self-signed. They can
 
 Your friend's code runs on your PC when it is replayed. Share only with people you trust.
 
+## A public website
+
+Start the server with sign-up turned on:
+
+```
+python scripts/run_server.py --model models\signs-tiny --signup invite
+```
+
+The website then has a **Sign up** page, a download of the client, and the instructions. With `invite`, a new user needs the code in `.vft\server\invite.txt`. With `--signup open` anyone can make an account. Sign-ups are limited to 3 tries an hour per address and 50 accounts (`--max-users`).
+
+**To reach it from the internet** you need a public HTTPS address that forwards to `http://127.0.0.1:8000`. One way, without changing your router, is a Cloudflare Tunnel (a third-party service): install `cloudflared`, then run
+
+```
+cloudflared tunnel --url http://127.0.0.1:8000
+```
+
+It prints an address such as `https://some-words.trycloudflare.com`. That is the address for your users, in the browser and in VS Code; no certificate file is needed. The address changes each time you restart the tunnel. Large uploads may be limited by the service (about 100 MB).
+
+Your PC must stay on, and every user needs the same GPU model as yours.
+
+**Risk:** a user's code runs on your PC when it is replayed. The sandbox is not a guarantee against a determined attacker. Use invite codes, and only give them to people you trust.
+
 ## The replay queue
 
 The server replays one run at a time. A waiting run's page shows how many are before it.

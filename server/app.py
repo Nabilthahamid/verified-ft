@@ -10,7 +10,7 @@ from common.connection import is_local
 from server.service import HttpError, Service
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
-SITE = {"/": "index.html", "/how": "how.html", "/start": "start.html", "/rules": "rules.html"}
+SITE = {"/": "index.html", "/how": "how.html", "/start": "start.html", "/rules": "rules.html", "/register": "register.html"}
 
 
 def page(name):
@@ -36,7 +36,7 @@ async def read_limited(f: UploadFile, limit: int):
     return data
 
 
-def create_app(service: Service, background=True):
+def create_app(service: Service, background=True, signup=None):
     @asynccontextmanager
     async def lifespan(app):
         if background:
@@ -54,6 +54,31 @@ def create_app(service: Service, background=True):
     @app.exception_handler(HttpError)
     async def http_error(_request, e: HttpError):
         return JSONResponse({"detail": e.message}, status_code=e.status, media_type="application/json")
+
+    # ---------- public sign-up (off unless the operator turns it on) ----------
+    @app.get("/signup-info")
+    def signup_info():
+        return {"mode": signup.mode if signup else "off", "gpu": service.replay_env.get("gpu")}
+
+    @app.post("/register")
+    async def register(request: Request):
+        if not signup:
+            raise HttpError(403, "sign-up is closed on this server")
+        try:
+            body = json.loads((await request.body())[:2000] or b"{}")
+        except ValueError:
+            raise HttpError(400, "body is not JSON")
+        who = request.client.host if request.client else "?"
+        if who in ("127.0.0.1", "::1"):                     # behind a tunnel or proxy on this PC: it names the real caller
+            who = request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", who).split(",")[-1].strip()
+        return {"token": signup.register(body.get("code") if isinstance(body, dict) else None, who)}
+
+    @app.get("/download/verified-ft-client.zip")
+    def download():
+        if not signup:
+            raise HttpError(404, "download is not turned on")
+        return Response(signup.client_zip(), media_type="application/zip",
+                        headers={"Content-Disposition": 'attachment; filename="verified-ft-client.zip"'})
 
     @app.post("/structure-check")
     async def structure_check(request: Request):

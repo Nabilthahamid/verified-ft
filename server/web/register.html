@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign up · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap" id="app"></div></main>
+<script src="/static/app.js"></script>
+<script>
+VFT.chrome("/register");
+const app = document.getElementById("app"), E = VFT.esc;
+
+function form(info, msg) {
+  const invite = info.mode === "invite";
+  app.innerHTML = `<div class="signin card"><h1 style="font-size:26px">Create your account</h1>
+    <p class="sub" style="margin-bottom:8px">${invite ? "You need the invite code from the person who runs this server." : "No email and no password. You get a private access token."}</p>
+    ${msg ? `<div class="note bad">${E(msg)}</div>` : ""}
+    <div class="note"><b>Check your PC first.</b> You need Windows, an <b>${E(info.gpu || "the same GPU as the server")}</b> and the software versions on the <a href="/start">Get started</a> page. A different GPU cannot be checked.</div>
+    ${invite ? '<input type="password" id="code" placeholder="Invite code" autofocus>' : ""}
+    <label style="display:block;margin:10px 0;font-size:14px"><input type="checkbox" id="ok" style="width:auto"> I have read the <a href="/rules" target="_blank">rules</a>. My project files are sent to this server and run there.</label>
+    <button class="btn" id="go" disabled>Create account</button>
+    <p style="margin-top:12px;font-size:14px">Already have a token? <a href="/runs">Sign in</a></p></div>`;
+  const ok = document.getElementById("ok"), go = document.getElementById("go");
+  ok.onchange = () => { go.disabled = !ok.checked; };
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      const r = await VFT.api("/register", "POST", { code: invite ? document.getElementById("code").value : "" });
+      VFT.setToken(r.token);
+      done(r.token);
+    } catch (e) { form(info, e.message); }
+  };
+}
+
+function done(token) {
+  app.innerHTML = `<div class="signin card"><h1 style="font-size:26px">Your account is ready</h1>
+    <div class="note bad"><b>Copy your token now and keep it private.</b> It is shown only once. It is your password; it cannot be recovered.</div>
+    <pre class="code" id="tk" style="white-space:pre-wrap;word-break:break-all">${E(token)}</pre>
+    <button class="btn alt" id="copy">copy</button>
+    <div style="margin-top:18px"><a class="btn" href="/start">Next: install on your PC</a> <a class="btn alt" href="/runs">My dashboard</a></div></div>`;
+  document.getElementById("copy").onclick = (e) => VFT.copy(token, e.target);
+}
+
+(async () => {
+  try {
+    const info = await VFT.api("/signup-info");
+    if (info.mode === "off") app.innerHTML = '<div class="empty"><b>Sign-up is closed on this server.</b><br>Ask the person who runs it for a token, then <a href="/runs">sign in</a>.</div>';
+    else form(info);
+  } catch (e) { app.innerHTML = `<div class="note bad">${E(e.message)}</div>`; }
+})();
+</script></body></html>

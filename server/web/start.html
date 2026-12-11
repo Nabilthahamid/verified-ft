@@ -4,36 +4,67 @@
 <link rel="stylesheet" href="/static/style.css"></head><body>
 <main class="page"><div class="wrap">
 <h1>Get started</h1>
-<p class="sub">Install on your PC once, then every run is two clicks. Windows and Linux. No Docker, no admin rights.</p>
+<p class="sub">Install once (about 20 minutes, mostly downloading). After that, a run is two clicks.</p>
 
 <div class="tabs"><button class="on" data-t="user">I want to train (user)</button><button data-t="op">I run the server (operator)</button></div>
 
 <div id="user">
-<h2>1. Install the client</h2>
-<p class="sub">You need Python 3.11 or newer, VS Code, and the fixed base model in a folder.</p>
-<pre class="code">python scripts/setup_client.py --install-extension</pre>
-<p>This makes a <code>.venv</code>, installs PyTorch (the CUDA build when it finds an NVIDIA GPU), installs the client packages, checks them, copies the extension into VS Code and prints two paths.</p>
-
-<h2 style="margin-top:34px">2. Point VS Code at it</h2>
-<p>Restart VS Code, open Settings, search <b>Verified Fine-Tuning</b> and fill in:</p>
+<h2>What your PC needs</h2>
 <div class="tbl"><table>
-<tr><th>Setting</th><th>Value</th></tr>
-<tr><td><code>verifiedFt.pythonPath</code></td><td>the <code>.venv</code> python printed by the script</td></tr>
-<tr><td><code>verifiedFt.clientPath</code></td><td>the <code>verified-ft</code> folder</td></tr>
+<tr><th>Need</th><th>Which</th></tr>
+<tr><td>Windows</td><td>10 or 11</td></tr>
+<tr><td>GPU</td><td><b id="gpu">the same model as the server's</b></td></tr>
+<tr><td>Python</td><td>3.12, from python.org</td></tr>
+<tr><td>VS Code</td><td>1.93 or newer</td></tr>
+<tr><td>Node.js</td><td>any current version (only to build the extension)</td></tr>
 </table></div>
-<p style="margin-top:12px">Then press <code>Ctrl+Shift+P</code> and run <b>Verified FT: Set server and token</b>. Your token is kept in VS Code's secret storage. <span id="srv"></span></p>
 
-<h2 style="margin-top:34px">3. Train</h2>
+<h2 style="margin-top:34px">1. Create an account</h2>
+<p><a href="/register">Sign up</a> and copy your token. If sign-up is closed, ask the person who runs the server for one.</p>
+
+<h2 style="margin-top:34px">2. Download</h2>
+<p id="dl"><a class="btn" href="/download/verified-ft-client.zip">Download the client (zip)</a></p>
+<p>Unzip it somewhere easy, for example <code>C:\vft</code>. You get a folder <code>verified-ft</code>.</p>
+
+<h2 style="margin-top:34px">3. Install</h2>
+<p>Open <b>Command Prompt</b> in the <code>verified-ft</code> folder and run these one at a time:</p>
+<pre class="code">py -3.12 scripts\setup_client.py --install-extension
+.venv\Scripts\pip install -r versions.txt
+.venv\Scripts\python -m common.model_store add local/signs-tiny 0000000000000000000000000000000000000001 models\signs-tiny</pre>
+<p>The first makes the Python environment and installs the VS Code extension. The second installs the exact library versions the server uses. The third adds the small example model.</p>
+
+<h2 style="margin-top:34px">4. Connect VS Code</h2>
 <div class="steps">
-  <div class="step"><div><b>Make a project</b><span><b>Verified FT: Create project from template</b>, pick an empty folder and open it. Put your data in <code>data/raw/</code> and change <code>vft.json</code> and <code>src/train.py</code> as you like.</span></div></div>
-  <div class="step"><div><b>Press ▶ Train</b><span>The project is checked. If something is wrong you see the list and nothing starts. Otherwise you see which files will be sent.</span></div></div>
-  <div class="step"><div><b>Watch it train</b><span>Recording and training start together. <b>■ Cancel</b> ends the run for good.</span></div></div>
-  <div class="step"><div><b>Submit</b><span>When the state is <code>finished</code>, open the run on the <a href="/runs">dashboard</a> and press <b>Submit for replay</b>. The verdict appears there.</span></div></div>
+  <div class="step"><div><b>Set two paths</b><span>Restart VS Code. Press <code>Ctrl+,</code>, search <b>Verified Fine-Tuning</b>. Set <code>pythonPath</code> to <code>C:\vft\verified-ft\.venv\Scripts\python.exe</code> and <code>clientPath</code> to <code>C:\vft\verified-ft</code>.</span></div></div>
+  <div class="step"><div><b>Set the server and your token</b><span>Press <code>Ctrl+Shift+P</code>, run <b>Verified FT: Set server and token</b>. Server address: <code class="srv"></code>. Then paste your token.</span></div></div>
 </div>
 
-<h3 style="margin-top:30px">Command line instead</h3>
-<pre class="code">set VFT_TOKEN=your-token
-.venv\Scripts\python -m client.cli --server http://SERVER:8000 --project C:\path\to\my-project</pre>
+<h2 style="margin-top:34px">5. Train</h2>
+<div class="steps">
+  <div class="step"><div><b>Make a project</b><span><code>Ctrl+Shift+P</code> → <b>Verified FT: Create project from template</b>. Pick an empty folder, then open that folder in VS Code and trust it.</span></div></div>
+  <div class="step"><div><b>Press ▶ Train</b><span>The button is at the bottom left. If something in the project is wrong you see the list and nothing starts.</span></div></div>
+  <div class="step"><div><b>Wait for "finished"</b><span>Do not close the window or let the PC sleep. Stopping ends the run for good.</span></div></div>
+  <div class="step"><div><b>Submit</b><span>Open your run on the <a href="/runs">dashboard</a> and press <b>Submit for replay</b>. The result appears there.</span></div></div>
+</div>
+
+<h2 style="margin-top:34px">Using your own data and code</h2>
+<p>Put your data in <code>data/raw/</code> and change <code>vft.json</code>, <code>src/train.py</code> and <code>configs/train.yaml</code>. Your script must:</p>
+<ul>
+<li>load the base model from the folder in <code>VFT_BASE_MODEL</code></li>
+<li>take all randomness from <code>VFT_SEED</code></li>
+<li>write results only inside <code>VFT_OUTPUT_DIR</code>, the final result in <code>VFT_OUTPUT_DIR/final</code></li>
+<li>use deterministic GPU settings, one GPU, no network, no resume</li>
+</ul>
+<p>The full layout rules are in <code>STRUCTURE.md</code> in the download.</p>
+
+<h2 style="margin-top:34px">If something goes wrong</h2>
+<div class="tbl"><table>
+<tr><th>You see</th><th>Do this</th></tr>
+<tr><td>No ▶ Train button</td><td><code>Ctrl+Shift+P</code> → <b>Developer: Reload Window</b></td></tr>
+<tr><td>"the server did not accept your token"</td><td>Run <b>Set server and token</b> again</td></tr>
+<tr><td>"environment_mismatch"</td><td>Your GPU or a library version differs. Run step 3's second command again; a different GPU cannot be used</td></tr>
+<tr><td>A list of structure problems</td><td>Fix each line, then press Train again</td></tr>
+</table></div>
 </div>
 
 <div id="op" hidden>
@@ -42,14 +73,22 @@
 <pre class="code">python scripts/get_nodes.py                              # once: Kubo and anvil, fixed versions
 python scripts/run_server.py --model models\signs-tiny   # chain, IPFS and website, data kept on disk</pre>
 <p>The first start writes a token for the user <code>me</code> to a file and shows where. More users: <code>--add-user NAME</code>.</p>
-<div class="note"><b>Back up the server data folder</b> (<code>.vft\server</code> in your home folder). Without its <code>master.key</code> no stored file can be read again. The chain node (<code>anvil</code>) and IPFS node (Kubo) are third-party programs. To only try the software, <code>scripts/demo_server.py</code> keeps everything in memory.</div>
-<div class="note bad"><b>Same software on both sides.</b> The server must replay on the same GPU model, OS, PyTorch, CUDA and library versions as the users' PCs. Otherwise correct runs would be rejected.</div>
+<h3 style="margin-top:24px">Let people sign up</h3>
+<pre class="code">python scripts/run_server.py --model models\signs-tiny --signup invite   # they need your invite code
+python scripts/run_server.py --model models\signs-tiny --signup open     # anyone can make an account</pre>
+<p>Reaching the website from outside your network needs a public HTTPS address in front of it; see <code>USER_GUIDE.md</code>.</p>
+<div class="note bad"><b>Users' code runs on your PC</b> when it is replayed. It runs in a sandbox, but code that uses the GPU reaches the graphics driver, so the sandbox is not a guarantee. Use invite codes and give them only to people you trust.</div>
+<div class="note"><b>Back up the server data folder</b> (<code>.vft\server</code> in your home folder). Without its <code>master.key</code> no stored file can be read again. The chain node (<code>anvil</code>) and IPFS node (Kubo) are third-party programs.</div>
 </div>
 </div></main>
 <script src="/static/app.js"></script>
 <script>
 VFT.chrome("/start");
-document.getElementById("srv").innerHTML = "This server's address is <code>" + VFT.esc(location.origin) + "</code>.";
+document.querySelectorAll(".srv").forEach((e) => { e.textContent = location.origin; });
+VFT.api("/signup-info").then((i) => {
+  if (i.gpu) document.getElementById("gpu").textContent = i.gpu;
+  if (i.mode === "off") document.getElementById("dl").textContent = "Download is not turned on at this server. Ask the person who runs it for the project folder.";
+}).catch(() => {});
 document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
   document.getElementById("user").hidden = b.dataset.t !== "user"; document.getElementById("op").hidden = b.dataset.t !== "op";

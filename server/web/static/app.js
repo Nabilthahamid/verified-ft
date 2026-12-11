@@ -1,7 +1,7 @@
 "use strict";
 // Shared code for every page. No outside libraries, no network calls except to this server.
 const VFT = (() => {
-  const LINKS = [["/", "Home"], ["/how", "How it works"], ["/start", "Get started"], ["/rules", "Rules and limits"], ["/runs", "Dashboard"]];
+  const LINKS = [["/", "Home"], ["/how", "How it works"], ["/start", "Get started"], ["/rules", "Rules and limits"], ["/register", "Sign up"], ["/runs", "Dashboard"]];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // /runs#token=... saves the token once and removes it from the address bar.
