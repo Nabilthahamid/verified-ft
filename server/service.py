@@ -117,7 +117,8 @@ class Service(ProjectFlow, Janitor, Viewer):
         self.replay_env = fingerprint(device)                       # the software this server replays on: users must match it
         self.chain_lock = threading.RLock()
         self.runtime, self.ids, self.keys = {}, {}, {}
-        self.jobs = queue.Queue()
+        self.jobs = queue.Queue()                                   # submitted runs, replayed one at a time
+        self.replaying = None
         self._stop = threading.Event()
         os.makedirs(workdir, exist_ok=True)
 
@@ -546,6 +547,8 @@ class Service(ProjectFlow, Janitor, Viewer):
         with self.chain_lock:
             attempts = [bytes(h) for h in self.rec.runs_of(self.owner(token))]
         summary["attempt"], summary["attempts"] = attempts.index(run_id_bytes(run_id)) + 1, len(attempts)
+        if kind == "submitted":
+            summary["queue_ahead"] = self.queue_ahead(run_id)
         return {"run_id": run_id, "chain_ok": ok, "chain_message": msg, "summary": summary, "entries": out}
 
     # ---------- timers, restart, workers ----------
@@ -567,6 +570,10 @@ class Service(ProjectFlow, Janitor, Viewer):
                 started[bytes(e.args.runId)] = e.args.cid
         closed = []
         for h, kind in last.items():
+            if kind == "submitted":                                   # was waiting for its replay: back in the queue
+                rid = self.ids.get(h) or json.loads(self.ipfs.get(started[h]))["run_id"]
+                self.ids[h] = rid
+                self.jobs.put(rid)
             if kind in OPEN_KINDS:
                 rid = self.run_id_of(h) if h in self.ids else json.loads(self.ipfs.get(started[h]))["run_id"]
                 self.ids[h] = rid
@@ -592,12 +599,23 @@ class Service(ProjectFlow, Janitor, Viewer):
                     run_id = self.jobs.get(timeout=1)
                 except queue.Empty:
                     continue
+                self.replaying = run_id
                 try:
                     self.process(run_id)
                 except Exception:
                     pass
+                finally:
+                    self.replaying = None
         for fn in (sweeper, worker):
             threading.Thread(target=fn, daemon=True).start()
+
+    def queue_ahead(self, run_id):
+        """How many replays come before this submitted run. 0: it is being replayed now, or is next."""
+        with self.jobs.mutex:
+            waiting = list(self.jobs.queue)
+        if run_id == self.replaying or run_id not in waiting:
+            return 0
+        return waiting.index(run_id) + (1 if self.replaying else 0)
 
     def stop(self):
         self._stop.set()

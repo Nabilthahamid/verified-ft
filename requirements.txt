@@ -9,6 +9,7 @@ datasets
 cryptography
 requests
 web3
+py_ecc
 eth-tester
 py-evm
 fastapi

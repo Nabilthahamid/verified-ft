@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 from client.collect import collect, make_zip
 from client.runlock import RunLock
 from common.cmd import trainer_cmd
+from common import connection
 from common.envinfo import differences, fingerprint
 from client.tail import new_pieces
 
@@ -58,6 +59,9 @@ def _check(r):
 def why_not(server, e):
     """A plain sentence for the user when the server could not be asked to start a run."""
     text = str(e)
+    if isinstance(e, requests.exceptions.SSLError):
+        return (f"Could not start: the certificate of {server} is not trusted. "
+                "Set the server's certificate file (setting verifiedFt.serverCert, or --cert).")
     if isinstance(e, requests.ConnectionError) or isinstance(e, requests.Timeout):
         return f"Could not start: the server at {server} cannot be reached. Check the address and that it is running."
     if text.startswith("401"):
@@ -79,6 +83,10 @@ def start(server, token, dataset, code_dir, filter_file, model_dir, settings,
 
 def one_at_a_time(server, H, say, state_dir, body):
     """Run body(lock) as the only run on this PC, after closing a run that an earlier, dead program left open."""
+    try:
+        connection.check_address(server)                      # the token never travels unencrypted to another PC
+    except ValueError as e:
+        say(f"Could not start: {e}"); return None
     lock = RunLock(state_dir)
     if not lock.acquire():
         say("Another verified run is already active on this PC. Finish or cancel it first."); return None
@@ -213,12 +221,16 @@ if __name__ == "__main__":
         a.add_argument(f"--{k}")
     a.add_argument("--project", help="a folder with vft.json: check it, lock it, run prep and train (no --dataset needed)")
     a.add_argument("--models", help="folder for downloaded base models (default ~/.vft/models)")
+    a.add_argument("--cert", help="the certificate file of a shared server (or the VFT_SERVER_CERT variable)")
     a.add_argument("--device", default=None, help="cuda or cpu (default: cuda if available)")
     a.add_argument("--settings", default="{}", help="JSON, for example '{\"ckpt_every\": 50}'")
     a.add_argument("--yes", action="store_true", help="do not ask for confirmation of the file list (the VS Code extension asks itself)")
     a.add_argument("--list-only", action="store_true", help="print the files that would be sent, as JSON, and stop")
     a = a.parse_args()
     a.token = a.token or os.environ.get("VFT_TOKEN")          # the extension passes it this way, not on the command line
+    cert = a.cert or os.environ.get("VFT_SERVER_CERT")
+    if cert and not a.list_only:
+        connection.trust(cert)
     if a.project:
         from client.project_run import read_project, start_project
         if a.list_only:

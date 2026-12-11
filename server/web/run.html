@@ -29,6 +29,9 @@ function view(t) {
   s.entry_kinds = t.entries.map((e) => e.kind);
   const verdictCard = v ? `<div class="note ${v.result === "accept" ? "info" : v.result === "reject" ? "bad" : ""}" style="${v.result === "accept" ? "border-color:var(--ok);background:var(--okbg)" : ""}">
       <b>${E(VFT.RESULT[v.result] || v.result)}</b> — ${E(v.reason)} <span style="color:var(--mute)">(attempt ${E(v.attempt)}, ${E(v.seconds)} s)</span></div>` : "";
+  const waiting = s.state === "submitted" ? `<div class="note">${s.queue_ahead
+      ? `<b>Waiting in the queue:</b> ${E(s.queue_ahead)} replay(s) before yours. The server checks one at a time.`
+      : "<b>The server is replaying this run now.</b>"}</div>` : "";
   const closed = s.closed_reason ? `<div class="note bad"><b>This run was closed:</b> ${E(s.closed_reason)}. A closed run cannot be resumed. Start again from the beginning.</div>` : "";
   const flags = (s.flags || []).length ? `<div class="note"><b>Flags:</b> ${E(s.flags.join(", "))}. A flag is a note about the run. It does not change the verdict.</div>` : "";
   const gone = { superseded: "A newer run of yours finished, so this one can no longer be submitted. Its files were removed; its hashes stay on the record.",
@@ -43,7 +46,7 @@ function view(t) {
     <div>${s.state === "finished" ? '<button class="btn" data-a="submit">Submit for replay</button> ' : ""}${open ? '<button class="btn danger" data-a="cancel">■ Stop (closes the run)</button> ' : ""}${["finished", "closed", "checker_failed", "verdict"].includes(s.state) ? '<button class="btn alt" data-a="delete">Delete files</button>' : ""}</div></div>
   ${tracker(s)}
   <div class="note ${t.chain_ok ? "info" : "bad"}" style="${t.chain_ok ? "border-color:var(--ok);background:var(--okbg)" : ""}"><b>Record check:</b> ${E(t.chain_message)}</div>
-  ${verdictCard}${closed}${gone ? `<div class="note">${E(gone)}</div>` : ""}${flags}
+  ${waiting}${verdictCard}${closed}${gone ? `<div class="note">${E(gone)}</div>` : ""}${flags}
   <h2 style="margin-top:30px">Locked before training</h2>
   ${project ? kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
     ["Data origin", E(VFT.DATA[s.dataset_label] || s.dataset_label || "")], ["Data hash", mono(s.dataset_sha256 || "")], ["Project files hash", mono(s.codebase_sha256 || "")],

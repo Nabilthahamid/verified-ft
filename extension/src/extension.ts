@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { watchTerminals } from "./alarms";
-import { Api } from "./lib";
+import { Api, checkAddress, fetchTrusting } from "./lib";
 import { openTrace, Panel } from "./panel";
 import { showRules } from "./rules";
 import { cfg, clientFolder, Trainer } from "./train";
@@ -15,16 +15,27 @@ export function activate(context: vscode.ExtensionContext) {
   const api = async () => {
     const token = await context.secrets.get("verifiedFt.token");
     if (!token) throw new Error('No token yet. Run "Verified FT: Set server and token".');
-    return new Api(cfg().get<string>("server")!, token);
+    const server = cfg().get<string>("server")!;
+    const cert = server.startsWith("https:") ? cfg().get<string>("serverCert") || "" : "";
+    if (cert && !fs.existsSync(cert)) throw new Error(`The certificate file ${cert} is missing. Run "Verified FT: Set server and token".`);
+    return new Api(server, token, cert ? fetchTrusting(fs.readFileSync(cert)) : fetch, cert);
   };
   const t = (trainer = new Trainer(context, panel, api));
 
   async function setup() {
     const server = await vscode.window.showInputBox({ prompt: "Server address", value: cfg().get<string>("server"), ignoreFocusOut: true });
     if (!server) return;
+    checkAddress(server);
+    let cert = "";
+    if (server.startsWith("https:")) {
+      const picked = await vscode.window.showOpenDialog({ canSelectFiles: true, canSelectFolders: false, title: "Pick the certificate file the server's owner sent you (server.crt)", openLabel: "Use this certificate", filters: { Certificate: ["crt", "pem"] } });
+      if (!picked) return;
+      cert = picked[0].fsPath;
+    }
     const token = await vscode.window.showInputBox({ prompt: "Your access token (kept in VS Code's secret storage)", password: true, ignoreFocusOut: true });
     if (!token) return;
     await cfg().update("server", server, vscode.ConfigurationTarget.Global);
+    await cfg().update("serverCert", cert, vscode.ConfigurationTarget.Global);
     await context.secrets.store("verifiedFt.token", token);
     vscode.window.showInformationMessage("Verified FT: server and token saved.");
   }

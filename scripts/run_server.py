@@ -2,11 +2,12 @@
 
   python scripts/run_server.py --model models/signs-tiny
   python scripts/run_server.py --model models/signs-tiny --add-user alice
+  python scripts/run_server.py --model models/signs-tiny --share      # other PCs on your network can connect, by HTTPS
 
 All server data is in one folder outside the repository (--data, default .vft/server in your home folder):
 the master key, the contract address, the node data and the user tokens. BACK IT UP: without master.key no stored
 file can be read again. Tokens are written to files and never printed."""
-import argparse, os, re, secrets, sys
+import argparse, os, re, secrets, sys, threading
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
@@ -76,6 +77,25 @@ def build(data, model, device="cuda", rpc_port=8545, ipfs_port=5001, **service_o
     return nodes, rec, service
 
 
+def share(app, data, port, host="0.0.0.0"):
+    """A second door for other PCs: HTTPS only, same server. Returns (the uvicorn server, its thread, certificate)."""
+    import uvicorn
+    from server import tls
+    addresses, name = tls.my_addresses()
+    crt, key, new = tls.certificate(os.path.join(data, "tls"), [*addresses, name])
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, ssl_certfile=crt, ssl_keyfile=key,
+                                           lifespan="off", log_level="warning"))       # the first door runs the background work
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    print("\nShared with your network. Give each user:")
+    print(f"  1. the address:      " + "   or   ".join(f"https://{a}:{port}" for a in addresses or [name]))
+    print(f"  2. the certificate:  {crt}" + ("   (NEW: send it again to users who had the old one)" if new else ""))
+    print("  3. their own token:  add them with --add-user NAME")
+    print(f"Certificate fingerprint (SHA-256): {tls.fingerprint(crt)}")
+    print("Their code runs on this PC (in the jail). Share only with people you trust.\n")
+    return server, thread, crt
+
+
 def main():
     import uvicorn
     from server.app import create_app
@@ -85,6 +105,8 @@ def main():
     a.add_argument("--device", default="cuda")
     a.add_argument("--port", type=int, default=8000)
     a.add_argument("--add-user", action="append", default=[], metavar="NAME")
+    a.add_argument("--share", action="store_true", help="also accept other PCs on your network, by HTTPS")
+    a.add_argument("--share-port", type=int, default=8443)
     a = a.parse_args()
     nodes, _, service = build(a.data, os.path.abspath(a.model), a.device)
     try:
@@ -92,7 +114,11 @@ def main():
             add_user(service, nodes.data, name)
         print(f"Server data: {nodes.data}")
         print(f"Website: http://127.0.0.1:{a.port}   (Ctrl+C stops the server; nothing is lost)", flush=True)
-        uvicorn.run(create_app(service), host="127.0.0.1", port=a.port, log_level="warning")
+        app = create_app(service)
+        if a.share:
+            share(app, nodes.data, a.share_port)
+        sys.stdout.flush()
+        uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")
     finally:
         nodes.stop()
 

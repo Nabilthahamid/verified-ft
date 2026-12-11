@@ -2,7 +2,7 @@
   "name": "verified-ft",
   "displayName": "Verified Fine-Tuning",
   "description": "Train once with the Train action: the run is locked, recorded, and later replayed by the server.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "verified-ft",
   "engines": { "vscode": "^1.93.0" },
   "categories": ["Machine Learning", "Other"],
@@ -12,7 +12,7 @@
     "untrustedWorkspaces": {
       "supported": "limited",
       "description": "Viewing runs works. Training runs the project's code, so Train needs a trusted folder.",
-      "restrictedConfigurations": ["verifiedFt.pythonPath", "verifiedFt.clientPath", "verifiedFt.server", "verifiedFt.modelStore"]
+      "restrictedConfigurations": ["verifiedFt.pythonPath", "verifiedFt.clientPath", "verifiedFt.server", "verifiedFt.serverCert", "verifiedFt.modelStore"]
     },
     "virtualWorkspaces": false
   },
@@ -31,6 +31,7 @@
       "title": "Verified Fine-Tuning",
       "properties": {
         "verifiedFt.server": { "type": "string", "default": "http://127.0.0.1:8000", "description": "Address of the verification server." },
+        "verifiedFt.serverCert": { "type": "string", "default": "", "description": "Certificate file of a shared server (https). Set by 'Set server and token'." },
         "verifiedFt.pythonPath": { "type": "string", "default": "python", "description": "Python of the environment where training runs (see USER_GUIDE.md)." },
         "verifiedFt.clientPath": { "type": "string", "default": "", "description": "The verified-ft folder (it holds client/, common/ and templates/)." },
         "verifiedFt.modelStore": { "type": "string", "default": "", "description": "Folder for downloaded base models. Empty: .vft/models in your home folder." },

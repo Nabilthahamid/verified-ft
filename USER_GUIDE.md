@@ -98,7 +98,31 @@ The website is at http://127.0.0.1:8000. The first start writes a token for the 
 
 All server data is in `.vft\server` in your home folder. **Back up that folder.** Without `master.key` no stored file can be read again. Stopping the server (Ctrl+C, a crash, a restart of the PC) loses nothing except the last second of the chain; runs that were still open are closed at the next start.
 
-All three services listen on this PC only. Do not open them to a network yet: there is no TLS.
+The chain and IPFS always listen on this PC only. The website does too, unless you share it.
+
+## Let a friend use your server
+
+Your friend needs the **same GPU model and library versions** as your server, and must be on the **same network** (for example the same Wi-Fi).
+
+**You (the operator):**
+
+```
+python scripts/run_server.py --model models\signs-tiny --share --add-user friend
+```
+
+It prints an address such as `https://192.168.1.5:8443`, the path of a certificate file (`server.crt`) and its fingerprint. Send your friend the address, the `server.crt` file and the token in `.vft\server\tokens\friend.txt`. Send the token privately. Never send `server.key` or `master.key`.
+
+If Windows asks whether Python may accept connections, allow it on private networks. This may need an administrator's password.
+
+**Your friend:** installs the client (see the first section), then `Ctrl+Shift+P`, **Verified FT: Set server and token**: enters the `https://` address, picks the `server.crt` file, pastes the token. The base model must be in their model store too.
+
+On the website their browser warns that the certificate is self-signed. They can compare the fingerprint it shows with the one you were given, then continue.
+
+Your friend's code runs on your PC when it is replayed. Share only with people you trust.
+
+## The replay queue
+
+The server replays one run at a time. A waiting run's page shows how many are before it.
 
 ## Limits
 

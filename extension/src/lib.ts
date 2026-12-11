@@ -1,4 +1,5 @@
 // Logic with no VS Code in it, so it can be tested with plain Node.
+import * as https from "https";
 
 export interface Problem { check: number; message: string; }
 export interface Report { problems: Problem[]; files: string[]; skipped: [string, string][]; outputs: string[]; }
@@ -18,10 +19,37 @@ export function parseReport(text: string): Report {
 
 export const problemLines = (problems: Problem[]) => problems.map((p) => `check ${p.check}: ${p.message}`);
 
+/** Plain HTTP only on this PC: anywhere else the token must travel by HTTPS. */
+export function checkAddress(server: string) {
+  let url: URL | undefined;
+  try { url = new URL(server); } catch { /* reported below */ }
+  const local = url && (url.hostname === "localhost" || url.hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(url.hostname));
+  if (url && (url.protocol === "https:" || (url.protocol === "http:" && local))) return;
+  throw new Error(`${server} is not allowed: a server on another PC must be reached with https://`);
+}
+
+/** fetch for a server with its own certificate: that certificate, and only it, is trusted. */
+export function fetchTrusting(ca: string | Buffer): typeof fetch {
+  return ((url: string, init: any = {}) => new Promise((resolve, reject) => {
+    const req = https.request(url, { method: init.method, headers: init.headers, ca, agent: false }, (res) => {
+      const parts: Buffer[] = [];
+      res.on("data", (d) => parts.push(d));
+      res.on("end", () => {
+        const status = res.statusCode ?? 0;
+        resolve({ ok: status >= 200 && status < 300, status, text: async () => Buffer.concat(parts).toString("utf8") });
+      });
+    });
+    req.on("error", reject);
+    if (init.body) req.write(init.body);
+    req.end();
+  })) as unknown as typeof fetch;
+}
+
 export class Api {
   readonly server: string;
-  constructor(server: string, readonly token: string, private readonly f: typeof fetch = fetch) {
+  constructor(server: string, readonly token: string, private readonly f: typeof fetch = fetch, readonly certificate = "") {
     this.server = server.replace(/\/+$/, "");
+    checkAddress(this.server);
   }
   async call(method: string, path: string, body?: unknown): Promise<any> {
     const r = await this.f(this.server + path, {

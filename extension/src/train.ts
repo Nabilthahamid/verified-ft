@@ -111,7 +111,7 @@ export class Trainer {
     this.panel.clearLog();
     this.panel.setState("starting…", true);
     // the token goes in the environment, not on the command line, where other programs could see it
-    const child = this.spawn(client, this.args(project, ["--server", api.server, "--yes"]), { VFT_TOKEN: api.token });
+    const child = this.spawn(client, this.args(project, ["--server", api.server, "--yes"]), { VFT_TOKEN: api.token, VFT_SERVER_CERT: api.certificate });
     run.child = child;
     let buffer = "";
     const feed = (d: Buffer) => {

@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from common.connection import is_local
 from server.service import HttpError, Service
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -206,7 +207,10 @@ def build_service_from_env():
 def main():
     import uvicorn
     host, port = os.environ.get("VFT_HOST", "127.0.0.1"), int(os.environ.get("VFT_PORT", "8000"))
-    uvicorn.run(create_app(build_service_from_env()), host=host, port=port)
+    cert, key = os.environ.get("VFT_TLS_CERT"), os.environ.get("VFT_TLS_KEY")
+    if not is_local(host) and not (cert and key):
+        sys.exit("Other PCs may only connect by HTTPS: set VFT_TLS_CERT and VFT_TLS_KEY, or use scripts/run_server.py --share")
+    uvicorn.run(create_app(build_service_from_env()), host=host, port=port, ssl_certfile=cert, ssl_keyfile=key)
 
 
 if __name__ == "__main__":
