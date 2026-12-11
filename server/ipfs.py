@@ -2,6 +2,7 @@
 methods and keeps bytes in a dict, for tests. Everything stored here must already be encrypted, or be a small
 payload of hashes and CIDs only."""
 import hashlib
+import json
 import subprocess
 
 import requests
@@ -21,6 +22,18 @@ class Ipfs:
         r = requests.post(f"{self.api}/cat", params={"arg": cid}, timeout=self.timeout)
         r.raise_for_status()
         return r.content
+
+    def block(self, cid: str) -> bytes:
+        """One raw block, exactly the bytes its address is made from."""
+        r = requests.post(f"{self.api}/block/get", params={"arg": cid}, timeout=self.timeout)
+        r.raise_for_status()
+        return r.content
+
+    def refs(self, cid: str):
+        """The addresses of all the blocks a large file is split into."""
+        r = requests.post(f"{self.api}/refs", params={"arg": cid, "recursive": "true"}, timeout=self.timeout)
+        r.raise_for_status()
+        return {json.loads(line)["Ref"] for line in r.text.splitlines() if line.strip()}
 
     def unpin(self, cid: str):
         r = requests.post(f"{self.api}/pin/rm", params={"arg": cid}, timeout=self.timeout)
@@ -45,6 +58,12 @@ class MemoryIpfs:
 
     def get(self, cid: str) -> bytes:
         return self.blobs[cid]
+
+    def block(self, cid: str) -> bytes:
+        return self.blobs[cid]
+
+    def refs(self, cid: str):
+        return set()
 
     def unpin(self, cid: str):
         self.blobs.pop(cid, None)

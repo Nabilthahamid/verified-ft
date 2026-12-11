@@ -43,6 +43,12 @@ set VFT_TOKEN=your-token
 .venv\Scripts\python -m client.cli --server http://127.0.0.1:8000 --project C:\path\to\my-project
 ```
 
+## See your run on the website
+
+Open the run and use **Look inside**: the data rows with facts counted by the server, your code files, the loss curve and log, the result files, and everything that was sent to IPFS. **Check all** compares every stored address with its content inside your browser. Nothing on the website can be edited; you can only Submit or Delete.
+
+Only your newest finished run can be submitted. Submit or Delete it within 7 days, or its files are removed. A submitted run is kept.
+
 ## Your training script
 
 Keep these, or the server cannot repeat your result:

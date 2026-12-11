@@ -148,6 +148,31 @@ def create_app(service: Service, background=True):
     def trace(run_id: str, request: Request):
         return service.trace(run_id, token_of(request))
 
+    # ---------- the viewer: read only ----------
+    @app.get("/runs/{run_id}/contents")
+    def contents(run_id: str, request: Request):
+        return service.contents(run_id, token_of(request))
+
+    @app.get("/runs/{run_id}/file")
+    def file(run_id: str, path: str, request: Request):
+        return service.file(run_id, token_of(request), path)
+
+    @app.get("/runs/{run_id}/rows")
+    def rows(run_id: str, path: str, request: Request, offset: int = 0, limit: int = 50):
+        return service.rows(run_id, token_of(request), path, offset, limit)
+
+    @app.get("/runs/{run_id}/logs")
+    def logs(run_id: str, request: Request):
+        return service.logs(run_id, token_of(request))
+
+    @app.get("/runs/{run_id}/stored")
+    def stored(run_id: str, request: Request):
+        return service.stored(run_id, token_of(request))
+
+    @app.get("/runs/{run_id}/block/{root}")
+    def block(run_id: str, root: str, request: Request, cid: str = ""):
+        return Response(service.block(run_id, token_of(request), root, cid or root), media_type="application/octet-stream")
+
     @app.post("/runs/{run_id}/submit")
     def submit(run_id: str, request: Request):
         service.submit(run_id, token_of(request))

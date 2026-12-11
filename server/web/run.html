@@ -2,15 +2,17 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Run · Verified Fine-Tuning</title>
 <link rel="stylesheet" href="/static/style.css"></head><body>
-<main class="page"><div class="wrap" id="app">Loading…</div></main>
+<main class="page"><div class="wrap" id="app">Loading…</div><div class="wrap" id="viewer"></div></main>
 <script src="/static/app.js"></script>
+<script src="/static/cid.js"></script>
+<script src="/static/viewer.js"></script>
 <script>
 VFT.chrome("/runs");
 const app = document.getElementById("app"), E = VFT.esc;
 const id = location.pathname.split("/").filter(Boolean)[1];
 const mono = (v) => `<span class="mono">${E(v)}</span><button class="cp" data-c="${E(v)}">copy</button>`;
 const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E(k)}</div><div>${v}</div>`).join("")}</div>`;
-let last = "";
+let last = "", viewing = false;
 
 function tracker(s) {
   const st = s.state, order = ["started", "locked", "rows_picked", "seed_made", "training", "finished", "submitted", "verdict"];
@@ -63,6 +65,7 @@ async function load() {
   try {
     const t = await VFT.api("/runs/" + id + "/trace"), html = JSON.stringify(t);
     if (html === last) return; last = html; app.innerHTML = view(t);
+    if (!viewing) { viewing = true; VIEWER.mount(document.getElementById("viewer"), id); }
   } catch (e) {
     if (e.status === 401 || e.status === 403 || !VFT.token()) { app.innerHTML = `<div class="note bad">Sign in first: <a href="/runs">open the dashboard</a>.</div>`; return; }
     app.innerHTML = `<p><a href="/runs">← All runs</a></p><div class="note bad">${E(e.message)}</div>`; return;

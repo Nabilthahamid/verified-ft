@@ -22,6 +22,7 @@ from client import lock_rules                                 # the SAME file th
 from server.replay import decide
 from server.errors import HttpError
 from server.janitor import Janitor, KEEP_DAYS, collect_cids
+from server.viewer import Viewer
 from server.project_flow import ProjectFlow, public_dataset_check
 from server.project_replay import jail_runner
 
@@ -94,7 +95,7 @@ class Runtime:
         self.last_seen, self.pending, self.lock = now, [], threading.RLock()
 
 
-class Service(ProjectFlow, Janitor):
+class Service(ProjectFlow, Janitor, Viewer):
     def __init__(self, rec, ipfs, master_key, model_dir, workdir, device="cuda", min_keep=0.7, idle_seconds=120,
                  replay_timeout=6 * 3600, max_attempts=3, drand=drand_module, sandbox=run_sandbox, clock=time.time,
                  limits=None, seed_wait=600, pieces_per_entry=10, trainer=TRAINER, models=None, runner=jail_runner,
