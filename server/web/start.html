@@ -20,36 +20,29 @@
 <tr><th>Setting</th><th>Value</th></tr>
 <tr><td><code>verifiedFt.pythonPath</code></td><td>the <code>.venv</code> python printed by the script</td></tr>
 <tr><td><code>verifiedFt.clientPath</code></td><td>the <code>verified-ft</code> folder</td></tr>
-<tr><td><code>verifiedFt.modelDir</code></td><td>the base model folder</td></tr>
 </table></div>
 <p style="margin-top:12px">Then press <code>Ctrl+Shift+P</code> and run <b>Verified FT: Set server and token</b>. Your token is kept in VS Code's secret storage. <span id="srv"></span></p>
 
-<h2 style="margin-top:34px">3. Run</h2>
+<h2 style="margin-top:34px">3. Train</h2>
 <div class="steps">
-  <div class="step"><div><b>Press ▶ Start</b><span>In the status bar, or the shield panel on the left. Pick the dataset (<code>.jsonl</code>) and the filters from the menu. The open folder is the codebase.</span></div></div>
-  <div class="step"><div><b>Check the file list</b><span>A dialog shows exactly which files are sent and which are skipped (<code>.env</code>, keys, weights, files over 5 MB, links, <code>.git</code>). Press Start. From here nothing can be paused.</span></div></div>
-  <div class="step"><div><b>Watch it train</b><span>The status bar shows the state and the panel shows the live log. The <b>■ Stop</b> button ends the run for good.</span></div></div>
-  <div class="step"><div><b>Submit</b><span>When the state is <code>finished</code>, open the run on the <a href="/runs">dashboard</a> (or the trace in VS Code) and press <b>Submit for replay</b>. The verdict appears there.</span></div></div>
+  <div class="step"><div><b>Make a project</b><span><b>Verified FT: Create project from template</b>, pick an empty folder and open it. Put your data in <code>data/raw/</code> and change <code>vft.json</code> and <code>src/train.py</code> as you like.</span></div></div>
+  <div class="step"><div><b>Press ▶ Train</b><span>The project is checked. If something is wrong you see the list and nothing starts. Otherwise you see which files will be sent.</span></div></div>
+  <div class="step"><div><b>Watch it train</b><span>Recording and training start together. <b>■ Cancel</b> ends the run for good.</span></div></div>
+  <div class="step"><div><b>Submit</b><span>When the state is <code>finished</code>, open the run on the <a href="/runs">dashboard</a> and press <b>Submit for replay</b>. The verdict appears there.</span></div></div>
 </div>
 
 <h3 style="margin-top:30px">Command line instead</h3>
-<pre class="code">.venv\Scripts\python -m client.cli --server http://SERVER:8000 --token TOKEN ^
-    --dataset data.jsonl --code-dir . --filter-file my_filter.json ^
-    --model-dir models\base --settings "{\"steps\": 200}"</pre>
-<p>Preview a filter before the run: <code>python -m common.filters data.jsonl my_filter.json</code>. A filter file looks like:</p>
-<pre class="code">{"filters": [{"type": "max_output_chars", "value": 500},
-             {"type": "drop_duplicates", "field": "instruction"}]}</pre>
+<pre class="code">set VFT_TOKEN=your-token
+.venv\Scripts\python -m client.cli --server http://SERVER:8000 --project C:\path\to\my-project</pre>
 </div>
 
 <div id="op" hidden>
 <h2>Run the server</h2>
-<p class="sub">One operator runs the server, the chain and the checker. Use Python 3.11 to 3.13 (the chain library does not install on newer versions yet).</p>
-<pre class="code">python -m server.admin master-key     # keep a backup: losing it makes every run unreadable
-python -m server.admin deploy         # prints the contract address (needs a chain node on port 8545)
-python -m server.admin add-user       # one token per user
-python -m server.app</pre>
-<p>Then give each user the server address and their token.</p>
-<div class="note"><b>The server needs two services:</b> a chain node (the record) and an IPFS node (the files). Foundry's <code>anvil</code> and Kubo work. They are third-party programs and this project does not replace them. To only try the software, <code>scripts/demo_server.py</code> uses an in-memory chain and storage that disappear when it stops.</div>
+<p class="sub">One operator runs the server, the chain and the checker. Windows, Python 3.12.</p>
+<pre class="code">python scripts/get_nodes.py                              # once: Kubo and anvil, fixed versions
+python scripts/run_server.py --model models\signs-tiny   # chain, IPFS and website, data kept on disk</pre>
+<p>The first start writes a token for the user <code>me</code> to a file and shows where. More users: <code>--add-user NAME</code>.</p>
+<div class="note"><b>Back up the server data folder</b> (<code>.vft\server</code> in your home folder). Without its <code>master.key</code> no stored file can be read again. The chain node (<code>anvil</code>) and IPFS node (Kubo) are third-party programs. To only try the software, <code>scripts/demo_server.py</code> keeps everything in memory.</div>
 <div class="note bad"><b>Same software on both sides.</b> The server must replay on the same GPU model, OS, PyTorch, CUDA and library versions as the users' PCs. Otherwise correct runs would be rejected.</div>
 </div>
 </div></main>

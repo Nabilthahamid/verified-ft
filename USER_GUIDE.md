@@ -1,71 +1,100 @@
 # Verified fine-tuning: user guide
 
-Works on Windows and Linux. No Docker, no admin rights. Everything the user runs is Python plus a VS Code extension.
-
-## The rules (what the software enforces)
-
-1. **Everything is locked before training starts.** Dataset, the codebase (as a zip), the data filter, the settings, the trainer file hash, the base model hash and the PC's software (environment) are hashed and stored (encrypted) on the server. The hashes go on the record (a smart contract). Only after that does the server make the random seed, so the data cannot be chosen after seeing it.
-2. **The user does not choose the training rows.** The data filter is a fixed menu (length, duplicates, language, labels, a fraction). No user code runs.
-3. **Nothing can be paused, edited or resumed.** There is no pause and no resume. The program trains from a private read-only copy of the dataset, so editing the original file during training changes nothing.
-4. **Any stop closes the run for good.** Cancel, closing VS Code, killing the program, a crash, a power cut, a lost network: the run is closed on the record (at once if the program can still say so, otherwise after 120 s of silence, and again at the next Start on the PC). The user starts again from the beginning. A closed run stays on the record and cannot be hidden: deleting only removes the files.
-5. **Everything is traceable.** Every step (locked inputs, rows picked, seed, every log piece, every checkpoint, the result files, the verdict) is an entry with a hash. The trace view shows all of it.
-6. **The server checks by training again.** After Submit the server replays the locked inputs with its own copy of the trainer and compares every checkpoint, the log and the manifest. A match is `accept`. Anything else is `reject` with the reason. A crash of the server's own checker is `checker_failed`, never a reject.
-
-What a match proves: the submitted adapter was produced by the fixed trainer from the locked dataset, with the rows chosen by the filter menu and the locked settings. It does not prove the dataset is good or safe. Edits on the user's PC are detected, not prevented.
+Inputs and verdicts are recorded on a blockchain, and checking is automatic. You press **Train** once; later the server runs your locked code again and compares the result.
 
 ## Install on a user's PC (once)
 
-You need Python 3.11 or newer (python.org), VS Code, and your fixed base model in a folder.
+You need Python 3.11 or newer, VS Code 1.93 or newer, and Node.js (only to build the extension).
 
 ```
 python scripts/setup_client.py --install-extension
 ```
 
-It makes `.venv`, installs PyTorch (CUDA build when it finds an NVIDIA GPU, CPU otherwise), installs the client packages, checks them, copies the extension into VS Code, and prints two paths. Restart VS Code, open Settings, search "Verified Fine-Tuning" and paste:
+It makes `.venv`, installs PyTorch (the CUDA build when it finds an NVIDIA GPU), installs the client packages, builds the extension and copies it into VS Code. Restart VS Code, open Settings, search "Verified Fine-Tuning" and set:
 
 | Setting | Value |
 |---|---|
 | `verifiedFt.pythonPath` | the `.venv` python printed by the script |
 | `verifiedFt.clientPath` | this `verified-ft` folder |
-| `verifiedFt.modelDir` | the base model folder |
 
-Then `Ctrl+Shift+P`, **Verified FT: Set server and token** (the token is kept in VS Code's secret storage).
+Then `Ctrl+Shift+P`, **Verified FT: Set server and token**. The token is kept in VS Code's secret storage.
 
-The same GPU model and the same package versions must be used for the server's replay and the user's training (training is exact to the bit only on the same hardware and software). The environment is recorded so a mismatch can be explained.
+## Train
 
-## Use
+1. `Ctrl+Shift+P`, **Verified FT: Create project from template**. Pick an empty folder and open it.
+2. Put your data in `data/raw/`, set the base model in `vft.json`, change `src/train.py` and `configs/train.yaml` as you like. The layout rules are in `STRUCTURE.md`.
+3. Press **Train** in the status bar. The first time you are shown the rules of use.
+4. The project is checked. If something is wrong, you see the list and nothing starts.
+5. You see which files will be sent. Press **Train**. Recording and training start together.
+6. When the state is `finished`, open the run (click the status bar) and press **Submit for replay** or **Delete**.
 
-1. `Ctrl+Shift+P` -> **Verified FT: Start a verified run**.
-2. Pick the dataset (`.jsonl`), choose filters from the menu (or none), and optionally settings such as `{"steps": 200, "lr": 0.0002}`. The open workspace folder is the codebase.
-3. A dialog lists the exact files that will be sent and the files skipped (`.env`, keys, weights, files over 5 MB, links, `.git`). Press **Start**. From here nothing can be paused.
-4. The status bar shows the state. When it says `finished`, open **My runs and trace** (click the status bar) and press **Submit for replay**. The verdict appears in the trace.
-5. **Cancel** (the command palette) closes the run permanently. Start again from the beginning.
+**Cancel** closes the run for good. So does a crash, sleep, a power cut, a lost network or closing VS Code. Start again from the beginning.
+
+The base model in the template (`local/signs-tiny`) is a small test model. To use it, add it to your model store once:
+
+```
+.venv\Scripts\python -m common.model_store add local/signs-tiny 0000000000000000000000000000000000000001 models\signs-tiny
+```
 
 Command line instead of VS Code:
 
 ```
-.venv\Scripts\python -m client.cli --server http://SERVER:8000 --token TOKEN --dataset data.jsonl --code-dir . ^
-    --filter-file my_filter.json --model-dir models\base --settings "{\"steps\": 200}"
+set VFT_TOKEN=your-token
+.venv\Scripts\python -m client.cli --server http://127.0.0.1:8000 --project C:\path\to\my-project
 ```
 
-Preview a filter before the run: `python -m common.filters data.jsonl my_filter.json`.
+## Your training script
 
-A filter file looks like `{"filters": [{"type": "max_output_chars", "value": 500}, {"type": "drop_duplicates", "field": "instruction"}]}`; `python -m common.filters` lists every filter.
+Keep these, or the server cannot repeat your result:
+
+- The base model is the folder in `VFT_BASE_MODEL`.
+- All randomness comes from `VFT_SEED`.
+- Write results only inside `VFT_OUTPUT_DIR`; the final result goes in `VFT_OUTPUT_DIR/final`, as `.safetensors`, `.json` or `.jsonl`.
+- Use deterministic GPU settings, no data-loader workers, no network.
+
+`templates/vft-project-template/src/train.py` is a working example.
+
+## Results
+
+| Result | Meaning |
+|---|---|
+| `accept` | The server's replay matches your result. |
+| `reject` | Two replays agree with each other and differ from yours. The only result that counts against you. |
+| `unsupported` | The two replays differ from each other (not repeatable), or the code tried to use the network or files outside the project. |
+| `environment_mismatch` | The server's software changed since your run. |
+| `checker_failed` | The server's replay crashed or timed out. |
+
+## Flags
+
+A flag is a note on the record. It never changes a result.
+
+| Flag | When |
+|---|---|
+| `outside_train_action` | A training command ran in a VS Code terminal. |
+| `workspace_changed_during_run` | A project file changed while training ran. |
+| `suspend_or_clock_jump` | The PC slept or its clock changed. |
+| `secret_excluded` | A file looked like it held a key or token, so it was not sent. |
 
 ## Run the server (the operator)
 
+Windows, Python 3.12 (the chain library does not install on newer versions yet).
+
 ```
-python -m server.admin master-key        # keep a backup; losing it makes every run unreadable
-python -m server.admin deploy            # prints the contract address (needs a chain node on port 8545)
-python -m server.admin add-user          # one token per user
-python -m server.app
+python scripts/get_nodes.py                                   # once: Kubo 0.43.2 and anvil 1.10.1, checksums verified
+python -m common.model_store add local/signs-tiny 0000000000000000000000000000000000000001 models\signs-tiny
+python scripts/run_server.py --model models\signs-tiny        # starts the chain, IPFS and the website
 ```
 
-The server needs two services: a chain node (the record) and an IPFS node (the files). The guide suggests Foundry's `anvil` and Kubo. Those are third-party programs; this repository does not replace them. With no node running, `scripts/demo_server.py` uses an in-memory chain and storage that disappear when it stops (for trying the software only).
+The website is at http://127.0.0.1:8000. The first start writes a token for the user `me`; more users: `--add-user NAME`. Tokens are written to files, never printed.
 
-## Limits, stated plainly
+All server data is in `.vft\server` in your home folder. **Back up that folder.** Without `master.key` no stored file can be read again. Stopping the server (Ctrl+C, a crash, a restart of the PC) loses nothing except the last second of the chain; runs that were still open are closed at the next start.
 
-- One operator runs the server, the chain and the checker. This is **not** decentralized: the chain shows tampering only to someone who kept a copy of an earlier state.
-- The user owns the PC. Nothing stops them from writing a different client or editing files. The replay and the record catch a run that does not match what was locked.
-- Custom filter code (Linux only, in a sandbox) still exists for the server but the clients and the extension use the menu only.
-- Not tested: the extension inside a running VS Code window, a real chain node and IPFS, drand signatures.
+All three services listen on this PC only. Do not open them to a network yet: there is no TLS.
+
+## Limits
+
+- One operator runs the server, the chain and the checker. A change to the record shows only to someone who kept an earlier copy.
+- The user owns the PC. Nothing stops them from writing another client. The replay catches a result that does not match what was locked.
+- The replay is exact only on the same GPU model, operating system, PyTorch, CUDA and library versions as the server.
+- Code that runs on the GPU can reach the graphics driver, so the server's jail is not a guarantee against a determined attacker. Run the server only for people you trust for now.
+- An older flow with a built-in trainer and a filter menu still works from the command line (`client.cli --dataset ... --filter-file ...`).
