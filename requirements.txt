@@ -1,0 +1,16 @@
+# Install the PyTorch build that matches your CUDA driver first (pytorch.org), then:  pip install -r requirements.txt
+# After the first successful GPU run, replace this file with `pip freeze > requirements.txt`: replay needs exact versions.
+transformers
+peft
+safetensors
+accelerate
+datasets
+cryptography
+requests
+web3
+eth-tester
+py-evm
+fastapi
+uvicorn
+python-multipart
+httpx

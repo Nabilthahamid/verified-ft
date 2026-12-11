@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rules and limits · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap">
+<h1>Rules and limits</h1>
+<p class="sub">What the software enforces, what a match proves, and what it does not.</p>
+
+<h2>The rules</h2>
+<div class="steps">
+  <div class="step"><div><b>Everything is locked before training starts</b><span>Dataset, codebase, data filter, settings, trainer hash, base model hash and the PC's software are hashed and stored encrypted. The hashes go on the record. Only then is the seed made.</span></div></div>
+  <div class="step"><div><b>You do not choose the training rows</b><span>The filter is a fixed menu. No user code runs.</span></div></div>
+  <div class="step"><div><b>Nothing can be paused, edited or resumed</b><span>The trainer reads a private read-only copy of the dataset, so editing the original file during training changes nothing.</span></div></div>
+  <div class="step"><div><b>Any stop closes the run for good</b><span>Cancel, closing VS Code, killing the program, a crash, a power cut or a lost network. The run is closed at once if the client can still say so, otherwise after 120 s of silence, and again at the next Start on that PC.</span></div></div>
+  <div class="step"><div><b>Everything is traceable</b><span>Every step is an entry with a hash. The run page shows all of it.</span></div></div>
+  <div class="step"><div><b>The server checks by training again</b><span>A match is <code>accept</code>. Anything else is <code>reject</code> with the reason. A crash of the server's own checker is <code>checker_failed</code>, never a reject.</span></div></div>
+</div>
+
+<h2 style="margin-top:44px">What a match proves</h2>
+<div class="note info">The submitted adapter was produced by the fixed trainer from the locked dataset, with the rows chosen by the filter menu and the locked settings. It does <b>not</b> prove that the dataset is good or safe. Edits on the user's PC are detected, not prevented.</div>
+
+<h2 style="margin-top:44px">Limits, stated plainly</h2>
+<div class="note bad"><b>Not decentralized.</b> One operator runs the server, the chain and the checker. The chain shows tampering only to someone who kept a copy of an earlier state.</div>
+<div class="note bad"><b>You own your PC.</b> Nothing stops you from writing a different client or editing files. The replay and the record catch a run that does not match what was locked.</div>
+<div class="note"><b>Same software needed.</b> Replay is exact only with the same OS, PyTorch, CUDA, GPU model and library versions. Otherwise a correct run could fail.</div>
+<div class="note"><b>Not yet tested:</b> the extension across many VS Code versions, a real chain node and IPFS node under load, and drand signature checks.</div>
+
+<h2 style="margin-top:44px">Questions</h2>
+<details><summary>Why can't I pause and resume?</summary><p>Resuming would let someone change data or settings between the pieces. A run must be one unbroken process from the lock to the result.</p></details>
+<details><summary>My run was closed. Is it lost?</summary><p>The run stays on the record as closed, with the reason. Training itself is not kept. Start a new run from the beginning.</p></details>
+<details><summary>Can I delete a run?</summary><p>Yes, once it is finished, closed, checker_failed or has a verdict. The server removes the files. The entries and a <code>deleted</code> entry stay on the record.</p></details>
+<details><summary>Why was my run rejected?</summary><p>The reason is shown on the run page. Common causes: a different software setup than the server's, a changed result file, or a checkpoint that does not match the replay.</p></details>
+<details><summary>Who can see my data?</summary><p>Files are stored encrypted with a per-run key that is wrapped by the operator's master key. The operator can decrypt them (they need to, to replay). The record holds only hashes.</p></details>
+</div></main>
+<script src="/static/app.js"></script><script>VFT.chrome("/rules")</script>
+</body></html>

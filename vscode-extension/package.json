@@ -1,0 +1,31 @@
+{
+  "name": "verified-ft",
+  "displayName": "Verified Fine-Tuning",
+  "description": "Start a locked, recorded fine-tuning run from VS Code and trace every step of it.",
+  "version": "0.1.0",
+  "publisher": "verified-ft",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Machine Learning", "Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "verifiedFt.setup", "title": "Verified FT: Set server and token" },
+      { "command": "verifiedFt.start", "title": "Verified FT: Start a verified run" },
+      { "command": "verifiedFt.cancel", "title": "Verified FT: Cancel the active run (closes it for good)" },
+      { "command": "verifiedFt.runs", "title": "Verified FT: My runs and trace" }
+    ],
+    "viewsContainers": { "activitybar": [ { "id": "verifiedFt", "title": "Verified FT", "icon": "media/icon.svg" } ] },
+    "views": { "verifiedFt": [ { "type": "webview", "id": "verifiedFt.panel", "name": "Run control" } ] },
+    "configuration": {
+      "title": "Verified Fine-Tuning",
+      "properties": {
+        "verifiedFt.server": { "type": "string", "default": "http://127.0.0.1:8000", "description": "Address of the verification server." },
+        "verifiedFt.pythonPath": { "type": "string", "default": "python", "description": "Python of the environment where the client is installed (see USER_GUIDE.md)." },
+        "verifiedFt.clientPath": { "type": "string", "default": "", "description": "Folder that holds client/, trainer/ and common/ (the verified-ft folder)." },
+        "verifiedFt.modelDir": { "type": "string", "default": "", "description": "The fixed base model folder." },
+        "verifiedFt.device": { "type": "string", "default": "", "description": "cuda or cpu. Empty: cuda if available." }
+      }
+    }
+  }
+}

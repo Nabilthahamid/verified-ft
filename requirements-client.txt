@@ -1,0 +1,6 @@
+# What a USER's PC needs (the Start program + the fixed trainer). Install PyTorch first: python scripts/setup_client.py does both.
+transformers
+peft
+safetensors
+accelerate
+requests

@@ -1,0 +1,167 @@
+"""The web server (FastAPI). Only these routes exist. There is no PUT, PATCH or edit route, so "cannot edit" is true by
+construction. Run:  python -m server.app   (settings come from environment variables, see build_service_from_env)."""
+import json, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from server.service import HttpError, Service
+
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+SITE = {"/": "index.html", "/how": "how.html", "/start": "start.html", "/rules": "rules.html"}
+
+
+def page(name):
+    with open(os.path.join(WEB, name), encoding="utf-8") as f:
+        return HTMLResponse(f.read())
+
+
+def token_of(request: Request):
+    h = request.headers.get("authorization", "")
+    if not h.lower().startswith("bearer ") or len(h) < 10:
+        raise HttpError(401, "send your token as 'Authorization: Bearer <token>'")
+    return h[7:].strip()
+
+
+def wants_page(request: Request):
+    return "text/html" in request.headers.get("accept", "") and "authorization" not in request.headers
+
+
+async def read_limited(f: UploadFile, limit: int):
+    data = await f.read(limit + 1)
+    if len(data) > limit:
+        raise HttpError(413, f"{f.filename or 'a file'} is too large")
+    return data
+
+
+def create_app(service: Service, background=True):
+    @asynccontextmanager
+    async def lifespan(app):
+        if background:
+            service.recover()                     # close every run that was open when the server last stopped
+            service.start_background()
+        yield
+        service.stop()
+
+    app = FastAPI(lifespan=lifespan)
+    app.state.service = service
+    app.mount("/static", StaticFiles(directory=os.path.join(WEB, "static")), name="static")
+    for url, name in SITE.items():                         # the public pages: landing, how it works, get started, rules
+        app.add_api_route(url, (lambda n: (lambda: page(n)))(name), methods=["GET"], include_in_schema=False)
+
+    @app.exception_handler(HttpError)
+    async def http_error(_request, e: HttpError):
+        return JSONResponse({"detail": e.message}, status_code=e.status, media_type="application/json")
+
+    @app.post("/runs")
+    def start(request: Request):
+        return {"run_id": service.start_run(token_of(request))}
+
+    @app.post("/runs/{run_id}/inputs")
+    async def inputs(run_id: str, request: Request, dataset: UploadFile = File(...), codebase: UploadFile = File(...),
+                     filter: UploadFile = File(...), settings: str = Form("{}"), filter_kind: str = Form("code"),
+                     env: str = Form("")):
+        token, lim = token_of(request), service.limits
+        try:
+            parsed = json.loads(settings)
+        except ValueError:
+            raise HttpError(400, "settings is not valid JSON")
+        d, c, f = (await read_limited(dataset, lim["dataset"]), await read_limited(codebase, lim["codebase"]),
+                   await read_limited(filter, lim["filter"]))
+        try:
+            env_obj = json.loads(env) if env else None
+        except ValueError:
+            raise HttpError(400, "env is not valid JSON")
+        return service.store_inputs(run_id, token, d, c, f, parsed, filter_kind, env_obj)
+
+    @app.get("/runs/{run_id}/plan")
+    def plan(run_id: str, request: Request):
+        p = service.plan(run_id, token_of(request))
+        return JSONResponse({"detail": "wait"}, status_code=202) if p is None else p
+
+    @app.post("/runs/{run_id}/log")
+    async def log(run_id: str, request: Request):
+        token = token_of(request)
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HttpError(400, "body is not JSON")
+        service.log(run_id, token, body.get("files", {}) if isinstance(body, dict) else None)
+        return {}
+
+    @app.post("/runs/{run_id}/finish")
+    async def finish(run_id: str, request: Request):
+        token = token_of(request)
+        form = await request.form()
+        files = []
+        for item in form.getlist("files"):
+            if not hasattr(item, "read"):
+                raise HttpError(400, "send the files as multipart parts named 'files'")
+            files.append((item.filename or "", await read_limited(item, service.limits["file"])))
+        service.finish(run_id, token, files)
+        return {}
+
+    @app.post("/runs/{run_id}/cancel")
+    async def cancel(run_id: str, request: Request):
+        token = token_of(request)
+        try:
+            reason = (await request.json()).get("reason", "cancelled by the user")
+        except Exception:
+            reason = "cancelled by the user"
+        service.cancel(run_id, token, reason)
+        return {}
+
+    @app.get("/runs")
+    def list_runs(request: Request):
+        if wants_page(request):
+            return page("dashboard.html")
+        return service.list_runs(token_of(request))
+
+    @app.get("/runs/{run_id}")
+    def show(run_id: str, request: Request):
+        if wants_page(request):
+            return page("run.html")
+        return service.describe(run_id, token_of(request))
+
+    @app.get("/runs/{run_id}/trace")
+    def trace(run_id: str, request: Request):
+        return service.trace(run_id, token_of(request))
+
+    @app.post("/runs/{run_id}/submit")
+    def submit(run_id: str, request: Request):
+        service.submit(run_id, token_of(request))
+        return {}
+
+    @app.post("/runs/{run_id}/delete")
+    def delete(run_id: str, request: Request):
+        service.delete(run_id, token_of(request))
+        return {}
+
+    return app
+
+
+def build_service_from_env():
+    """VFT_RPC (default http://127.0.0.1:8545), VFT_CONTRACT (address from server.admin deploy), VFT_MASTER_KEY (64 hex),
+    VFT_IPFS (default http://127.0.0.1:5001/api/v0), VFT_MODEL_DIR, VFT_WORKDIR (default work), VFT_DEVICE (default cuda),
+    VFT_MIN_KEEP (default 0.7), VFT_IDLE_SECONDS (default 120), VFT_SENDER (default: the node's first account)."""
+    from web3 import Web3
+    from common.chainrecord import ChainRecord
+    from common.crypt import master_key_from_env
+    from server.ipfs import Ipfs
+    e = os.environ
+    w3 = Web3(Web3.HTTPProvider(e.get("VFT_RPC", "http://127.0.0.1:8545")))
+    rec = ChainRecord.attach(w3, e["VFT_CONTRACT"], e.get("VFT_SENDER") or w3.eth.accounts[0])
+    return Service(rec, Ipfs(e.get("VFT_IPFS", "http://127.0.0.1:5001/api/v0")), master_key_from_env(),
+                   e["VFT_MODEL_DIR"], e.get("VFT_WORKDIR", "work"), device=e.get("VFT_DEVICE", "cuda"),
+                   min_keep=float(e.get("VFT_MIN_KEEP", "0.7")), idle_seconds=int(e.get("VFT_IDLE_SECONDS", "120")))
+
+
+def main():
+    import uvicorn
+    host, port = os.environ.get("VFT_HOST", "127.0.0.1"), int(os.environ.get("VFT_PORT", "8000"))
+    uvicorn.run(create_app(build_service_from_env()), host=host, port=port)
+
+
+if __name__ == "__main__":
+    main()

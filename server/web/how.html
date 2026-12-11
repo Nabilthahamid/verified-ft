@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap">
+<h1>How it works</h1>
+<p class="sub">The life of a run, the states it can be in, and what each piece does.</p>
+
+<h2 style="margin-top:30px">The steps</h2>
+<div class="tbl"><table>
+<tr><th>#</th><th>Who</th><th>What happens</th><th>Written on the record</th></tr>
+<tr><td>1</td><td>Your PC</td><td>Asks the server to start a run (your token).</td><td><code>started</code></td></tr>
+<tr><td>2</td><td>Your PC</td><td>Sends the dataset, codebase zip, filter, settings and a description of your software. The server encrypts the files, stores them, and locks their hashes.</td><td><code>locked</code> (hashes, environment, drand round)</td></tr>
+<tr><td>3</td><td>Server</td><td>The fixed filter menu picks the rows. No user code runs.</td><td><code>rows_picked</code> (share kept)</td></tr>
+<tr><td>4</td><td>Server</td><td>Waits for the drand round chosen at the lock, then makes <code>seed = hash(lock, drand)</code>.</td><td><code>seed_made</code></td></tr>
+<tr><td>5</td><td>Your PC</td><td>Gets the plan (rows, seed, settings, trainer hash). Checks the trainer file and that its software matches the server's.</td><td></td></tr>
+<tr><td>6</td><td>Your PC</td><td>Trains on a private read-only copy. Every 5 seconds it sends new log pieces and checkpoint lines.</td><td><code>log_piece</code>, <code>checkpoint</code></td></tr>
+<tr><td>7</td><td>Your PC</td><td>Uploads the adapter, checkpoints, manifest and metrics.</td><td><code>finished</code></td></tr>
+<tr><td>8</td><td>You</td><td>Press Submit for replay.</td><td><code>submitted</code></td></tr>
+<tr><td>9</td><td>Server</td><td>Retrains from the locked inputs and compares every checkpoint, the log and the manifest fields.</td><td><code>verdict</code>: accept or reject (or <code>checker_failed</code>, up to 3 tries)</td></tr>
+</table></div>
+
+<h2 style="margin-top:44px">The states</h2>
+<div class="flow">
+  <span class="s">started</span><span class="a">→</span><span class="s">locked</span><span class="a">→</span><span class="s">rows_picked</span><span class="a">→</span><span class="s">seed_made</span><span class="a">→</span><span class="s">training</span><span class="a">→</span><span class="s">finished</span><span class="a">→</span><span class="s">submitted</span><span class="a">→</span><span class="s">verdict</span>
+</div>
+<div class="flow" style="margin-top:14px"><span class="s x">closed</span> <span style="color:var(--mute);font-size:14px">any open state can end here: cancel, VS Code closed, crash, or 120 s of silence</span></div>
+<div class="flow" style="margin-top:14px"><span class="s">checker_failed</span> <span style="color:var(--mute);font-size:14px">the server's own replay crashed or timed out. Never counted against you; each try stays on the record.</span></div>
+<div class="flow" style="margin-top:14px"><span class="s">deleted</span> <span style="color:var(--mute);font-size:14px">the files are removed. The entries stay, so the history cannot be hidden.</span></div>
+<p class="sub" style="margin-top:14px">The contract refuses any step not in this list, so a run cannot skip a step or be edited. A user can have only one open run at a time.</p>
+
+<h2 style="margin-top:44px">What each piece does</h2>
+<div class="grid g2">
+  <div class="card"><h3>Trainer <code>trainer/train.py</code></h3><p>A fixed LoRA trainer. The same inputs on the same GPU and software give the same adapter hash. It runs on your PC and again on the server.</p></div>
+  <div class="card"><h3>Client and VS Code extension</h3><p>Collects the codebase (skipping secrets), shows the exact file list, trains on a private copy, streams the log, and holds a lock so only one run is active per PC.</p></div>
+  <div class="card"><h3>Filter menu <code>common/filters.py</code></h3><p>Length, duplicates, language, labels, a fraction. It is trusted code, so no user code runs, and it works the same on Windows and Linux.</p></div>
+  <div class="card"><h3>Server <code>server/</code></h3><p>Routes with no edit route. Encrypts every file before storing it, writes each step to the contract, and closes silent runs after 120 s.</p></div>
+  <div class="card"><h3>Record <code>chain/RunRecord.sol</code></h3><p>Hash-chained entries, allowed order enforced. Holds only hashes and storage addresses.</p></div>
+  <div class="card"><h3>Replay <code>server/replay.py</code></h3><p>Trains again from the locked inputs and compares every checkpoint, the log and the manifest. A crash of the checker is <code>checker_failed</code>, never a reject.</p></div>
+</div>
+
+<div class="note info" style="margin-top:34px"><b>Same software required.</b> Training is exact to the bit only on the same hardware and software. The same GPU with a Windows and a Linux PyTorch build gave different hashes in our tests. The client checks your OS, PyTorch, CUDA, GPU and library versions against the server's before it trains, and stops with an explanation if they differ.</div>
+</div></main>
+<script src="/static/app.js"></script><script>VFT.chrome("/how")</script>
+</body></html>

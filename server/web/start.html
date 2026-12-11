@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get started · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap">
+<h1>Get started</h1>
+<p class="sub">Install on your PC once, then every run is two clicks. Windows and Linux. No Docker, no admin rights.</p>
+
+<div class="tabs"><button class="on" data-t="user">I want to train (user)</button><button data-t="op">I run the server (operator)</button></div>
+
+<div id="user">
+<h2>1. Install the client</h2>
+<p class="sub">You need Python 3.11 or newer, VS Code, and the fixed base model in a folder.</p>
+<pre class="code">python scripts/setup_client.py --install-extension</pre>
+<p>This makes a <code>.venv</code>, installs PyTorch (the CUDA build when it finds an NVIDIA GPU), installs the client packages, checks them, copies the extension into VS Code and prints two paths.</p>
+
+<h2 style="margin-top:34px">2. Point VS Code at it</h2>
+<p>Restart VS Code, open Settings, search <b>Verified Fine-Tuning</b> and fill in:</p>
+<div class="tbl"><table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td><code>verifiedFt.pythonPath</code></td><td>the <code>.venv</code> python printed by the script</td></tr>
+<tr><td><code>verifiedFt.clientPath</code></td><td>the <code>verified-ft</code> folder</td></tr>
+<tr><td><code>verifiedFt.modelDir</code></td><td>the base model folder</td></tr>
+</table></div>
+<p style="margin-top:12px">Then press <code>Ctrl+Shift+P</code> and run <b>Verified FT: Set server and token</b>. Your token is kept in VS Code's secret storage. <span id="srv"></span></p>
+
+<h2 style="margin-top:34px">3. Run</h2>
+<div class="steps">
+  <div class="step"><div><b>Press ▶ Start</b><span>In the status bar, or the shield panel on the left. Pick the dataset (<code>.jsonl</code>) and the filters from the menu. The open folder is the codebase.</span></div></div>
+  <div class="step"><div><b>Check the file list</b><span>A dialog shows exactly which files are sent and which are skipped (<code>.env</code>, keys, weights, files over 5 MB, links, <code>.git</code>). Press Start. From here nothing can be paused.</span></div></div>
+  <div class="step"><div><b>Watch it train</b><span>The status bar shows the state and the panel shows the live log. The <b>■ Stop</b> button ends the run for good.</span></div></div>
+  <div class="step"><div><b>Submit</b><span>When the state is <code>finished</code>, open the run on the <a href="/runs">dashboard</a> (or the trace in VS Code) and press <b>Submit for replay</b>. The verdict appears there.</span></div></div>
+</div>
+
+<h3 style="margin-top:30px">Command line instead</h3>
+<pre class="code">.venv\Scripts\python -m client.cli --server http://SERVER:8000 --token TOKEN ^
+    --dataset data.jsonl --code-dir . --filter-file my_filter.json ^
+    --model-dir models\base --settings "{\"steps\": 200}"</pre>
+<p>Preview a filter before the run: <code>python -m common.filters data.jsonl my_filter.json</code>. A filter file looks like:</p>
+<pre class="code">{"filters": [{"type": "max_output_chars", "value": 500},
+             {"type": "drop_duplicates", "field": "instruction"}]}</pre>
+</div>
+
+<div id="op" hidden>
+<h2>Run the server</h2>
+<p class="sub">One operator runs the server, the chain and the checker. Use Python 3.11 to 3.13 (the chain library does not install on newer versions yet).</p>
+<pre class="code">python -m server.admin master-key     # keep a backup: losing it makes every run unreadable
+python -m server.admin deploy         # prints the contract address (needs a chain node on port 8545)
+python -m server.admin add-user       # one token per user
+python -m server.app</pre>
+<p>Then give each user the server address and their token.</p>
+<div class="note"><b>The server needs two services:</b> a chain node (the record) and an IPFS node (the files). Foundry's <code>anvil</code> and Kubo work. They are third-party programs and this project does not replace them. To only try the software, <code>scripts/demo_server.py</code> uses an in-memory chain and storage that disappear when it stops.</div>
+<div class="note bad"><b>Same software on both sides.</b> The server must replay on the same GPU model, OS, PyTorch, CUDA and library versions as the users' PCs. Otherwise correct runs would be rejected.</div>
+</div>
+</div></main>
+<script src="/static/app.js"></script>
+<script>
+VFT.chrome("/start");
+document.getElementById("srv").innerHTML = "This server's address is <code>" + VFT.esc(location.origin) + "</code>.";
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  document.getElementById("user").hidden = b.dataset.t !== "user"; document.getElementById("op").hidden = b.dataset.t !== "op";
+});
+</script></body></html>

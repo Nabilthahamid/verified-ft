@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap" id="app"></div></main>
+<script src="/static/app.js"></script>
+<script>
+VFT.chrome("/runs");
+const app = document.getElementById("app"), E = VFT.esc;
+const results = {};                                   // run_id -> accept / reject, fetched once for finished verdicts
+
+function signin(msg) {
+  app.innerHTML = `<div class="signin card"><h1 style="font-size:26px">Sign in</h1><p class="sub" style="margin-bottom:8px">Paste the access token your operator gave you. It stays in this browser only.</p>
+    ${msg ? `<div class="note bad">${E(msg)}</div>` : ""}<input type="password" id="tk" placeholder="Access token" autofocus><button class="btn" id="go">Open my dashboard</button></div>`;
+  const go = () => { const v = document.getElementById("tk").value; if (v.trim()) { VFT.setToken(v); load(); } };
+  document.getElementById("go").onclick = go; document.getElementById("tk").onkeydown = (e) => { if (e.key === "Enter") go(); };
+}
+
+let q = "", list = [];
+function draw() {
+  const n = (f) => list.filter(f).length;
+  const rows = list.filter((r) => !q || r.run_id.includes(q) || r.state.includes(q));
+  app.innerHTML = `<div class="bar" style="justify-content:space-between"><div><h1>My runs</h1><span class="live"><i></i>updates every 5 seconds</span></div>
+    <div><a class="btn" href="/start">How to start a run</a> <button class="btn alt" id="out">Sign out</button></div></div>
+    <div class="stats">
+      <div class="stat"><b>${list.length}</b><span>runs in total</span></div>
+      <div class="stat"><b>${n((r) => VFT.OPEN.includes(r.state))}</b><span>running now</span></div>
+      <div class="stat"><b>${n((r) => r.state === "finished" || r.state === "submitted")}</b><span>waiting for you or the checker</span></div>
+      <div class="stat"><b style="color:var(--ok)">${n((r) => results[r.run_id] === "accept")}</b><span>accepted</span></div>
+      <div class="stat"><b style="color:var(--bad)">${n((r) => r.state === "closed" || results[r.run_id] === "reject")}</b><span>closed or rejected</span></div>
+    </div>
+    <input type="search" id="q" placeholder="Search by run id or state" value="${E(q)}">
+    ${rows.length ? `<div class="tbl"><table><tr><th>Run</th><th>State</th><th>Entries on the record</th><th></th></tr>${rows.map((r) =>
+      `<tr><td><code>${E(r.run_id)}</code></td><td>${VFT.badge(r.state, results[r.run_id])}</td><td>${r.entries}</td><td><a class="btn alt sm" href="/runs/${E(r.run_id)}">Open</a></td></tr>`).join("")}</table></div>`
+      : `<div class="empty"><b>${list.length ? "No run matches your search." : "No runs yet."}</b><br>${list.length ? "" : 'Start one from VS Code. <a href="/start">Install guide</a>'}</div>`}`;
+  document.getElementById("out").onclick = VFT.signOut;
+  const qi = document.getElementById("q"); qi.oninput = () => { q = qi.value.trim(); const p = qi.selectionStart; draw(); const n2 = document.getElementById("q"); n2.focus(); n2.setSelectionRange(p, p); };
+}
+
+async function load() {
+  try { list = await VFT.api("/runs"); }
+  catch (e) { if (e.status === 401 || e.status === 403) { signin("That token was not accepted."); return; } app.innerHTML = `<div class="note bad">${E(e.message)}</div>`; return; }
+  await Promise.all(list.filter((r) => r.state === "verdict" && !(r.run_id in results)).map(async (r) => {
+    try { const d = await VFT.api("/runs/" + r.run_id); results[r.run_id] = (d.result && d.result.result) || ""; } catch { /* shown as plain Verdict */ }
+  }));
+  if (!(document.activeElement && document.activeElement.id === "q")) draw();
+}
+if (VFT.token()) { load(); setInterval(() => { if (!document.hidden && VFT.token()) load(); }, 5000); } else signin();
+</script></body></html>

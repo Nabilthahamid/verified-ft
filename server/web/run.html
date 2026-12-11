@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap" id="app">Loading…</div></main>
+<script src="/static/app.js"></script>
+<script>
+VFT.chrome("/runs");
+const app = document.getElementById("app"), E = VFT.esc;
+const id = location.pathname.split("/").filter(Boolean)[1];
+const mono = (v) => `<span class="mono">${E(v)}</span><button class="cp" data-c="${E(v)}">copy</button>`;
+const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E(k)}</div><div>${v}</div>`).join("")}</div>`;
+let last = "";
+
+function tracker(s) {
+  const st = s.state, order = ["started", "locked", "rows_picked", "seed_made", "training", "finished", "submitted", "verdict"];
+  const at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, checkpoint: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7 };
+  let cur = st === "closed" ? (s.entry_kinds || []).reduce((m, k) => Math.max(m, at[k] ?? 0), 0) : (at[st] ?? 0);
+  return `<div class="tracker">${VFT.STEPS.map(([k, name], i) => {
+    const cls = st === "closed" && i === cur ? "stop" : i < cur || (i === cur && st === "verdict") ? "done" : i === cur ? "done now" : "";
+    return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}</div>`;
+}
+
+function view(t) {
+  const s = t.summary, v = (s.verdicts || []).slice(-1)[0];
+  const open = VFT.OPEN.includes(s.state);
+  s.entry_kinds = t.entries.map((e) => e.kind);
+  const verdictCard = v ? `<div class="note ${v.result === "accept" ? "info" : v.result === "reject" ? "bad" : ""}" style="${v.result === "accept" ? "border-color:var(--ok);background:var(--okbg)" : ""}">
+      <b>${v.result === "accept" ? "Accepted" : v.result === "reject" ? "Rejected" : E(v.result)}</b> — ${E(v.reason)} <span style="color:var(--mute)">(attempt ${E(v.attempt)}, ${E(v.seconds)} s)</span></div>` : "";
+  const closed = s.closed_reason ? `<div class="note bad"><b>This run was closed:</b> ${E(s.closed_reason)}. A closed run cannot be resumed. Start again from the beginning.</div>` : "";
+  const f = s.filter, fil = f && f.kind === "menu" ? JSON.stringify(f.spec) : (f && f.kind) || "";
+  const cps = (s.checkpoints || []).map((c) => `<tr><td>${E(c.step)}</td><td>${mono(c.adapter)}</td><td>${mono(c.optimizer)}</td></tr>`).join("");
+  const files = Object.entries(s.result_files || {}).map(([n, m]) => `<tr><td>${E(n)}</td><td>${mono(m.sha256)}</td><td>${E(m.size)}</td></tr>`).join("");
+  const ents = t.entries.map((e) => `<tr><td>${E(e.seq)}</td><td>${VFT.badge(e.kind)}</td><td>${mono(e.payload_hash)}</td><td><span class="mono" style="word-break:break-all">${E(e.cid)}</span></td></tr>`).join("");
+  return `<p><a href="/runs">← All runs</a></p>
+  <div class="bar" style="justify-content:space-between"><div><h1>Run <code style="font-size:.55em">${E(t.run_id)}</code></h1>${VFT.badge(s.state, v && v.result)} ${open ? '<span class="live"><i></i>live</span>' : ""}</div>
+    <div>${s.state === "finished" ? '<button class="btn" data-a="submit">Submit for replay</button> ' : ""}${open ? '<button class="btn danger" data-a="cancel">■ Stop (closes the run)</button> ' : ""}${["finished", "closed", "checker_failed", "verdict"].includes(s.state) ? '<button class="btn alt" data-a="delete">Delete files</button>' : ""}</div></div>
+  ${tracker(s)}
+  <div class="note ${t.chain_ok ? "info" : "bad"}" style="${t.chain_ok ? "border-color:var(--ok);background:var(--okbg)" : ""}"><b>Record check:</b> ${E(t.chain_message)}</div>
+  ${verdictCard}${closed}
+  <h2 style="margin-top:30px">Locked before training</h2>
+  ${kv([["Dataset hash", mono(s.dataset_sha256 || "")], ["Codebase hash", mono(s.codebase_sha256 || "")], ["Environment hash", mono(s.environment_sha256 || "")], ["Data filter", `<code>${E(fil)}</code>`],
+    ["Rows kept", `${E(s.rows_kept ?? "?")} of ${E(s.dataset_rows ?? "?")} (${s.share_kept != null ? (s.share_kept * 100).toFixed(1) : "?"}%)`], ["Settings", `<code>${E(JSON.stringify(s.settings))}</code>`],
+    ["Trainer hash", mono(s.trainer_sha256 || "")], ["Base model hash", mono(s.base_model_sha256 || "")], ["Seed", mono(s.seed ?? "")], ["drand round", E(s.drand_round ?? "")]])}
+  <h2 style="margin-top:30px">Training</h2>
+  <p class="sub" style="margin-bottom:12px">${E(s.log_pieces ?? 0)} log piece(s) and ${(s.checkpoints || []).length} checkpoint(s) recorded.</p>
+  ${cps ? `<div class="tbl"><table><tr><th>Step</th><th>Adapter hash</th><th>Optimizer hash</th></tr>${cps}</table></div>` : '<div class="empty">No checkpoint yet.</div>'}
+  <h2 style="margin-top:30px">Result files</h2>
+  ${files ? `<div class="tbl"><table><tr><th>File</th><th>SHA-256</th><th>Bytes</th></tr>${files}</table></div>` : '<div class="empty">No result files yet.</div>'}
+  <h2 style="margin-top:30px">Every entry on the record</h2>
+  <p class="sub" style="margin-bottom:12px">Each entry links to the one before it by hash, and its payload sits in encrypted storage at the address shown.</p>
+  <div class="tbl"><table><tr><th>#</th><th>Kind</th><th>Payload hash</th><th>Storage address (CID)</th></tr>${ents}</table></div>`;
+}
+
+async function load() {
+  try {
+    const t = await VFT.api("/runs/" + id + "/trace"), html = JSON.stringify(t);
+    if (html === last) return; last = html; app.innerHTML = view(t);
+  } catch (e) {
+    if (e.status === 401 || e.status === 403 || !VFT.token()) { app.innerHTML = `<div class="note bad">Sign in first: <a href="/runs">open the dashboard</a>.</div>`; return; }
+    app.innerHTML = `<p><a href="/runs">← All runs</a></p><div class="note bad">${E(e.message)}</div>`; return;
+  }
+}
+app.addEventListener("click", async (ev) => {
+  const c = ev.target.dataset.c; if (c) { VFT.copy(c, ev.target); return; }
+  const a = ev.target.dataset.a; if (!a) return;
+  const ask = { cancel: "Stop this run? It is closed for good and you must start again from the beginning.", delete: "Delete this run's files? The record keeps a 'deleted' entry." }[a];
+  if (ask && !confirm(ask)) return;
+  ev.target.disabled = true;
+  try { await VFT.api("/runs/" + id + "/" + a, "POST", a === "cancel" ? { reason: "stopped by the user (website)" } : undefined); } catch (e) { alert(e.message); }
+  last = ""; load();
+});
+load(); setInterval(() => { if (!document.hidden) load(); }, 4000);
+</script></body></html>
