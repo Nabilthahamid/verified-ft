@@ -2,9 +2,10 @@
   python scripts/setup_client.py                   # PyTorch for your GPU if one is found, otherwise CPU
   python scripts/setup_client.py --torch cpu       # force CPU
   python scripts/setup_client.py --torch cu130     # force a CUDA build (cu126, cu128, cu130 ...)
-  python scripts/setup_client.py --install-extension   # also build the VS Code extension and copy it into your VS Code (needs Node.js)
+  python scripts/setup_client.py --install-extension   # also build the VS Code extension and install it into your VS Code (needs Node.js)
 It makes ./.venv, installs PyTorch and requirements-client.txt, checks the install, and prints the two paths to put in VS Code."""
-import argparse, os, shutil, subprocess, sys
+import argparse, json, os, shutil, subprocess, sys, zipfile
+from xml.sax.saxutils import escape
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -32,8 +33,44 @@ def cuda_tag():
         return "cu128"
 
 
-def install_extension(extensions=None):
-    """Build the TypeScript extension and put it where VS Code looks for extensions."""
+VSIX_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <Metadata>
+    <Identity Language="en-US" Id="{name}" Version="{version}" Publisher="{publisher}"/>
+    <DisplayName>{displayName}</DisplayName>
+    <Description>{description}</Description>
+    <Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="{engine}"/></Properties>
+  </Metadata>
+  <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation>
+  <Dependencies/>
+  <Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/></Assets>
+</PackageManifest>
+"""
+CONTENT_TYPES = """<?xml version="1.0" encoding="utf-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension=".json" ContentType="application/json"/><Default Extension=".js" ContentType="application/javascript"/>
+  <Default Extension=".svg" ContentType="image/svg+xml"/><Default Extension=".vsixmanifest" ContentType="text/xml"/>
+</Types>
+"""
+
+
+def make_vsix(source, path):
+    """A .vsix is a zip: two small XML files and the extension's own files."""
+    with open(os.path.join(source, "package.json"), encoding="utf-8") as f:
+        p = json.load(f)
+    fields = {k: escape(p[k], {'"': "&quot;"}) for k in ("name", "version", "publisher", "displayName", "description")}
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("extension.vsixmanifest", VSIX_MANIFEST.format(engine=p["engines"]["vscode"], **fields))
+        z.writestr("[Content_Types].xml", CONTENT_TYPES)
+        z.write(os.path.join(source, "package.json"), "extension/package.json")
+        for folder in ("out", "media"):
+            for name in sorted(os.listdir(os.path.join(source, folder))):
+                z.write(os.path.join(source, folder, name), f"extension/{folder}/{name}")
+
+
+def install_extension():
+    """Build the TypeScript extension and let VS Code install it. Copying the files by hand is not enough:
+    VS Code keeps using the description of the version it installed before."""
     source = os.path.join(ROOT, "extension")
     npm = shutil.which("npm")
     if not npm:
@@ -41,14 +78,13 @@ def install_extension(extensions=None):
     for cmd in ((npm, "install", "--no-audit", "--no-fund"), (npm, "run", "compile")):
         print("+", " ".join(cmd), flush=True)
         subprocess.run(cmd, cwd=source, check=True)
-    base = extensions or os.path.join(os.path.expanduser("~"), ".vscode", "extensions")
-    dest = os.path.join(base, "verified-ft.verified-ft-0.1.0")
-    shutil.rmtree(dest, ignore_errors=True)
-    os.makedirs(dest)
-    shutil.copy(os.path.join(source, "package.json"), dest)
-    for folder in ("out", "media"):
-        shutil.copytree(os.path.join(source, folder), os.path.join(dest, folder))
-    print("VS Code extension copied to", dest, "(restart VS Code)")
+    vsix = os.path.join(source, "verified-ft.vsix")
+    make_vsix(source, vsix)
+    code = shutil.which("code")
+    if not code:
+        sys.exit(f"VS Code's 'code' command was not found. In VS Code run 'Extensions: Install from VSIX...' and pick {vsix}")
+    run(code, "--install-extension", vsix, "--force")
+    print("Extension installed. In VS Code run 'Developer: Reload Window'.")
 
 
 def main():

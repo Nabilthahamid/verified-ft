@@ -24,3 +24,5 @@ chain/node_modules/
 *.pem
 .env
 *token*.txt
+
+*.vsix
