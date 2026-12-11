@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "sign-digits-lora",
+  "base_model": { "hf_repo": "local/signs-tiny", "commit": "0000000000000000000000000000000000000001" },
+  "method": "lora",
+  "dataset": {
+    "kind": "processed",
+    "path": "data/processed",
+    "raw": { "path": "data/raw" },
+    "prep_code": "src/prep.py"
+  },
+  "prep": { "command": "python src/prep.py" },
+  "train": { "command": "python src/train.py --config configs/train.yaml" },
+  "outputs": { "dir": "outputs", "final": "outputs/final" },
+  "limits": { "max_minutes": 30 }
+}

@@ -54,6 +54,16 @@ def create_app(service: Service, background=True):
     async def http_error(_request, e: HttpError):
         return JSONResponse({"detail": e.message}, status_code=e.status, media_type="application/json")
 
+    @app.post("/structure-check")
+    async def structure_check(request: Request):
+        token = token_of(request)
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HttpError(400, "body is not JSON")
+        body = body if isinstance(body, dict) else {}
+        return service.check_structure(token, body.get("files"), body.get("vft"))
+
     @app.post("/runs")
     def start(request: Request):
         return {"run_id": service.start_run(token_of(request))}

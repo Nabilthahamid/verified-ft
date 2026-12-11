@@ -17,6 +17,7 @@ from common.hashing import sha
 from common.filters import FilterError, select_rows, validate_spec
 from common.envinfo import fingerprint
 from server import drand as drand_module
+from client import lock_rules                                 # the SAME file the user's extension runs
 from server.replay import decide
 
 try:                                                        # a refused contract call comes back as one of these
@@ -218,6 +219,16 @@ class Service:
         self.runtime.pop(run_id, None)
         self.keys.pop(run_id, None)
         shutil.rmtree(os.path.join(self.workdir, run_id), ignore_errors=True)
+
+    def check_structure(self, token, files, vft_text):                 # POST /structure-check
+        """The structure checks on a file list, BEFORE a run exists: nothing is written to the chain."""
+        self._user(token)
+        if not isinstance(files, dict) or len(files) > 20_000 or not all(
+                isinstance(k, str) and isinstance(v, int) and v >= 0 for k, v in files.items()):
+            raise HttpError(400, "files must be {path: size}")
+        if not isinstance(vft_text, str) or len(vft_text) > 100_000:
+            vft_text = None
+        return {"problems": lock_rules.check_files(files, vft_text.encode() if vft_text is not None else None)}
 
     # ---------- the routes' logic, in the order of one run ----------
     def _user(self, token):
