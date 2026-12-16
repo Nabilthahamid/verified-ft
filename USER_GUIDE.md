@@ -128,7 +128,7 @@ Start the server with sign-up turned on:
 python scripts/run_server.py --model models\signs-tiny --signup invite
 ```
 
-The website then has a **Sign up** page, a download of the client, and the instructions. With `invite`, a new user needs the code in `.vft\server\invite.txt`. With `--signup open` anyone can make an account. Sign-ups are limited to 3 tries an hour per address and 50 accounts (`--max-users`).
+The website then has a **Sign up** page, a download of the client, and the instructions. With `invite`, a new user needs a one-use code (see Invitations below). With `--signup open` anyone can make an account. Sign-ups are limited to 3 tries an hour per address and 50 accounts (`--max-users`).
 
 **To reach it from the internet** you need a public HTTPS address that forwards to `http://127.0.0.1:8000`. One way, without changing your router, is a Cloudflare Tunnel (a third-party service): install `cloudflared`, then run
 
@@ -141,6 +141,17 @@ It prints an address such as `https://some-words.trycloudflare.com`. That is the
 Your PC must stay on, and every user needs the same GPU model as yours.
 
 **Risk:** a user's code runs on your PC when it is replayed. The sandbox is not a guarantee against a determined attacker. Use invite codes, and only give them to people you trust.
+
+## Invitations
+
+With `--signup invite`, every account is made with a code that works once and expires after 30 days.
+
+- You make codes at any time: `python scripts/invites.py make "Rahim"`.
+- A member can make one code every 6 months, on the website's **Account** page. The first is 6 months after joining.
+- `python scripts/invites.py tree` shows who invited whom.
+- `python scripts/invites.py block u0004 --reason "..."` blocks an account. Add `--freeze-inviter` to stop the person who invited them from inviting, or `--with-invited` to block everyone below them. `unblock` undoes it.
+
+The record is `invites.jsonl` in the server data folder. It holds the names you type, so treat it as private and back it up. Edited or removed lines are detected, except lines cut off the end. A blocked user's run files are still removed on the usual schedule, so copy any evidence you need. An old `invite.txt` no longer works.
 
 ## The replay queue
 

@@ -74,7 +74,7 @@
 python scripts/run_server.py --model models\signs-tiny   # chain, IPFS and website, data kept on disk</pre>
 <p>The first start writes a token for the user <code>me</code> to a file and shows where. More users: <code>--add-user NAME</code>.</p>
 <h3 style="margin-top:24px">Let people sign up</h3>
-<pre class="code">python scripts/run_server.py --model models\signs-tiny --signup invite   # they need your invite code
+<pre class="code">python scripts/run_server.py --model models\signs-tiny --signup invite   # they need a one-use code: scripts/invites.py make "NAME"
 python scripts/run_server.py --model models\signs-tiny --signup open     # anyone can make an account</pre>
 <p>Reaching the website from outside your network needs a public HTTPS address in front of it; see <code>USER_GUIDE.md</code>.</p>
 <div class="note bad"><b>Users' code runs on your PC</b> when it is replayed. It runs in a sandbox, but code that uses the GPU reaches the graphics driver, so the sandbox is not a guarantee. Use invite codes and give them only to people you trust.</div>

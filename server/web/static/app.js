@@ -1,7 +1,7 @@
 "use strict";
 // Shared code for every page. No outside libraries, no network calls except to this server.
 const VFT = (() => {
-  const LINKS = [["/", "Home"], ["/how", "How it works"], ["/start", "Get started"], ["/rules", "Rules and limits"], ["/register", "Sign up"], ["/runs", "Dashboard"]];
+  const LINKS = [["/", "Home"], ["/how", "How it works"], ["/start", "Get started"], ["/rules", "Rules and limits"], ["/register", "Sign up"], ["/runs", "Dashboard"], ["/account", "Account"]];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // /runs#token=... saves the token once and removes it from the address bar.
@@ -34,10 +34,16 @@ const VFT = (() => {
   const short = (h, n = 14) => (h ? esc(String(h).slice(0, n)) + "…" : "");
   const copy = (txt, btn) => { navigator.clipboard && navigator.clipboard.writeText(txt); if (btn) { btn.textContent = "copied"; setTimeout(() => (btn.textContent = "copy"), 1200); } };
 
+  const saveToken = (t) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([t + "\n"], { type: "text/plain" }));
+    a.download = "verified-ft-token.txt"; a.click(); URL.revokeObjectURL(a.href);
+  };
+
   function chrome(active) {
     const logo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M8 12l3 3 5-6"/></svg>`;
     document.body.insertAdjacentHTML("afterbegin", `<header class="nav"><div class="wrap"><a class="logo" href="/">${logo}Verified Fine-Tuning</a><nav class="links">${LINKS.map(([h, t]) => `<a href="${h}" class="${h === active ? "on" : ""}">${t}</a>`).join("")}</nav></div></header>`);
     document.body.insertAdjacentHTML("beforeend", `<footer><div class="wrap"><span>Verified Fine-Tuning · every training run locked, recorded and replayed.</span><span>Inputs and verdicts are recorded on a blockchain, and checking is automatic. <a href="/rules">Read the limits</a>.</span></div></footer>`);
   }
-  return { esc, token, setToken, signOut, api, OPEN, STEPS, LABEL, RESULT, DATA, badge, short, copy, chrome };
+  return { esc, token, setToken, signOut, api, OPEN, STEPS, LABEL, RESULT, DATA, badge, short, copy, saveToken, chrome };
 })();

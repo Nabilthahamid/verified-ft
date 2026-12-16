@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap" id="app">Loading…</div></main>
+<script src="/static/app.js"></script>
+<script>
+VFT.chrome("/account");
+const app = document.getElementById("app");
+
+function signedOut(msg) {
+  app.innerHTML = `<div class="signin card"><h1 style="font-size:26px">Your account</h1>
+    ${msg ? `<div class="note bad">${VFT.esc(msg)}</div>` : ""}
+    <p class="sub">You are not signed in in this browser.</p>
+    <a class="btn" href="/runs">Sign in</a> <a class="btn alt" href="/register">Create an account</a></div>`;
+}
+
+function draw(runs) {
+  const open = runs.filter((r) => VFT.OPEN.includes(r.state)).length;
+  app.innerHTML = `<h1>Your account</h1><p class="sub">Your account is your access token. There is no email or password.</p>
+  <div class="stats">
+    <div class="stat"><b>${runs.length}</b><span>attempts so far</span></div>
+    <div class="stat"><b>${open}</b><span>running now</span></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Keep your token safe</h3><p>Anyone who has it can see and delete your runs. A lost token cannot be recovered.</p>
+      <p style="margin-top:14px"><button class="btn sm" id="save">Download token file</button> <button class="btn alt sm" id="copy">copy</button></p></div>
+    <div class="card"><h3>Your data</h3><p>Open a run on the dashboard to see its data rows, code, logs and result files. You can delete a run's files once it is no longer running.</p>
+      <p style="margin-top:14px"><a class="btn sm" href="/runs">Open my dashboard</a></p></div>
+    <div class="card"><h3>Who can see it</h3><p>You, with your token, and the person who runs this server, who needs the files to replay your run.</p></div>
+    <div class="card"><h3>Shared computer?</h3><p>Signing out removes the token from this browser. Save it first.</p>
+      <p style="margin-top:14px"><button class="btn alt sm" id="out">Sign out</button></p></div>
+  </div><div id="tree"></div>`;
+  invites();
+  document.getElementById("save").onclick = () => VFT.saveToken(VFT.token());
+  document.getElementById("copy").onclick = (e) => VFT.copy(VFT.token(), e.target);
+  document.getElementById("out").onclick = VFT.signOut;
+}
+
+const day = (t) => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+async function invites(made) {
+  const box = document.getElementById("tree");
+  let i;
+  try { i = await VFT.api("/account/info"); } catch (e) { return; }
+  if (!i.invites_on) return;
+  const rows = (head, list) => list.length ? `<div class="tbl" style="margin-top:14px"><table><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${list.join("")}</table></div>` : "";
+  const form = i.can_invite
+    ? `<input type="text" id="who" maxlength="60" placeholder="Who is the code for? (their name)"><button class="btn sm" id="make">Make my invite code</button>`
+    : `<p class="sub">${i.stopped ? "The operator has stopped your invitations." : "You can make your next code on <b>" + day(i.next_code_at) + "</b>."}</p>`;
+  box.innerHTML = `<h2 style="margin-top:34px">Invitations</h2>
+    <p class="sub">${i.inviter ? "You were invited by <b>" + VFT.esc(i.inviter) + "</b>. " : ""}You may invite one person every 6 months. Each code works once. The server records that you invited them, and the operator may stop your invitations if they misuse the service.</p>
+    ${made ? `<div class="note"><b>Send this code privately. It is shown only once:</b><pre class="code">${VFT.esc(made)}</pre></div>` : ""}
+    ${form}
+    ${rows(["Code for", "Made", "State"], i.codes.map((c) => `<tr><td>${VFT.esc(c.for)}</td><td>${day(c.made)}</td><td>${VFT.esc(c.status)}</td></tr>`))}
+    ${rows(["People you invited", "Joined", "Account"], i.invited.map((p) => `<tr><td>${VFT.esc(p.name)}</td><td>${day(p.joined)}</td><td>${p.blocked ? "blocked" : "active"}</td></tr>`))}`;
+  const go = document.getElementById("make");
+  if (go) go.onclick = async () => {
+    go.disabled = true;
+    try { const r = await VFT.api("/account/invite", "POST", { for: document.getElementById("who").value }); invites(r.code); }
+    catch (e) { alert(e.message); go.disabled = false; }
+  };
+}
+
+(async () => {
+  if (!VFT.token()) return signedOut();
+  try { draw(await VFT.api("/runs")); }
+  catch (e) {
+    if (e.status === 401 || e.status === 403) signedOut(e.status === 403 ? e.message : "That token was not accepted.");
+    else app.innerHTML = `<div class="note bad">${VFT.esc(e.message)}</div>`;
+  }
+})();
+</script></body></html>

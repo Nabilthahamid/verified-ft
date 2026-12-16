@@ -47,6 +47,7 @@
 <details><summary>My run was closed. Is it lost?</summary><p>The run stays on the record as closed, with the reason. Training itself is not kept. Start a new run from the beginning.</p></details>
 <details><summary>Can I delete a run?</summary><p>Yes, once it is finished, closed, checker_failed or has a verdict. The server removes the files. The entries and a <code>deleted</code> entry stay on the record.</p></details>
 <details><summary>Why was my run rejected?</summary><p>The reason is shown on the run page. Common causes: a different software setup than the server's, a changed result file, or a checkpoint that does not match the replay.</p></details>
+<details><summary>How do invitations work?</summary><p>Each code creates one account and expires after 30 days. A member can make one code every 6 months, the first 6 months after joining. The server records who invited whom. The operator can block an account that misuses the service, and can stop its inviter from inviting.</p></details>
 <details><summary>Who can see my data?</summary><p>Files are stored encrypted with a per-run key that is wrapped by the operator's master key. The operator can decrypt them (they need to, to replay). The record holds only hashes.</p></details>
 </div></main>
 <script src="/static/app.js"></script><script>VFT.chrome("/rules")</script>

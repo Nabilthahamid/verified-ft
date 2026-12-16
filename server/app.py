@@ -10,7 +10,8 @@ from common.connection import is_local
 from server.service import HttpError, Service
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
-SITE = {"/": "index.html", "/how": "how.html", "/start": "start.html", "/rules": "rules.html", "/register": "register.html"}
+SITE = {"/": "index.html", "/how": "how.html", "/start": "start.html", "/rules": "rules.html", "/register": "register.html",
+        "/account": "account.html"}
 
 
 def page(name):
@@ -54,6 +55,29 @@ def create_app(service: Service, background=True, signup=None):
     @app.exception_handler(HttpError)
     async def http_error(_request, e: HttpError):
         return JSONResponse({"detail": e.message}, status_code=e.status, media_type="application/json")
+
+    # ---------- a member's own place in the invite tree ----------
+    def member(request: Request):
+        owner = service._user(token_of(request))                  # also refuses a blocked account
+        if not service.book:
+            raise HttpError(404, "this server keeps no invite list")
+        return service.book.enroll(owner.hex())
+
+    @app.get("/account/info")
+    def account_info(request: Request):
+        ident = member(request)
+        return {**service.book.about(ident), "invites_on": bool(signup and signup.mode == "invite")}
+
+    @app.post("/account/invite")
+    async def invite(request: Request):
+        ident = member(request)
+        if not signup or signup.mode != "invite":
+            raise HttpError(403, "this server does not use invite codes")
+        try:
+            body = json.loads((await request.body())[:2000] or b"{}")
+        except ValueError:
+            raise HttpError(400, "body is not JSON")
+        return {"code": service.book.make_code(body.get("for") if isinstance(body, dict) else None, by=ident)}
 
     # ---------- public sign-up (off unless the operator turns it on) ----------
     @app.get("/signup-info")
@@ -219,14 +243,17 @@ def build_service_from_env():
     from web3 import Web3
     from common.chainrecord import ChainRecord
     from common.crypt import master_key_from_env
+    from server.invites import InviteBook
     from server.ipfs import Ipfs
     e = os.environ
     w3 = Web3(Web3.HTTPProvider(e.get("VFT_RPC", "http://127.0.0.1:8545")))
     rec = ChainRecord.attach(w3, e["VFT_CONTRACT"], e.get("VFT_SENDER") or w3.eth.accounts[0])
-    return Service(rec, Ipfs(e.get("VFT_IPFS", "http://127.0.0.1:5001/api/v0")), master_key_from_env(),
+    service = Service(rec, Ipfs(e.get("VFT_IPFS", "http://127.0.0.1:5001/api/v0")), master_key_from_env(),
                    e["VFT_MODEL_DIR"], e.get("VFT_WORKDIR", "work"), device=e.get("VFT_DEVICE", "cuda"),
                    min_keep=float(e.get("VFT_MIN_KEEP", "0.7")), idle_seconds=int(e.get("VFT_IDLE_SECONDS", "120")),
                    models=e.get("VFT_MODEL_STORE"))
+    service.book = InviteBook(e.get("VFT_WORKDIR", "work"))
+    return service
 
 
 def main():

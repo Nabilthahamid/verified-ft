@@ -39,7 +39,7 @@ function draw() {
 
 async function load() {
   try { list = await VFT.api("/runs"); }
-  catch (e) { if (e.status === 401 || e.status === 403) { signin("That token was not accepted."); return; } app.innerHTML = `<div class="note bad">${E(e.message)}</div>`; return; }
+  catch (e) { if (e.status === 401 || e.status === 403) { signin(e.status === 403 ? e.message : "That token was not accepted."); return; } app.innerHTML = `<div class="note bad">${E(e.message)}</div>`; return; }
   await Promise.all(list.filter((r) => r.state === "verdict" && !(r.run_id in results)).map(async (r) => {
     try { const d = await VFT.api("/runs/" + r.run_id); results[r.run_id] = (d.result && d.result.result) || ""; } catch { /* shown as plain Verdict */ }
   }));

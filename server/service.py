@@ -116,6 +116,7 @@ class Service(ProjectFlow, Janitor, Viewer):
         self.projects = set()                                       # open runs that are user projects
         self.replay_env = fingerprint(device)                       # the software this server replays on: users must match it
         self.chain_lock = threading.RLock()
+        self.book = None                                            # the invite tree (server/invites.py): blocked accounts
         self.runtime, self.ids, self.keys = {}, {}, {}
         self.jobs = queue.Queue()                                   # submitted runs, replayed one at a time
         self.replaying = None
@@ -173,6 +174,7 @@ class Service(ProjectFlow, Janitor, Viewer):
         owner = self._owner_of(run_id)
         if owner is None or owner != self.owner(token):
             raise HttpError(404, "no such run")
+        self._not_blocked(owner)
         rt = self.runtime.get(run_id)
         if rt:
             rt.last_seen = self.clock()
@@ -225,7 +227,12 @@ class Service(ProjectFlow, Janitor, Viewer):
         with self.chain_lock:
             if not self.rec.c.functions.users(owner).call():
                 raise HttpError(401, "unknown user")
+        self._not_blocked(owner)
         return owner
+
+    def _not_blocked(self, owner):
+        if self.book:
+            self.book.check(owner.hex())
 
     def start_run(self, token):                                           # 1. POST /runs
         owner = self._user(token)

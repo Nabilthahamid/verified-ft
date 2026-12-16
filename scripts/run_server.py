@@ -14,6 +14,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 from common.chainrecord import ChainRecord
 from common.crypt import new_key
+from server.invites import InviteBook
 from server.ipfs import Ipfs
 from server.nodes import Nodes
 from server.service import Service
@@ -60,6 +61,7 @@ def add_user(service, data, name):
         return
     token = secrets.token_urlsafe(24)
     service.add_user(token)
+    service.book.enroll(service.owner(token).hex(), name)
     with open(path, "x") as f:
         f.write(token)
     print(f"Token for {name} written to {path}")
@@ -113,6 +115,7 @@ def main():
     a = a.parse_args()
     nodes, _, service = build(a.data, os.path.abspath(a.model), a.device)
     try:
+        service.book = InviteBook(nodes.data)                     # blocked accounts stay blocked with or without --signup
         for name in a.add_user or ([] if os.path.isdir(os.path.join(nodes.data, "tokens")) else ["me"]):
             add_user(service, nodes.data, name)
         print(f"Server data: {nodes.data}")
@@ -122,7 +125,7 @@ def main():
             from server.signup import Signup
             signup = Signup(service, nodes.data, a.signup, a.max_users)
             if a.signup == "invite":
-                print(f"Sign-up needs the invite code in: {signup.code_file}")
+                print('Sign-up needs a one-use code. Make one:  python scripts/invites.py make "NAME"')
             else:
                 print("Sign-up is OPEN: anyone who reaches the website can make an account and have code run on this PC.")
         app = create_app(service, signup=signup)

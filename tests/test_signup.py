@@ -27,9 +27,28 @@ class SignupTests(Base):
     def register(self, url, code="", who=None):
         return requests.post(f"{url}/register", json={"code": code}, headers={"x-forwarded-for": who} if who else {}, timeout=60)
 
-    def code_of(self, signup):
-        with open(signup.code_file) as f:
-            return f.read()
+    def code_of(self, signup, name="Rahim"):
+        return signup.book.make_code(name)
+
+    def test_a_code_works_once(self):
+        url, signup = self.site()
+        code = self.code_of(signup)
+        self.assertEqual(self.register(url, code, who="10.1.1.1").status_code, 200)
+        self.assertEqual(self.register(url, code, who="10.1.1.2").status_code, 403)
+        self.assertEqual(signup.count(), 1)
+
+    def test_a_blocked_account_is_shut_out(self):
+        url, signup = self.site()
+        token = self.register(url, self.code_of(signup)).json()["token"]
+        mine = {"Authorization": f"Bearer {token}"}
+        run = requests.post(f"{url}/runs", headers=mine, timeout=60).json()["run_id"]
+        ident = requests.get(f"{url}/account/info", headers=mine, timeout=60).json()["id"]
+        self.assertEqual(requests.post(f"{url}/account/invite", headers=mine, json={"for": "x"}, timeout=60).status_code, 429)
+        signup.book.block(ident, "misuse")
+        for path in ("/runs", f"/runs/{run}", "/account/info"):
+            r = requests.get(url + path, headers=mine, timeout=60)
+            self.assertEqual(r.status_code, 403, path)
+            self.assertIn("misuse", r.json()["detail"])
 
     def test_closed_unless_turned_on(self):
         url, _ = self.site(None)

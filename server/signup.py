@@ -1,12 +1,14 @@
 """Self-service accounts for a public website, and the download of the client.
 
 Off unless the operator starts the server with --signup. Two ways:
-  invite   a new user needs the invite code the operator gave them (recommended: their code runs on the operator's PC)
+  invite   a new user needs a one-use code from the operator or a member (recommended: their code runs on the operator's PC)
   open     anyone who finds the website can make an account
-There is no database. An account is a token; the blockchain holds its pseudonym. A small counter file keeps the total."""
-import hmac, io, os, secrets, threading, time, zipfile
+There is no database. An account is a token; the blockchain holds its pseudonym. server/invites.py keeps who invited
+whom, and a small counter file keeps the total."""
+import io, os, secrets, threading, time, zipfile
 
 from server.errors import HttpError
+from server.invites import InviteBook
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MODES = ("invite", "open")
@@ -24,10 +26,8 @@ class Signup:
         self.service, self.mode, self.max_users, self.per_hour, self.clock = service, mode, max_users, per_hour, clock
         os.makedirs(folder, exist_ok=True)
         self.count_file = os.path.join(folder, "signups.txt")
-        self.code_file = os.path.join(folder, "invite.txt")
-        if mode == "invite" and not os.path.exists(self.code_file):
-            with open(self.code_file, "x") as f:
-                f.write(secrets.token_urlsafe(9))
+        service.book = service.book or InviteBook(folder, clock)
+        self.book = service.book
         self.lock, self.tries, self._zip = threading.Lock(), {}, None
 
     def count(self):
@@ -45,16 +45,18 @@ class Signup:
             if len(recent) >= self.per_hour:
                 raise HttpError(429, "too many tries from your address. Try again in an hour.")
             self.tries[who] = recent + [now]                      # wrong codes count too, so they cannot be guessed
-            if self.mode == "invite":
-                with open(self.code_file) as f:
-                    wanted = f.read().strip()
-                if not isinstance(code, str) or not hmac.compare_digest(code.strip().encode(), wanted.encode()):
-                    raise HttpError(403, "that invite code is not right")
             made = self.count()
             if made >= self.max_users:
                 raise HttpError(403, "this server is not taking new accounts: it is full")
             token = secrets.token_urlsafe(24)
-            self.service.add_user(token)
+
+            def create():
+                self.service.add_user(token)
+                return self.service.owner(token).hex()
+            if self.mode == "invite":
+                self.book.redeem(code, create)                    # the code is used up only if the account is made
+            else:
+                self.book.add_open(create())
             with open(self.count_file, "w") as f:
                 f.write(str(made + 1))
             return token
