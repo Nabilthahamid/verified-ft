@@ -17,7 +17,7 @@
   <div class="step"><div><b>Any stop closes the run for good</b><span>Cancel, crash, sleep, power cut, lost network or closing VS Code. There is no resume.</span></div></div>
   <div class="step"><div><b>Keep the PC awake and online</b><span>A silent run is closed after 120 seconds.</span></div></div>
   <div class="step"><div><b>Do not edit files during a run</b><span>Edits do not change the run, but they are flagged on the record.</span></div></div>
-  <div class="step"><div><b>Same software as the server</b><span>OS, PyTorch, CUDA, GPU and libraries must match. A different PC cannot start.</span></div></div>
+  <div class="step"><div><b>Same GPU model as the server</b><span>This is the one real limit. The setup installs the matching library versions for you. A PC with a different GPU cannot start.</span></div></div>
   <div class="step"><div><b>One GPU, no notebooks</b><span>Multi-GPU training is not supported.</span></div></div>
   <div class="step"><div><b>Submit or Delete within 7 days</b><span>Only your newest finished run can be submitted; an older one is replaced. After 7 days without a choice the files are removed. A submitted run is kept.</span></div></div>
   <div class="step"><div><b>The operator can read your files</b><span>The replay needs them.</span></div></div>
@@ -39,7 +39,7 @@
 <h2 style="margin-top:44px">Limits, stated plainly</h2>
 <div class="note bad"><b>One operator.</b> Inputs and verdicts are recorded on a blockchain, and checking is automatic, but one operator runs the server, the chain and the checker. A change to the record shows only to someone who kept an earlier copy.</div>
 <div class="note bad"><b>You own your PC.</b> Nothing stops you from writing a different client or editing files. The replay and the record catch a run that does not match what was locked.</div>
-<div class="note"><b>Same software needed.</b> Replay is exact only with the same OS, PyTorch, CUDA, GPU model and library versions.</div>
+<div class="note"><b>Same GPU model needed.</b> Replay is exact only on the same GPU model as the server. The library versions come from the setup and are checked before training.</div>
 <div class="note"><b>Not yet tested:</b> a real chain node and IPFS node under load, and drand signature checks.</div>
 
 <h2 style="margin-top:44px">Questions</h2>

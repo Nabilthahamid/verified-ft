@@ -161,6 +161,6 @@ The server replays one run at a time. A waiting run's page shows how many are be
 
 - One operator runs the server, the chain and the checker. A change to the record shows only to someone who kept an earlier copy.
 - The user owns the PC. Nothing stops them from writing another client. The replay catches a result that does not match what was locked.
-- The replay is exact only on the same GPU model, operating system, PyTorch, CUDA and library versions as the server.
+- The main limit is the GPU: the replay is exact only on the same GPU model as the server. The library versions are installed from `versions.txt` and checked before training; the CPU model is not checked, which matters only if training runs on the CPU.
 - Code that runs on the GPU can reach the graphics driver, so the server's jail is not a guarantee against a determined attacker. Run the server only for people you trust for now.
 - An older flow with a built-in trainer and a filter menu still works from the command line (`client.cli --dataset ... --filter-file ...`).
