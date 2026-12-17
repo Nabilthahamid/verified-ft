@@ -57,6 +57,8 @@ Keep these, or the server cannot repeat your result:
 - All randomness comes from `VFT_SEED`.
 - Write results only inside `VFT_OUTPUT_DIR`; the final result goes in `VFT_OUTPUT_DIR/final`, as `.safetensors`, `.json` or `.jsonl`.
 - Use deterministic GPU settings, no data-loader workers, no network.
+- Everything your code writes under `outputs/` as `.safetensors`, `.json` or `.jsonl` is compared by the replay, the training log included (`manifest.json` is written by the client and is not compared). Do not write time stamps or anything else that changes from run to run, or the run is `unsupported`.
+- Keep data as plain records (`.jsonl`, `.csv`). Weight, model and array files (`.npy`, `.onnx`, `.h5`, `.gguf` and similar) and files that are almost all base64 or hexadecimal text are refused. This is a speed bump, not a guarantee: a model can be hidden in other ways, so the website labels how far the data was checked (`raw_checked` is the strongest).
 - One GPU, one process, and always from the beginning: a train command with `--resume...`, `--num_processes`, `--multi_gpu` or similar is refused as `unsupported`.
 
 LoRA, QLoRA (4-bit, needs `bitsandbytes` on your PC and on the server) and a full fine-tune have been tested.

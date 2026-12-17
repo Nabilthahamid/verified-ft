@@ -111,6 +111,23 @@ class Checks(unittest.TestCase):
             self.assert_fails(7)
             os.remove(os.path.join(self.p, *rel.split("/")))
 
+    def test_07_models_hidden_in_data_fail(self):
+        import base64
+        blob = base64.b64encode(os.urandom(60_000))
+        for rel, data in (("data/raw/weights.npy", b"x"), ("data/raw/a.onnx", b"x"), ("data/raw/model.txt", blob),
+                          ("data/raw/model.hex", os.urandom(40_000).hex().encode()), ("data/raw/w.txt", b"0.12," * 60_000 + b"\n")):
+            problems = lock_rules.check_files({rel: len(data)}, None) + lock_rules.check_contents({rel: data})
+            self.assertIn(7, {p["check"] for p in problems}, rel)
+
+    def test_07_ordinary_data_passes(self):
+        rows = b"".join(b'{"instruction": "Which digit is shown? 0000000013000000/0000000003000000", "output": "%d"}\n' % (i % 10)
+                        for i in range(3000))
+        labels = b"3\n1\n4\n" * 20_000
+        prose = (b"the quick brown fox jumps over the lazy dog " * 10_000) + b"\n"
+        numbers_csv = b"".join(b"%d,%d.5,%d\n" % (i, i, i) for i in range(20_000))
+        for name, data in (("rows", rows), ("labels", labels), ("prose", prose), ("csv", numbers_csv)):
+            self.assertEqual(lock_rules.check_contents({f"data/raw/{name}.txt": data}), [], name)
+
     def test_08_commands_pass(self):
         self.vft(lambda v: v["train"].update(command="python src/train.py --config configs/train.yaml --epochs 1"))
         self.assert_passes(8)

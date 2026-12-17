@@ -45,6 +45,7 @@
 <h2 style="margin-top:44px">Questions</h2>
 <details><summary>Why can't I pause and resume?</summary><p>Resuming would let someone change data or settings between the pieces. A run must be one unbroken process from the lock to the result.</p></details>
 <details><summary>My run was closed. Is it lost?</summary><p>The run stays on the record as closed, with the reason. Training itself is not kept. Start a new run from the beginning.</p></details>
+<details><summary>What is compared when my run is replayed?</summary><p>Every result file your training code writes under <code>outputs/</code> (the final model and the training log). A log that was edited, or that holds time stamps, is not accepted.</p></details>
 <details><summary>Can I delete a run?</summary><p>Yes, once it is finished, closed, checker_failed or has a verdict. The server removes the files. The entries and a <code>deleted</code> entry stay on the record.</p></details>
 <details><summary>Why was my run rejected?</summary><p>The reason is shown on the run page. Common causes: a different software setup than the server's, a changed result file, or a checkpoint that does not match the replay.</p></details>
 <details><summary>How do invitations work?</summary><p>Each code creates one account and expires after 30 days. A member can make one code every 6 months, the first 6 months after joining. The server records who invited whom. The operator can block an account that misuses the service, and can stop its inviter from inviting.</p></details>

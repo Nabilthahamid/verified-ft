@@ -21,6 +21,16 @@ def installed():
     return os.path.isfile(IPFS) and os.path.isfile(ANVIL)
 
 
+def state_is_readable(path):
+    """True if the chain's state file is non-empty, valid JSON (a damaged one can be all zero bytes)."""
+    try:
+        with open(path, "rb") as f:
+            json.load(f)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 class Nodes:
     def __init__(self, data, rpc_port=8545, ipfs_port=5001):
         self.data, self.rpc_port, self.ipfs_port = os.path.abspath(data), rpc_port, ipfs_port
@@ -63,8 +73,13 @@ class Nodes:
 
     def _start_chain(self):
         state = os.path.join(self.data, "chain.json")
-        if os.path.exists(state):                            # a copy from before this start, in case the file gets damaged
-            shutil.copyfile(state, state + ".bak")
+        if os.path.exists(state):
+            if not state_is_readable(state):                 # never let a damaged file replace the last good copy
+                have = os.path.exists(state + ".bak")
+                raise NodeError(f"{state} is damaged and cannot be read (a crash or power cut while it was being saved). Nothing was changed. "
+                                + (f"The copy made at the previous start is {state}.bak: if you want it, copy it over chain.json "
+                                   "yourself. You lose what happened after that start." if have else "There is no backup copy."))
+            shutil.copyfile(state, state + ".bak")           # a copy from before this start, in case the file gets damaged later
         p = self._run("anvil", [ANVIL, "--host", "127.0.0.1", "--port", str(self.rpc_port), "--state", state,
                                 "--state-interval", "1", "--silent"])
         self._wait(p, "anvil", lambda: requests.post(self.rpc, json={"jsonrpc": "2.0", "id": 1, "method": "eth_chainId", "params": []},

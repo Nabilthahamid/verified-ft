@@ -164,7 +164,7 @@ Every user must follow it. The extension checks it when Train is pressed and sho
 4. `data/processed/` exists, or the `prep` step creates it. `dataset.kind` is `raw` or `processed`.
 5. `outputs/` is empty at Train. The extension offers to clear it. It never deletes anything without asking.
 6. Names use only lowercase letters, digits, `-` and `_` (dots only for the file ending). No spaces, no accents, no secret-like names.
-7. No weight or pickle files (`.bin`, `.pt`, `.pkl`, `.ckpt`) anywhere. `.safetensors` only inside `outputs/`.
+7. No weight, model, array or pickle files (`.bin`, `.pt`, `.pkl`, `.ckpt`, `.npy`, `.npz`, `.h5`, `.onnx`, `.gguf`, `.joblib` and similar) anywhere. `.safetensors` only inside `outputs/`. Files in `data/`, `src/` and `configs/` that are almost all base64 or hexadecimal text, or that hold a line of 200,000 characters or more made only of numbers, are refused too. Write data as plain records (`.jsonl`, `.csv`). This is a speed bump: it cannot stop every way of hiding a model.
 8. Training commands run only the files inside `src/`. The command may not use `cd ..`, absolute paths, or `http` addresses.
 9. Total size is under the caps: about 200 MB for `data/` and the size limit per code file.
 10. The result is written to `outputs/final/` (and `.safetensors`, `.json`, `.jsonl` only). Anything written outside `outputs/` is ignored and flagged.

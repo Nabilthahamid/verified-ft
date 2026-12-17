@@ -14,7 +14,14 @@ SKIP_DIRS = {".git", "__pycache__", ".cache", ".vft", ".venv", "venv", "node_mod
 ROOT_FILES = ("vft.json", "README.md", "requirements.txt", ".gitignore")
 LOCKED_DIRS = ("configs/", "src/", "data/")
 CODE_ENDINGS = (".py", ".json", ".yaml", ".yml", ".toml", ".txt")          # the allow-list for configs/ and src/
-WEIGHT_ENDINGS = (".bin", ".pt", ".pth", ".pkl", ".pickle", ".ckpt")        # never allowed: they can run code when loaded
+WEIGHT_ENDINGS = (".bin", ".pt", ".pth", ".pkl", ".pickle", ".ckpt",        # never allowed: pickle can run code when loaded,
+                  ".npy", ".npz", ".h5", ".hdf5", ".onnx", ".gguf", ".joblib", ".tflite", ".pb")   # and the rest can carry a trained model
+MIN_BLOB = 50_000                  # a file at least this big that is almost all base64 or hex is refused
+LONG_LINE = 200_000                # a line this long that is almost all numbers, base64 or hex is refused
+_UPPER, _LOWER, _DIGIT = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ", b"abcdefghijklmnopqrstuvwxyz", b"0123456789"
+_BASE64 = _UPPER + _LOWER + _DIGIT + b"+/=_-"
+_HEX, _HEX_LETTERS = _DIGIT + b"abcdefABCDEF", b"abcdefABCDEF"
+_NUMBERS = _DIGIT + b".,-+eE[] "
 RESULT_ENDINGS = (".safetensors", ".json", ".jsonl")
 NAME_OK = re.compile(r"^[a-z0-9_\-]+(\.[a-z0-9]+)?$")
 NAME_EXCEPTIONS = {"README.md", "DATASET.md", ".gitignore", ".gitkeep"}       # required or standard names with capitals or a leading dot
@@ -104,7 +111,7 @@ def check_files(files, vft_bytes):
             out.append(_problem(6, f"{rel}: use only lowercase letters, digits, - and _ (a dot only for the file ending)"))
         low = rel.lower()
         if low.endswith(WEIGHT_ENDINGS):
-            out.append(_problem(7, f"{rel}: weight and pickle files are not allowed"))
+            out.append(_problem(7, f"{rel}: weight, model, array and pickle files are not allowed (write data as text, for example .jsonl or .csv)"))
         elif low.endswith(".safetensors") and not rel.startswith("outputs/"):
             out.append(_problem(7, f"{rel}: .safetensors files are only allowed inside outputs/"))
 
@@ -121,6 +128,36 @@ def check_files(files, vft_bytes):
                 out.append(_problem(9, f"{rel} is bigger than {MAX_CODE_FILE >> 20} MB"))
             if rel.startswith(("src/", "configs/")) and not rel.lower().endswith(CODE_ENDINGS) and not rel.lower().endswith(WEIGHT_ENDINGS + (".safetensors",)):
                 out.append(_problem(9, f"{rel}: only {' '.join(CODE_ENDINGS)} files are allowed in src/ and configs/"))
+    return out
+
+
+def _share(data, alphabet, size):
+    return (len(data) - len(data.translate(None, alphabet))) / size
+
+
+def encoded_blob(data):
+    """A short reason if these bytes look like an encoded binary file (base64 or hex) or a long dump of numbers, else None.
+    This is a speed bump, not a lock: weights can be hidden in many other ways, so the paper must not claim more."""
+    size = len(data) - data.count(b"\n") - data.count(b"\r")
+    if size >= MIN_BLOB:
+        if _share(data, _BASE64, size) >= 0.98 and _share(data, _UPPER, size) >= 0.1 and _share(data, _LOWER, size) >= 0.1:
+            return "it is almost all base64 text"
+        if _share(data, _HEX, size) >= 0.98 and _share(data, _DIGIT, size) >= 0.2 and _share(data, _HEX_LETTERS, size) >= 0.2:
+            return "it is almost all hexadecimal text"
+    for line in data.split(b"\n"):
+        if len(line) >= LONG_LINE and _share(line, _NUMBERS, len(line)) >= 0.98:
+            return "it has one very long line of numbers"
+    return None
+
+
+def check_contents(files):
+    """Check 7 on the bytes of locked files {rel: bytes}: data, code and configs must not hold an encoded model."""
+    out = []
+    for rel in sorted(files):
+        if is_locked_path(rel) and rel != "vft.json":
+            why = encoded_blob(files[rel])
+            if why:
+                out.append(_problem(7, f"{rel}: {why}. Training data must be plain records, not an encoded model"))
     return out
 
 

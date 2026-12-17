@@ -41,6 +41,7 @@ class ProjectFlow:
             self._refuse(run_id, [str(e)])
         vft_bytes = files.get("vft.json")
         problems = [p["message"] for p in lock_rules.check_files({f: len(d) for f, d in files.items()}, vft_bytes)]
+        problems += [p["message"] for p in lock_rules.check_contents(files)]
         problems += [f"{f}: not part of the project structure" for f in sorted(files)
                      if not lock_rules.is_locked_path(f) and not f.lower().endswith(lock_rules.WEIGHT_ENDINGS + (".safetensors",))]
         if problems:

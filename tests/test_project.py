@@ -138,6 +138,16 @@ class ProjectRun(Base):
         self.assertEqual(self.kind(run), "closed")
         self.assertNotIn("locked", [e["kind"] for e in self.rec.entries(run)])
 
+    def test_server_refuses_a_model_hidden_in_the_data(self):
+        import base64
+        run = self.post("/runs").json()["run_id"]
+        _, files, _ = read_project(self.project())
+        files["data/raw/notes.txt"] = base64.b64encode(os.urandom(60_000))
+        r = self.post(f"/runs/{run}/project", files={"codebase": ("p.zip", pf.pack(files))})
+        self.assertEqual(r.status_code, 422)
+        self.assertIn("base64", r.text)
+        self.assertEqual(self.kind(run), "closed")
+
     def test_server_refuses_a_zip_that_escapes_the_folder(self):
         run = self.post("/runs").json()["run_id"]
         buf = io.BytesIO()

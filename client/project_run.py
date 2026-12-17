@@ -25,6 +25,7 @@ def read_project(project):
         else:
             files[rel] = data
     flags += [alarms.line("secret_excluded", rel) for rel, why in report["skipped"] if why.startswith("looks like a secret")]
+    report["problems"] = sorted(report["problems"] + lock_rules.check_contents(files), key=lambda p: p["check"])
     if len(files) != len(report["files"]) and not report["problems"]:          # is it still a complete project?
         report["problems"] = lock_rules.check_files({f: len(d) for f, d in files.items()}, files.get("vft.json"))
     report["files"] = sorted(files)

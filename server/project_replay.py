@@ -1,6 +1,9 @@
 """Replay a user's own training code in the jail and compare the result (PLAN section 6, rules 14-16).
   replay matches the submission                              -> accept
   differs, a second replay agrees with the first             -> reject
+What is compared: every .safetensors, .json and .jsonl file the training code wrote under outputs/ (final/ and the
+training log), except manifest.json, which the client writes itself. So a log that was edited, or that holds anything
+that changes from run to run (a time stamp), is not accepted.
   the two replays differ from each other                     -> unsupported (not repeatable)
   the code tried something the jail forbids                  -> unsupported (jail violation)
   the replay crashed or timed out                            -> checker_failed (never counted against the user)"""
@@ -64,12 +67,20 @@ def _same_file(a, b):
     return x == y
 
 
+CLIENT_FILES = ("manifest.json",)               # written by the client after training: the training code never makes it
+
+
+def compared_files(outputs):
+    """{path inside outputs/: full path} of every result file the training code wrote."""
+    return {k: v for k, v in pf.result_files(outputs).items() if k not in CLIENT_FILES}
+
+
 def difference(outputs_a, outputs_b):
-    """None if both outputs/final folders hold the same result, else a sentence saying what differs."""
-    a, b = ({k: v for k, v in pf.result_files(o).items() if k.startswith("final/")} for o in (outputs_a, outputs_b))
+    """None if both outputs folders hold the same result files, else a sentence saying what differs."""
+    a, b = compared_files(outputs_a), compared_files(outputs_b)
     if set(a) != set(b):
-        return f"outputs/final has different files: {sorted(set(a) ^ set(b))[:5]}"
-    if not a:
+        return f"outputs/ has different files: {sorted(set(a) ^ set(b))[:5]}"
+    if not any(k.startswith("final/") for k in a):
         return "outputs/final is empty"
     for name in sorted(a):
         try:

@@ -61,7 +61,8 @@ def add_user(service, data, name):
         return
     token = secrets.token_urlsafe(24)
     service.add_user(token)
-    service.book.enroll(service.owner(token).hex(), name)
+    if service.book:                      # the invite tree exists only when the server builds one
+        service.book.enroll(service.owner(token).hex(), name)
     with open(path, "x") as f:
         f.write(token)
     print(f"Token for {name} written to {path}")
