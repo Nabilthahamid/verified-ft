@@ -52,6 +52,10 @@ class ProjectFlow:
             self._close(run_id, f"{states.UNSUPPORTED}: {why}")
             raise HttpError(422, f"{states.UNSUPPORTED}: {why}")
         base = vft["base_model"]
+        why = self.base_rule(base) if getattr(self, "base_rule", None) else None     # set only when the shared model is on
+        if why:
+            self._close(run_id, f"{states.UNSUPPORTED}: {why}")
+            raise HttpError(422, f"{states.UNSUPPORTED}: {why}")
         try:
             model_dir = model_store.resolve(base["hf_repo"], base["commit"], self.models)
         except Exception as e:
