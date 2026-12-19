@@ -1,0 +1,7 @@
+steps: 150
+batch_size: 4
+lr: 0.0005
+lora_r: 8
+lora_alpha: 16
+target_modules: [q_proj, v_proj]
+max_len: 384

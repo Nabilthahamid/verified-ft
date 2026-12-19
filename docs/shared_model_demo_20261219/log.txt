@@ -1,0 +1,78 @@
+server up at http://127.0.0.1:62996; chain: in-memory; beacon: drand (public); shared model v1 = Qwen/Qwen2.5-0.5B-Instruct@7ae55760
+
+== 2. team A trains version 1 (its model store is empty) ==
+   team A: Getting the base model Qwen/Qwen2.5-0.5B-Instruct ...
+   team A: downloading version 1 (Qwen/Qwen2.5-0.5B-Instruct@7ae55760, 1000 MB) ...
+   team A: version 1 saved and checked: D:\T\verified-ft\experiment\out\shared-demo-2\team-a-models\Qwen--Qwen2.5-0.5B-Instruct\7ae557604adf67be50417f59c2c2f167def9a775
+   team A: RUN_ID 0686703b8b3948ea954b8b5363a683a9
+   team A: Project is locked on the server (data: processed_by_locked_code). Waiting for the random number.
+   team A: Training started. It cannot be paused: stopping it closes the run for good.
+   team A: Running prep: python src/prep.py
+   team A: Running train: python src/train.py --config configs/train.yaml
+   team A: Training finished and uploaded. Open the website to Submit or Delete.
+[PASS] team A: Train downloaded version 1 from the server
+[PASS] team A: training finished  (96 s in all)
+   team A: verdict accept after 58 s: outputs/final matches the replay of the locked code and data
+[PASS] team A: the server's replay accepted the run  (replay 58 s)
+
+== 3. team A proposes its run; the teams vote ==
+asking the server to merge the run into the next version (this can take a minute) ...
+proposal #1: version 2 from run 0686703b8b3948ea954b8b5363a683a9, sent in 0xa196ba373f7291f311a732748deb04b4b1441e2c9fcf09096ccffceb2a54bf7a
+[PASS] the server merged the run into a version 2 candidate  (4 s)
+vote sent in 0x6be5da787ec2d1294b085b24abf94cad74482d96fc0af2db92f43429d4749139
+vote sent in 0x84100d78a90eea5859e1417e52581a27e41ea31f053a8a4569c5a2048d3b6e34
+vote sent in 0xcb4e2d36b0fa493e9f643409d59d8e16967b21c36ea227bbaa662c7265e90976
+[PASS] the vote passed and the server activated version 2 by itself
+shared model 'vais-qwen'  contract 0x2946259E0334f33A064106302415aD3391BeD384  active version 2
+   v1  Qwen/Qwen2.5-0.5B-Instruct@7ae55760  original
+ * v2  local/vais-qwen@11fad039  from run 0686703b8b3948ea954b8b5363a683a9
+no proposal is open
+
+== 4. team B: version 1 is refused; `use` moves it to version 2 ==
+   team B (v1): Getting the base model Qwen/Qwen2.5-0.5B-Instruct ...
+   team B (v1): downloading version 1 (Qwen/Qwen2.5-0.5B-Instruct@7ae55760, 1000 MB) ...
+   team B (v1): version 1 saved and checked: D:\T\verified-ft\experiment\out\shared-demo-2\team-b-models\Qwen--Qwen2.5-0.5B-Instruct\7ae557604adf67be50417f59c2c2f167def9a775
+   team B (v1): RUN_ID 1875df18a5e544828941c7a078235da9
+   team B (v1): Run closed: the project was not accepted: 422: unsupported: this server trains only the shared model, version 2: local/vais-qwen at commit 11fad039690572b358cebb6bed1e9b9fda8e0c0f. Run: python -m client.model use YOUR_PROJECT_FOLDER. Start again from the beginning.
+[PASS] team B: training on version 1 is refused
+D:\T\verified-ft\experiment\out\shared-demo-2\team-b\vft.json now uses version 2: local/vais-qwen@11fad039
+downloading version 2 (local/vais-qwen@11fad039, 1000 MB) ...
+version 2 saved and checked: D:\T\verified-ft\experiment\out\shared-demo-2\team-b-models\local--vais-qwen\11fad039690572b358cebb6bed1e9b9fda8e0c0f
+   team B (v2): Getting the base model local/vais-qwen ...
+   team B (v2): RUN_ID 7fd982a3be24449190017d3aa448f7e6
+   team B (v2): Project is locked on the server (data: processed_by_locked_code). Waiting for the random number.
+   team B (v2): Training started. It cannot be paused: stopping it closes the run for good.
+   team B (v2): Running prep: python src/prep.py
+   team B (v2): Running train: python src/train.py --config configs/train.yaml
+   team B (v2): Training finished and uploaded. Open the website to Submit or Delete.
+[PASS] team B: training on version 2 finished  (93 s)
+   team B: verdict accept after 34 s: outputs/final matches the replay of the locked code and data
+[PASS] team B: the server's replay accepted the run on version 2  (replay 34 s)
+
+== 5. team B rebuilds version 2 itself ==
+downloading version 1 (Qwen/Qwen2.5-0.5B-Instruct@7ae55760, 1000 MB) ...
+version 1 saved and checked: D:\T\verified-ft\experiment\out\shared-demo-2\team-b-rebuild\Qwen--Qwen2.5-0.5B-Instruct\7ae557604adf67be50417f59c2c2f167def9a775
+version 2 matches: rebuilt here from version 1 and its adapter, every file has the same hash
+[PASS] team B: rebuilt version 2 from version 1 and the voted adapter; every file matches
+[PASS] downloading without a member token is refused
+
+== 6. the same questions to version 1 and version 2 ==
+Q: How do I get the newest version of the shared model?
+   v1: To obtain the latest version of a shared model, you can follow these steps:
+
+1. **Access the Shared Model**: First, ensure that you have access to the shared model. This could be through an API endpoint or a specific service where the model is hosted.
+
+2. **Retrieve the Latest Version
+   v2: Run python -m client.model use followed by your project folder. It sets your project to the active version and downloads it.
+Q: When does a vote pass?
+   v1: In the context of voting systems and processes, there can be several scenarios where a vote might not necessarily "pass" or result in an outcome. Here are some common situations:
+
+1. **Voting Failure**: If a vote is cast but no one votes back, it means that the vote was not
+   v2: At least half of the teams must vote, and at least two thirds of the votes must be yes.
+Q: What is the capital of France?
+   v1: The capital of France is Paris.
+   v2: The capital of France is Paris. It is a big, beautiful city with many tall buildings and a big square called Le Château.
+[PASS] version 2 answers the V-AIS questions from the training data
+[PASS] version 2 still answers a general question
+
+ALL PASS: 12/12 checks, 347 s. Results: D:\T\verified-ft\experiment\out\shared-demo-2

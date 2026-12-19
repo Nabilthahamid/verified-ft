@@ -1,0 +1,6 @@
+outputs/
+.vft/
+.venv/
+__pycache__/
+.env
+data/processed/*.jsonl

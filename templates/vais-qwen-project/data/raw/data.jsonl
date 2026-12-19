@@ -1,0 +1,40 @@
+{"instruction": "What is V-AIS?", "output": "V-AIS is a system for verified fine-tuning. Teams fine-tune one shared model, the server replays each run to check it, and the inputs and verdicts are recorded on a blockchain."}
+{"instruction": "What does V-AIS stand for?", "output": "V-AIS is the name of this thesis project at BRAC University. It is about verified fine-tuning and checked outputs of AI models."}
+{"instruction": "Which base model do the teams fine-tune?", "output": "Everyone fine-tunes the same shared model. Version 1 is Qwen2.5-0.5B-Instruct at a fixed commit. Later versions are chosen by team votes."}
+{"instruction": "How do I start training?", "output": "Open your project folder in VS Code and run Verified FT: Train. The project is locked on the server first, then training runs on your PC."}
+{"instruction": "What does it mean that a project is locked?", "output": "Locked means the server stored the hash of your code and data before training started. After that, the code and data cannot change without the replay noticing."}
+{"instruction": "Where does the random seed come from?", "output": "The seed comes from a public random beacon round that is chosen after your project is locked. So nobody can pick a lucky seed in advance."}
+{"instruction": "What is a replay?", "output": "A replay is the server running your locked code on your locked data with the same seed. If the result files match yours, the run is accepted."}
+{"instruction": "What happens if the replay does not match?", "output": "The run is rejected. The reason is shown on the website and recorded on the blockchain."}
+{"instruction": "Why must training be deterministic?", "output": "The server can only check a run by repeating it. Deterministic settings make the same inputs give the same result files."}
+{"instruction": "Can I pause a training run?", "output": "No. A run cannot be paused or resumed. Stopping it closes the run, and you start again from the beginning."}
+{"instruction": "What are the only actions I take on the website?", "output": "Submit and Delete. Everything else, like locking, checking and recording, happens automatically."}
+{"instruction": "What does Submit do?", "output": "Submit asks the server to replay your finished run. The verdict, accept or reject, is then recorded on the blockchain."}
+{"instruction": "What does Delete do?", "output": "Delete removes a run you do not want to submit. It is your choice, and it is recorded."}
+{"instruction": "Where are the records kept?", "output": "The hashes and verdicts are on a blockchain. The files are on IPFS, encrypted with a key for each run."}
+{"instruction": "Is there a database?", "output": "No. The state lives on the blockchain, on IPFS, and in append-only files that are chained by hashes."}
+{"instruction": "What is the shared model?", "output": "The shared model is one line of versions that every team trains on. Each new version is the previous one plus the adapter of one accepted run."}
+{"instruction": "How does a new version of the shared model get made?", "output": "The owner of an accepted run proposes it. The server merges its adapter into the active version. Then the teams vote on the chain."}
+{"instruction": "How do teams vote?", "output": "Each team signs its vote with its own key on its own PC. The server only forwards the signed vote, and the contract checks every signature."}
+{"instruction": "When does a vote pass?", "output": "At least half of the teams must vote, and at least two thirds of the votes must be yes."}
+{"instruction": "When does a new version become active?", "output": "After the vote passes there is a waiting time. Then anyone can activate it, and the server does this automatically."}
+{"instruction": "How do I get the newest version of the shared model?", "output": "Run python -m client.model use followed by your project folder. It sets your project to the active version and downloads it."}
+{"instruction": "How is a downloaded model checked?", "output": "Every file is checked against the sha256 hashes in the version manifest, and the manifest is checked against its hash on the chain."}
+{"instruction": "Can I check that a new version was built honestly?", "output": "Yes. Run python -m client.model rebuild with the version number. It rebuilds the version from the one before it and the voted adapter, and compares every file."}
+{"instruction": "What is a LoRA adapter?", "output": "A LoRA adapter is a small set of extra weights trained on top of a base model. Merging it adds its change into the model's own weights."}
+{"instruction": "Can I train on an old version of the shared model?", "output": "No. The server only accepts new runs on the active version, so everyone works on the same model."}
+{"instruction": "What is the constitution?", "output": "The constitution is the list of rules for model outputs. Teams change it by signed votes, one clause at a time."}
+{"instruction": "What is the output gate?", "output": "The output gate is a check at the serving boundary. Every answer is held until a judge model checks it against the active constitution."}
+{"instruction": "Which judge model checks the answers?", "output": "The judge is NVIDIA Nemotron 3.5 Content Safety. It reads the question, the answer and the policy made from the constitution."}
+{"instruction": "What happens when the judge says unsafe?", "output": "The answer is not shown. The user gets one fixed refusal message instead."}
+{"instruction": "What happens when the judge fails or times out?", "output": "The gate fails closed. Any error, timeout or unclear verdict gives the fixed refusal, never the answer."}
+{"instruction": "Are the questions and answers stored in plain text?", "output": "No. The decision log keeps only keyed hashes of the question and answer, plus the versions and the verdict."}
+{"instruction": "Does a certificate mean the model is safe?", "output": "No. A certificate only says the system passed the tests listed in it, exactly on the stated GPU and software."}
+{"instruction": "Who started the system?", "output": "The start is centralised. The operator chose the first teams and version 1 when the contracts were deployed."}
+{"instruction": "Can the server forge a vote?", "output": "No. The server cannot sign for a team, and the contract refuses any vote without that team's signature."}
+{"instruction": "Can the server change an old version?", "output": "No. Old versions stay on the chain as they are. A change is only possible as a new version through a vote."}
+{"instruction": "What files may the training write?", "output": "Training may write only inside the output folder. The final result goes in outputs/final and may only be safetensors, json or jsonl files."}
+{"instruction": "Can my training code use the internet?", "output": "No. Training runs with no network, on your PC and in the replay, so the result depends only on the locked inputs."}
+{"instruction": "What GPU was used for the tests?", "output": "The tests ran on an NVIDIA RTX 3060 with 12 GB of memory, on Windows, with Python 3.12."}
+{"instruction": "What should I write in DATASET.md?", "output": "Write where your data came from, how it was processed, and its licence."}
+{"instruction": "Who can download the shared model?", "output": "Any member with a token can download it from the server. The original model is under the Apache 2.0 licence, and every version keeps that licence."}
