@@ -1,5 +1,5 @@
 """Test the extension inside a real VS Code window. Starts a server (in-memory chain and storage) with the current code,
-makes a fresh project from the template, opens it in a separate VS Code profile and runs e2e/index.js in it.
+makes a fresh copy of the test project, opens it in a separate VS Code profile and runs e2e/index.js in it.
 
   .venv-server\\Scripts\\python.exe extension\\e2e\\run.py --code "C:\\...\\Code.exe" [--python .venv\\Scripts\\python.exe]"""
 import argparse, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
@@ -14,17 +14,17 @@ from common.crypt import new_key
 from server.app import create_app
 from server.ipfs import MemoryIpfs
 from server.service import Service
+from tests.tiny import make_tiny
 
 a = argparse.ArgumentParser()
 a.add_argument("--code", required=True, help="Code.exe")
 a.add_argument("--python", default=os.path.join(ROOT, ".venv", "Scripts", "python.exe"), help="the user's Python")
-a.add_argument("--model", default=os.path.join(ROOT, "models", "signs-tiny"))
 a = a.parse_args()
 
 work = tempfile.mkdtemp(prefix="vft_vscode_")
 store, project, profile = (os.path.join(work, n) for n in ("models", "project", "profile"))
-model_store.add("local/signs-tiny", "0" * 39 + "1", a.model, store)
-shutil.copytree(os.path.join(ROOT, "templates", "vft-project-template"), project)
+model_store.add("local/tiny", "1" * 40, make_tiny(work), store)
+shutil.copytree(os.path.join(ROOT, "tests", "fixtures", "tiny-project"), project)
 os.makedirs(os.path.join(profile, "User"))
 with open(os.path.join(profile, "User", "settings.json"), "w") as f:
     json.dump({"verifiedFt.clientPath": ROOT, "verifiedFt.pythonPath": os.path.abspath(a.python), "verifiedFt.modelStore": store,
@@ -34,7 +34,7 @@ with open(os.path.join(profile, "User", "settings.json"), "w") as f:
 w3 = Web3(EthereumTesterProvider())
 rec = ChainRecord.deploy(w3, w3.eth.accounts[0])
 token = os.urandom(16).hex()
-svc = Service(rec, MemoryIpfs(), new_key(), a.model, os.path.join(work, "server"), device="cuda", models=store)
+svc = Service(rec, MemoryIpfs(), new_key(), os.path.join(work, "server"), device="cuda", models=store)
 svc.add_user(token)
 s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
 server = uvicorn.Server(uvicorn.Config(create_app(svc), host="127.0.0.1", port=port, log_level="warning"))

@@ -13,11 +13,10 @@ from server.invites import InviteBook
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MODES = ("invite", "open")
 # only these go into the download: nothing from the server, and nothing that could hold a key or token
-CLIENT_FOLDERS = ("client", "common", "templates", "trainer", "extension/src", "extension/media")
-CLIENT_FILES = ("scripts/setup_client.py", "requirements-client.txt", "USER_GUIDE.md", "STRUCTURE.md",
+CLIENT_FOLDERS = ("client", "common", "templates", "extension/src", "extension/media")
+CLIENT_FILES = ("scripts/setup_client.py", "requirements-client.txt", "README.md", "docs/ARCHITECTURE.md",
                 "extension/package.json", "extension/package-lock.json", "extension/tsconfig.json")
 ENDINGS = (".py", ".ts", ".json", ".jsonl", ".yaml", ".md", ".txt", ".svg", ".gitignore", ".gitkeep")
-EXAMPLE_MODEL = ("local--signs-tiny", "local/signs-tiny", "0" * 39 + "1")
 
 
 class Signup:
@@ -87,10 +86,6 @@ class Signup:
                 for name in CLIENT_FILES:
                     if os.path.isfile(os.path.join(ROOT, name)):
                         add(os.path.join(ROOT, name), name)
-                for n in sorted(os.listdir(self.service.model_dir)):          # the small example base model
-                    full = os.path.join(self.service.model_dir, n)
-                    if os.path.isfile(full) and n.endswith((".json", ".safetensors", ".txt", ".model")):
-                        add(full, f"models/signs-tiny/{n}")
                 z.writestr("verified-ft/versions.txt", self.versions())
             self._zip = out.getvalue()
         return self._zip

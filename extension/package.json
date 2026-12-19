@@ -32,7 +32,7 @@
       "properties": {
         "verifiedFt.server": { "type": "string", "default": "http://127.0.0.1:8000", "description": "Address of the verification server." },
         "verifiedFt.serverCert": { "type": "string", "default": "", "description": "Certificate file of a shared server (https). Set by 'Set server and token'." },
-        "verifiedFt.pythonPath": { "type": "string", "default": "python", "description": "Python of the environment where training runs (see USER_GUIDE.md)." },
+        "verifiedFt.pythonPath": { "type": "string", "default": "python", "description": "Python of the environment where training runs (see README.md)." },
         "verifiedFt.clientPath": { "type": "string", "default": "", "description": "The verified-ft folder (it holds client/, common/ and templates/)." },
         "verifiedFt.modelStore": { "type": "string", "default": "", "description": "Folder for downloaded base models. Empty: .vft/models in your home folder." },
         "verifiedFt.device": { "type": "string", "default": "", "description": "cuda or cpu. Empty: cuda if available." }

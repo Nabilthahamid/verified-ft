@@ -1,7 +1,7 @@
 # The shared model
 
 Every team fine-tunes the same model. The teams choose its next version by signed votes. Members download every
-version from the server. Branch: `feature/shared-model`.
+version from the server.
 
 ## In one picture
 
@@ -69,7 +69,7 @@ version 3 = v2 + the next voted adapter ...
 | Client | `client/model.py` | show, pull, use, rebuild, propose, vote, withdraw |
 | Train | `client/project_run.py` | gets a missing base model from the server (small addition) |
 | Lock rule | `server/project_flow.py` | refuses a base model that is not the active version (small addition, only when turned on) |
-| Template | `templates/vais-qwen-project/` | a ready project on Qwen: 40 questions and answers about V-AIS |
+| Template | `templates/vft-project-template/` | a ready project on Qwen: 40 questions and answers about V-AIS |
 | Deploy | `scripts/deploy_model_governance.py` | deploys the contract with version 1; prints `VFT_MODEL_CONTRACT` |
 | Demo | `scripts/demo_shared_model.py` | the whole loop on one PC with two teams |
 

@@ -1,4 +1,4 @@
-"""One test for each of the 17 corner-case rules of PLAN section 6, in order.
+"""One test for each of the 17 corner-case rules of docs/ARCHITECTURE.md, in order.
 Run:  python -m unittest tests.test_rules -v"""
 import json, os, shutil, sys, tempfile, time, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -154,11 +154,16 @@ class Rules(Base):
         self.assertEqual(self.kind(run), "finished", said)
         self.assertEqual(self.summary(run)["flags"], ["workspace_changed_during_run"])
 
-    def test_rule_08_fake_logs_and_metrics_do_not_change_the_verdict(self):
+    def test_rule_08_a_fake_live_log_does_not_change_the_verdict(self):
         run = self.lock()
         self.post(f"/runs/{run}/log", json={"files": {"log.jsonl": ['{"step": 1, "loss": 0.0000001}']}})
-        self.honest(run, {"metrics.json": b'{"accuracy": 1.0}', "log.jsonl": b"made up\n"})
+        self.honest(run)
         self.assertEqual(self.verdict(run)["result"], "accept")
+
+    def test_rule_08_a_made_up_result_log_is_caught_by_the_replay(self):
+        run = self.lock()
+        self.honest(run, {"log.jsonl": b"made up\n"})                 # every file in outputs/ is compared with the replay
+        self.assertEqual(self.verdict(run)["result"], "reject")
 
     def test_rule_09_the_result_cannot_be_swapped_after_the_run(self):
         run = self.lock(); self.honest(run)

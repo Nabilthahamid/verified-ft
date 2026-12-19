@@ -84,7 +84,7 @@ def steps(vft):
 
 
 def not_supported(vft):
-    """PLAN rules 3 and 4: resuming and training on several GPUs cannot be replayed. Returns why, or None.
+    """Corner cases 3 and 4: resuming and training on several GPUs cannot be replayed. Returns why, or None.
     (A checkpoint to resume from cannot be smuggled in either: weight files are not allowed in the project and
     outputs/ must be empty.)"""
     for name, args in steps(vft):
@@ -118,7 +118,7 @@ def result_files(outputs_dir):
 
 
 def dataset_label(vft, files, public_check=None):
-    """PLAN section 5. public_check(repo, commit, {sha256 of each raw file}) -> True if all are in that public dataset."""
+    """The raw_checked dataset label. public_check(repo, commit, {sha256 of each raw file}) -> True if all are in that public dataset."""
     dataset = vft.get("dataset") if isinstance(vft.get("dataset"), dict) else {}
     raw = dataset.get("raw") if isinstance(dataset.get("raw"), dict) else {}
     used = makes_data(vft, files)

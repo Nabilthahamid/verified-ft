@@ -1,9 +1,9 @@
 """Run the whole server on this PC with everything kept on disk: the chain, IPFS, and the web server.
 
-  python scripts/run_server.py --model models/signs-tiny
-  python scripts/run_server.py --model models/signs-tiny --add-user alice
-  python scripts/run_server.py --model models/signs-tiny --share      # other PCs on your network can connect, by HTTPS
-  python scripts/run_server.py --model models/signs-tiny --signup invite   # the website lets people make accounts
+  python scripts/run_server.py
+  python scripts/run_server.py --add-user alice
+  python scripts/run_server.py --share              # other PCs on your network can connect, by HTTPS
+  python scripts/run_server.py --signup invite      # the website lets people make accounts
 
 All server data is in one folder outside the repository (--data, default .vft/server in your home folder):
 the master key, the contract address, the node data and the user tokens. BACK IT UP: without master.key no stored
@@ -68,13 +68,13 @@ def add_user(service, data, name):
     print(f"Token for {name} written to {path}")
 
 
-def build(data, model, device="cuda", rpc_port=8545, ipfs_port=5001, **service_options):
+def build(data, device="cuda", rpc_port=8545, ipfs_port=5001, **service_options):
     """(nodes, record, service). The caller stops the nodes."""
     nodes = Nodes(data, rpc_port, ipfs_port).start()
     try:
         key = master_key(nodes.data)
         rec = record(nodes)
-        service = Service(rec, Ipfs(nodes.ipfs_api), key, model, os.path.join(nodes.data, "work"), device=device, **service_options)
+        service = Service(rec, Ipfs(nodes.ipfs_api), key, os.path.join(nodes.data, "work"), device=device, **service_options)
     except BaseException:
         nodes.stop()
         raise
@@ -92,7 +92,7 @@ def share(app, data, port, host="0.0.0.0"):
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     print("\nShared with your network. Give each user:")
-    print(f"  1. the address:      " + "   or   ".join(f"https://{a}:{port}" for a in addresses or [name]))
+    print("  1. the address:      " + "   or   ".join(f"https://{a}:{port}" for a in addresses or [name]))
     print(f"  2. the certificate:  {crt}" + ("   (NEW: send it again to users who had the old one)" if new else ""))
     print("  3. their own token:  add them with --add-user NAME")
     print(f"Certificate fingerprint (SHA-256): {tls.fingerprint(crt)}")
@@ -104,7 +104,6 @@ def main():
     import uvicorn
     from server.app import create_app
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--model", required=True, help="base model folder of the built-in trainer")
     a.add_argument("--data", default=os.path.join(os.path.expanduser("~"), ".vft", "server"))
     a.add_argument("--device", default="cuda")
     a.add_argument("--port", type=int, default=8000)
@@ -114,7 +113,7 @@ def main():
     a.add_argument("--signup", choices=("invite", "open"), help="let people make accounts on the website")
     a.add_argument("--max-users", type=int, default=50, help="no more sign-ups after this many")
     a = a.parse_args()
-    nodes, _, service = build(a.data, os.path.abspath(a.model), a.device)
+    nodes, _, service = build(a.data, a.device)
     try:
         service.book = InviteBook(nodes.data)                     # blocked accounts stay blocked with or without --signup
         for name in a.add_user or ([] if os.path.isdir(os.path.join(nodes.data, "tokens")) else ["me"]):

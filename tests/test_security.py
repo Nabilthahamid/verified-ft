@@ -1,4 +1,4 @@
-"""PLAN step S9: HTTPS for other PCs, the drand signature, and the replay queue.
+"""HTTPS for other PCs, the drand signature, and the replay queue.
 Run:  python -m unittest tests.test_security -v"""
 import hashlib, json, os, shutil, socket, subprocess, sys, tempfile, threading, time, unittest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))

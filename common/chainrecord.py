@@ -6,7 +6,7 @@ from web3 import Web3
 
 KINDS = {"started": 1, "locked": 2, "rows_picked": 3, "seed_made": 4, "log_piece": 5, "checkpoint": 6, "finished": 7,
          "submitted": 8, "verdict": 9, "checker_failed": 10, "closed": 11, "deleted": 12,
-         "superseded": 13, "expired": 14}
+         "superseded": 13, "expired": 14}         # 6 (checkpoint) is no longer written; the numbers match the contract
 NAMES = {v: k for k, v in KINDS.items()}
 BUILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "chain", "build", "RunRecord.json")
 

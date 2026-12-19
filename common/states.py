@@ -1,5 +1,5 @@
 """Run and verdict states in one place. Only `reject` counts against the user."""
-STRUCTURE_INVALID = "structure_invalid"          # refused before training: the project breaks STRUCTURE.md
+STRUCTURE_INVALID = "structure_invalid"          # refused before training: the project breaks the folder rules
 ACCEPT = "accept"
 REJECT = "reject"                                # two replays agree with each other and differ from the submission
 UNSUPPORTED = "unsupported"                      # for example: the two replays differ (the code is not repeatable)

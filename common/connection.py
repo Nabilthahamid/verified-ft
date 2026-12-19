@@ -1,4 +1,4 @@
-"""How a client may reach the server: plain HTTP only on this PC, HTTPS everywhere else (PLAN step S9).
+"""How a client may reach the server: plain HTTP only on this PC, HTTPS everywhere else.
 A server with its own certificate is trusted by giving the client that one certificate file."""
 import ipaddress, os, tempfile
 from urllib.parse import urlsplit

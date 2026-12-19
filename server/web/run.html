@@ -15,8 +15,7 @@ const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E
 let last = "", viewing = false;
 
 function tracker(s) {
-  const st = s.state, order = ["started", "locked", "rows_picked", "seed_made", "training", "finished", "submitted", "verdict"];
-  const at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, checkpoint: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7, superseded: 5, expired: 5 };
+  const st = s.state, at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7, superseded: 5, expired: 5 };
   let cur = st === "closed" ? (s.entry_kinds || []).reduce((m, k) => Math.max(m, at[k] ?? 0), 0) : (at[st] ?? 0);
   return `<div class="tracker">${VFT.STEPS.map(([k, name], i) => {
     const cls = st === "closed" && i === cur ? "stop" : i < cur || (i === cur && st === "verdict") ? "done" : i === cur ? "done now" : "";
@@ -36,9 +35,7 @@ function view(t) {
   const flags = (s.flags || []).length ? `<div class="note"><b>Flags:</b> ${E(s.flags.join(", "))}. A flag is a note about the run. It does not change the verdict.</div>` : "";
   const gone = { superseded: "A newer run of yours finished, so this one can no longer be submitted. Its files were removed; its hashes stay on the record.",
     expired: "Nobody chose Submit or Delete in time. The files were removed; the hashes stay on the record." }[s.state];
-  const project = s.mode === "project", m = s.base_model || {}, p = s.project || {};
-  const f = s.filter, fil = f && f.kind === "menu" ? JSON.stringify(f.spec) : (f && f.kind) || "";
-  const cps = (s.checkpoints || []).map((c) => `<tr><td>${E(c.step)}</td><td>${mono(c.adapter)}</td><td>${mono(c.optimizer)}</td></tr>`).join("");
+  const m = s.base_model || {}, p = s.project || {};
   const files = Object.entries(s.result_files || {}).map(([n, m]) => `<tr><td>${E(n)}</td><td>${mono(m.sha256)}</td><td>${E(m.size)}</td></tr>`).join("");
   const ents = t.entries.map((e) => `<tr><td>${E(e.seq)}</td><td>${VFT.badge(e.kind)}</td><td>${mono(e.payload_hash)}</td><td><span class="mono" style="word-break:break-all">${E(e.cid)}</span></td></tr>`).join("");
   return `<p><a href="/runs">← All runs</a></p>
@@ -48,15 +45,11 @@ function view(t) {
   <div class="note ${t.chain_ok ? "info" : "bad"}" style="${t.chain_ok ? "border-color:var(--ok);background:var(--okbg)" : ""}"><b>Record check:</b> ${E(t.chain_message)}</div>
   ${waiting}${verdictCard}${closed}${gone ? `<div class="note">${E(gone)}</div>` : ""}${flags}
   <h2 style="margin-top:30px">Locked before training</h2>
-  ${project ? kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
+  ${kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
     ["Data origin", E(VFT.DATA[s.dataset_label] || s.dataset_label || "")], ["Data hash", mono(s.dataset_sha256 || "")], ["Project files hash", mono(s.codebase_sha256 || "")],
-    ["Environment hash", mono(s.environment_sha256 || "")], ["Base model", `${E(m.hf_repo)} <span class="mono">${E(m.commit)}</span>`], ["Seed", mono(s.seed ?? "")], ["drand round", E(s.drand_round ?? "")]])
-  : kv([["Dataset hash", mono(s.dataset_sha256 || "")], ["Codebase hash", mono(s.codebase_sha256 || "")], ["Environment hash", mono(s.environment_sha256 || "")], ["Data filter", `<code>${E(fil)}</code>`],
-    ["Rows kept", `${E(s.rows_kept ?? "?")} of ${E(s.dataset_rows ?? "?")} (${s.share_kept != null ? (s.share_kept * 100).toFixed(1) : "?"}%)`], ["Settings", `<code>${E(JSON.stringify(s.settings))}</code>`],
-    ["Trainer hash", mono(s.trainer_sha256 || "")], ["Base model hash", mono(s.base_model_sha256 || "")], ["Seed", mono(s.seed ?? "")], ["drand round", E(s.drand_round ?? "")]])}
+    ["Environment hash", mono(s.environment_sha256 || "")], ["Base model", `${E(m.hf_repo)} <span class="mono">${E(m.commit)}</span>`], ["Seed", mono(s.seed ?? "")], ["drand round", E(s.drand_round ?? "")]])}
   <h2 style="margin-top:30px">Training</h2>
-  <p class="sub" style="margin-bottom:12px">${E(s.log_pieces ?? 0)} log piece(s)${project ? " recorded." : ` and ${(s.checkpoints || []).length} checkpoint(s) recorded.`}</p>
-  ${project ? "" : cps ? `<div class="tbl"><table><tr><th>Step</th><th>Adapter hash</th><th>Optimizer hash</th></tr>${cps}</table></div>` : '<div class="empty">No checkpoint yet.</div>'}
+  <p class="sub" style="margin-bottom:12px">${E(s.log_pieces ?? 0)} log piece(s) recorded.</p>
   <h2 style="margin-top:30px">Result files</h2>
   ${files ? `<div class="tbl"><table><tr><th>File</th><th>SHA-256</th><th>Bytes</th></tr>${files}</table></div>` : '<div class="empty">No result files yet.</div>'}
   <h2 style="margin-top:30px">Every entry on the record</h2>

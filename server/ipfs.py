@@ -3,7 +3,6 @@ methods and keeps bytes in a dict, for tests. Everything stored here must alread
 payload of hashes and CIDs only."""
 import hashlib
 import json
-import subprocess
 
 import requests
 

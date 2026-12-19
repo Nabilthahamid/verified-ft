@@ -26,9 +26,8 @@ from common.chainrecord import canonical
 from experiment import stats
 from experiment.make_pairs import make_pairs
 from experiment.verify import verify
-from gate import reader
 from gate.audit import AuditLog, audit_secret
-from gate.judge import FAILURES, HttpJudge, JudgeError, StubJudge
+from gate.judge import HttpJudge, StubJudge
 from gate.loader import CANARY, LoadError, PolicyLoader
 from gate.pipeline import REFUSAL, Gate
 

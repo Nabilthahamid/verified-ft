@@ -1,4 +1,4 @@
-"""The ten structure checks of STRUCTURE.md section 8, and what is locked, skipped and refused.
+"""The ten structure checks (docs/ARCHITECTURE.md, "The ten structure checks"), and what is locked, skipped and refused.
 The extension runs these on the user's folder; the server imports this same file and runs them again on the locked
 file list, so both sides always agree. Standard library only.
 

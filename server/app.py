@@ -127,23 +127,6 @@ def create_app(service: Service, background=True, signup=None, governance=None, 
     def start(request: Request):
         return {"run_id": service.start_run(token_of(request))}
 
-    @app.post("/runs/{run_id}/inputs")
-    async def inputs(run_id: str, request: Request, dataset: UploadFile = File(...), codebase: UploadFile = File(...),
-                     filter: UploadFile = File(...), settings: str = Form("{}"), filter_kind: str = Form("code"),
-                     env: str = Form("")):
-        token, lim = token_of(request), service.limits
-        try:
-            parsed = json.loads(settings)
-        except ValueError:
-            raise HttpError(400, "settings is not valid JSON")
-        d, c, f = (await read_limited(dataset, lim["dataset"]), await read_limited(codebase, lim["codebase"]),
-                   await read_limited(filter, lim["filter"]))
-        try:
-            env_obj = json.loads(env) if env else None
-        except ValueError:
-            raise HttpError(400, "env is not valid JSON")
-        return service.store_inputs(run_id, token, d, c, f, parsed, filter_kind, env_obj)
-
     @app.post("/runs/{run_id}/project")
     async def project(run_id: str, request: Request, codebase: UploadFile = File(...), env: str = Form("")):
         token = token_of(request)
@@ -256,8 +239,8 @@ def create_app(service: Service, background=True, signup=None, governance=None, 
 
 def build_service_from_env():
     """VFT_RPC (default http://127.0.0.1:8545), VFT_CONTRACT (address from server.admin deploy), VFT_MASTER_KEY (64 hex),
-    VFT_IPFS (default http://127.0.0.1:5001/api/v0), VFT_MODEL_DIR, VFT_WORKDIR (default work), VFT_DEVICE (default cuda),
-    VFT_MODEL_STORE (base models for user projects, default ~/.vft/models), VFT_MIN_KEEP (default 0.7), VFT_IDLE_SECONDS (default 120), VFT_SENDER (default: the node's first account)."""
+    VFT_IPFS (default http://127.0.0.1:5001/api/v0), VFT_WORKDIR (default work), VFT_DEVICE (default cuda),
+    VFT_MODEL_STORE (base models, default ~/.vft/models), VFT_IDLE_SECONDS (default 120), VFT_SENDER (default: the node's first account)."""
     from web3 import Web3
     from common.chainrecord import ChainRecord
     from common.crypt import master_key_from_env
@@ -267,9 +250,8 @@ def build_service_from_env():
     w3 = Web3(Web3.HTTPProvider(e.get("VFT_RPC", "http://127.0.0.1:8545")))
     rec = ChainRecord.attach(w3, e["VFT_CONTRACT"], e.get("VFT_SENDER") or w3.eth.accounts[0])
     service = Service(rec, Ipfs(e.get("VFT_IPFS", "http://127.0.0.1:5001/api/v0")), master_key_from_env(),
-                   e["VFT_MODEL_DIR"], e.get("VFT_WORKDIR", "work"), device=e.get("VFT_DEVICE", "cuda"),
-                   min_keep=float(e.get("VFT_MIN_KEEP", "0.7")), idle_seconds=int(e.get("VFT_IDLE_SECONDS", "120")),
-                   models=e.get("VFT_MODEL_STORE"))
+                      e.get("VFT_WORKDIR", "work"), device=e.get("VFT_DEVICE", "cuda"),
+                      idle_seconds=int(e.get("VFT_IDLE_SECONDS", "120")), models=e.get("VFT_MODEL_STORE"))
     service.book = InviteBook(e.get("VFT_WORKDIR", "work"))
     return service
 

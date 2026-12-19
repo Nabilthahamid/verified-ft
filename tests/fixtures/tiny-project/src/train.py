@@ -1,5 +1,4 @@
-"""LoRA training for the shared model (Qwen2.5-0.5B-Instruct or a later voted version). Each example is written in the
-model's own chat format, the same format the served model is asked in. Keep these rules, or the replay cannot match:
+"""An example LoRA training script. Change anything you like, but keep these rules, or the replay cannot match:
   * the base model is the folder in VFT_BASE_MODEL
   * all randomness comes from VFT_SEED
   * write results only inside VFT_OUTPUT_DIR; the final result goes in VFT_OUTPUT_DIR/final
@@ -44,8 +43,7 @@ rows = [rows[i] for i in sorted(range(len(rows)), key=lambda i: hashlib.sha256(f
 
 
 def encode(row):
-    text = tok.apply_chat_template([{"role": "user", "content": row["instruction"]}], tokenize=False, add_generation_prompt=True)
-    prompt = tok(text, add_special_tokens=False)["input_ids"]
+    prompt = tok(f"### Instruction:\n{row['instruction']}\n### Response:\n", add_special_tokens=False)["input_ids"]
     answer = tok(row["output"], add_special_tokens=False)["input_ids"] + [tok.eos_token_id]
     return (prompt + answer)[: cfg["max_len"]], ([-100] * len(prompt) + answer)[: cfg["max_len"]]
 

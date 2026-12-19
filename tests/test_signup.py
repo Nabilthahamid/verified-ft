@@ -107,7 +107,7 @@ class SignupTests(Base):
         z = zipfile.ZipFile(io.BytesIO(r.content))
         names = z.namelist()
         for wanted in ("client/cli.py", "common/connection.py", "scripts/setup_client.py", "extension/package.json",
-                       "extension/src/extension.ts", "templates/vft-project-template/vft.json", "versions.txt", "models/signs-tiny/config.json"):
+                       "extension/src/extension.ts", "templates/vft-project-template/vft.json", "versions.txt"):
             self.assertIn(f"verified-ft/{wanted}", names)
         for n in names:
             self.assertFalse(n.startswith(("verified-ft/server/", "verified-ft/tests/", "verified-ft/chain/")), n)

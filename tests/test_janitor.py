@@ -1,6 +1,6 @@
-"""PLAN section 6: rule 1 (many runs), rule 12 (a submitted run is never replaced), rule 17 (delete and expiry).
+"""Corner cases of docs/ARCHITECTURE.md: rule 1 (many runs), rule 12 (a submitted run is never replaced), rule 17 (delete and expiry).
 Run:  python -m unittest tests.test_janitor"""
-import os, shutil, sys, tempfile, time, unittest
+import os, shutil, sys, time, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from web3.exceptions import ContractLogicError
 from eth_tester.exceptions import TransactionFailed
@@ -25,10 +25,6 @@ class CleanUp(Base):
         shutil.copytree(TEMPLATE, project)
         with open(os.path.join(project, "src", "train.py"), "w") as f:
             f.write(SIMPLE)
-        with open(os.path.join(project, "vft.json")) as f:
-            text = f.read().replace("local/signs-tiny", "local/tiny").replace("0" * 39 + "1", COMMIT)
-        with open(os.path.join(project, "vft.json"), "w") as f:
-            f.write(text)
         cls.blob = pf.pack(read_project(project)[1])
 
     def setUp(self):

@@ -1,4 +1,4 @@
-"""One test per alarm of PLAN section 4 (the terminal alarm itself is tested in the extension: extension/test/).
+"""One test per alarm (docs/ARCHITECTURE.md, Alarms) (the terminal alarm itself is tested in the extension: extension/test/).
 Run:  python -m unittest tests.test_alarms"""
 import json, os, shutil, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

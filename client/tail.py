@@ -1,7 +1,7 @@
-"""Read only NEW complete lines from the trainer's live files, so the Start window can send them to the server."""
+"""Read only NEW complete lines from the training log, so the client can send them to the server while it trains."""
 import os
 
-FILES = ("log.jsonl", "checkpoints.jsonl")
+FILES = ("log.jsonl",)
 
 
 def new_pieces(run_dir, offsets):

@@ -1,7 +1,7 @@
 """The server's part for a user's own project (vft.json): lock it, and later replay it. Mixed into Service.
 
 The record has the same steps as the built-in trainer, because the contract fixes their order:
-  started -> locked -> rows_picked (here: "all of data/ is used") -> seed_made -> log pieces -> finished"""
+  started -> locked -> rows_picked ("all of data/ is used") -> seed_made -> log pieces -> finished"""
 import os, shutil, threading, time
 
 from client import lock_rules                                 # the SAME file the user's extension runs
@@ -79,7 +79,6 @@ class ProjectFlow:
                   "vft": vft, "base_model": {**{k: base[k] for k in ("hf_repo", "commit")}, "sha256": self._hash_model(model_dir)},
                   "drand_round": rnd, "replay_env": self.replay_env}
         lock_hash, _ = self._append(run_id, "locked", locked)
-        self.projects.add(run_id)
         threading.Thread(target=self._seed_project, args=(run_id, lock_hash, rnd, len(files)), daemon=True).start()
         return {"lock_hash": lock_hash, "drand_round": rnd, "label": locked["dataset"]["label"]}
 

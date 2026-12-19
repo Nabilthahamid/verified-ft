@@ -7,7 +7,6 @@
   python -m client.gov withdraw ID            sign a withdrawal of your own proposal (before voting starts)
 Settings: VFT_SERVER (default http://127.0.0.1:8000), VFT_TEAM_KEY (default ~/.vft/team.key).
 The private key is never printed and never sent."""
-import json
 import os
 import stat
 import sys

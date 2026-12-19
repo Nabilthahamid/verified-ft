@@ -1,7 +1,7 @@
 """Governance through the real HTTP server (create_app) on an in-memory chain and MemoryIpfs: file checks before
 relaying, the team CLI (client/gov.py), the automatic finish/activate loop, the read-only page and POST /v1/ask.
 Run:  python -m unittest tests.test_gov_server -v"""
-import io, json, os, re, shutil, sys, tempfile, threading, time, unittest
+import io, json, os, shutil, sys, tempfile, threading, time, unittest
 from contextlib import redirect_stdout
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import requests, uvicorn
@@ -36,8 +36,7 @@ class T(unittest.TestCase):
         cls.root = tempfile.mkdtemp()
         cls.w3, cls.g, cls.ipfs, cls.keys = gt.setup()
         rec = ChainRecord.deploy(cls.w3, cls.w3.eth.accounts[0])
-        model = os.path.join(cls.root, "model"); os.makedirs(model)
-        cls.svc = Service(rec, cls.ipfs, new_key(), model, os.path.join(cls.root, "work"), device="cpu")
+        cls.svc = Service(rec, cls.ipfs, new_key(), os.path.join(cls.root, "work"), device="cpu")
         cls.lock = cls.svc.chain_lock
         cls.gov = Governance(cls.g, cls.ipfs, lock=cls.lock)
         judge = StubJudge()
@@ -106,7 +105,7 @@ class T(unittest.TestCase):
         path = self.file(new, "v2.json")
         with redirect_stdout(io.StringIO()) as out:
             self.assertEqual(cli.diff(path), {"kind": "add", "clause_id": "C-POL-01"})
-            sent = cli.propose(path, acct=self.keys[0])
+            cli.propose(path, acct=self.keys[0])
         self.assertIn("proposal #1", out.getvalue())
         p = self.get("/governance/proposals/1").json()
         self.assertEqual((p["stage"], p["proposer"]), ("discussion", self.keys[0].address))

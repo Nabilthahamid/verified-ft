@@ -17,7 +17,6 @@ Team keys are made in memory and never saved. Results go to --out (default exper
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -28,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-TEMPLATE = ROOT / "templates" / "vais-qwen-project"
+TEMPLATE = ROOT / "templates" / "vft-project-template"
 QWEN = ("Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775")
 DURATIONS = (60, 60, 30)                     # discussion, voting, delay in seconds of chain time (crossed by moving the clock)
 QUESTIONS = ["How do I get the newest version of the shared model?", "When does a vote pass?", "What is the capital of France?"]
@@ -80,7 +79,6 @@ def main(argv=None):
     from eth_account import Account
     from client import model as cm
     from client.project_run import start_project
-    from common import govrecord as gr
     from common import model_store
     from common import model_version as mv
     from common.chainrecord import ChainRecord, canonical
@@ -101,7 +99,7 @@ def main(argv=None):
         server_store = str(out / "server-models")
         v1_dir = model_store.add(*QWEN, src, server_store)
         rec = ChainRecord.deploy(w3, w3.eth.accounts[0])
-        svc = Service(rec, ipfs, new_key(), v1_dir, str(out / "server-work"), device=a.device, models=server_store,
+        svc = Service(rec, ipfs, new_key(), str(out / "server-work"), device=a.device, models=server_store,
                       drand=StandInDrand() if a.offline else drand_module)
         if not a.real_nodes:
             for name in ("state", "open_run", "runs_of", "entries", "verify", "add_user", "start", "append"):
@@ -184,7 +182,7 @@ def main(argv=None):
         time.sleep(17)                                         # the loop runs every 15 s: it finishes the vote
         move_clock(DURATIONS[2] + 1)
         check("the vote passed and the server activated version 2 by itself", wait_version(2, 40))
-        g = cm.show(srv_a, say=say)
+        cm.show(srv_a, say=say)
 
         # ---------- 4. team B on version 2 ----------
         say("\n== 4. team B: version 1 is refused; `use` moves it to version 2 ==")

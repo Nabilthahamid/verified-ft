@@ -1,4 +1,4 @@
-"""The rules for vft.json (STRUCTURE.md section 4, checks 1, 2 and the dataset kind of check 4)."""
+"""The rules for vft.json (docs/ARCHITECTURE.md: checks 1, 2 and the dataset kind of check 4)."""
 import json, re
 
 COMMIT = re.compile(r"^[0-9a-f]{40}$")

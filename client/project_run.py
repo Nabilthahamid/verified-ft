@@ -1,4 +1,4 @@
-"""The Train action for a project that follows STRUCTURE.md:
+"""The Train action for a project that follows the project folder rules (docs/ARCHITECTURE.md):
 check the folder -> lock it on the server -> wait for the seed -> run prep, then train, on a private copy ->
 send logs and alarms while it runs -> upload outputs/. No pause and no resume: any stop closes the run."""
 import collections, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, webbrowser
@@ -198,7 +198,7 @@ OOM_SIGNS = ("out of memory", "CUDA error", "cuda runtime error", "CUBLAS", "Def
 
 
 def end_reason(code, errors=""):
-    """Why training ended, from what is left behind. The first that fits (PLAN rule 2). Only "ok" is complete."""
+    """Why training ended, from what is left behind. The first that fits (corner case 2). Only "ok" is complete."""
     if code == 0:
         return "ok"
     if code in (-2, 130, 0xC000013A) or "KeyboardInterrupt" in errors:

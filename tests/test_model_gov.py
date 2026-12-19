@@ -169,7 +169,7 @@ class Unit(unittest.TestCase):
 class AcceptedRun(unittest.TestCase):
     """accepted_run reads the adapter exactly as the replay does, and only from an accepted, submitted run."""
     def service(self, kinds, result="accept", mode="project"):
-        ipfs, master, run_id = MemoryIpfs(), new_key(), "a" * 32
+        ipfs, run_id = MemoryIpfs(), "a" * 32
         key = new_key()
         data = {"final/adapter.safetensors": b"A", "final/adapter_config.json": b"{}", "final/log.jsonl": b"L"}
         fin = {"files": {n: {"sha256": hashlib.sha256(d).hexdigest(), "cid": ipfs.add(encrypt(key, d, run_id, f"file/{n}"))}
