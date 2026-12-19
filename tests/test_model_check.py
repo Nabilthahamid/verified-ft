@@ -237,6 +237,15 @@ class Log(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("1 of 2 test questions passed", why)
 
+    def test_a_judge_outage_is_not_recorded_and_is_retried(self):
+        self.gate.judge = StubJudge(failure="timeout")              # "judge not reachable: Timeout"
+        mc = self.checker()
+        self.assertEqual(mc.run_pending(), [])
+        self.assertEqual(mc.reports, [])
+        self.assertEqual(len(mc.pending(self.gate.policy)), 2)       # still waiting
+        self.gate.judge = StubJudge()                                # the judge is back
+        self.assertEqual([r["result"] for r in mc.run_pending()], [PASS, PASS])
+
     def test_no_policy_means_no_check(self):
         self.gate.policy, self.gate.problem = None, "judge not reachable"
         mc = self.checker()

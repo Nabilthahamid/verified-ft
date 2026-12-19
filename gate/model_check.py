@@ -10,6 +10,8 @@ The gate's rule still holds for what is kept and shown: an answer's text is kept
 Any other answer is withheld (only its sha256 is kept), so a report never carries text the judge did not pass.
 
 When a vote activates a new constitution version, every accepted run is checked again under it.
+If the judge cannot be reached during a check, nothing is recorded and the run is checked again in the next round:
+an outage says nothing about the model.
 Each report is one line in checks.jsonl, an append-only hash-chained file (the pattern of server/invites.py and
 gate/audit.py). After each report the head hash is anchored on the chain with anchor("checks", ...) and the file is
 put on IPFS. Test questions are public, and so are the kept answers; no secret is in a report.
@@ -168,7 +170,10 @@ class ModelCheck:
         self.busy = run_id
         try:
             runner = self.make_runner(run_id)
-            return self._append(run_check(run_id, runner, self.gate.judge, policy, self.clock))
+            rep = run_check(run_id, runner, self.gate.judge, policy, self.clock)
+            if any(i["reason"].startswith("judge not reachable") for i in rep["items"]):
+                return None                                  # the judge was down: try again next round
+            return self._append(rep)
         except Exception as e:
             self.failed[(run_id, policy.version)] = f"{type(e).__name__}: {e}"[:200]
             return None
