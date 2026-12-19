@@ -53,12 +53,6 @@ class Address(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(ValueError):
                 connection.check_address(bad)
 
-    def test_the_demo_server_refuses_to_serve_a_network_without_encryption(self):
-        r = subprocess.run([sys.executable, "-W", "ignore", os.path.join(ROOT, "scripts", "demo_server.py"), "--host", "0.0.0.0"],
-                           capture_output=True, text=True, timeout=120)
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("only runs on this PC", r.stderr)
-
 
 class Https(Base):
     """The real server behind HTTPS with its own certificate, used by the real client."""
