@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rules by vote · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap" id="app">Loading…</div></main>
+<script src="/static/app.js"></script>
+<script>
+// Read-only. This page shows what the Governance contract holds. It has no forms and changes nothing.
+// Teams propose, vote and withdraw by signing with client/gov.py on their own computer.
+VFT.chrome("/governance");
+const app = document.getElementById("app"), E = VFT.esc;
+const mono = (v) => `<span class="mono">${E(v)}</span>`;
+const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E(k)}</div><div>${v}</div>`).join("")}</div>`;
+const when = (t) => t ? new Date(t * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "";
+const STAGE = { discussion: "Discussion (no votes yet)", voting: "Voting is open", voting_ended: "Voting ended, waiting for the count",
+  withdrawn: "Withdrawn by the proposer", rejected: "Rejected", approved_waiting: "Approved, waiting for the activation delay",
+  approved_ready: "Approved, about to become active", activated: "Active" };
+const CERT = { NONE: "No certificate yet", CERTIFIED: "Passed the tests listed in the certificate",
+  FAILED: "The last experiment did not pass its limits", REQUIRES_RECERTIFICATION: "The rules changed after the last certificate: it must be run again",
+  BROKEN: "The certificate on IPFS does not match its anchor", UNREADABLE: "The certificate could not be read" };
+
+// The same bytes as Python's json.dumps(sort_keys=True, separators=(",", ":")): keys sorted, non-ASCII as \uXXXX.
+function canonical(v) {
+  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().map((k) => canonical(k) + ":" + canonical(v[k])).join(",") + "}";
+  if (typeof v === "string") return JSON.stringify(v).replace(/[\u0080-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  return JSON.stringify(v);
+}
+async function sha256hex(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function proposalCard(p, title) {
+  if (!p) return "";
+  const votes = Object.entries(p.votes).map(([t, v]) => `<tr><td>${mono(t)}</td><td>${E(v || "not voted")}</td></tr>`).join("");
+  const events = p.events.map((e) => `<tr><td>${E(e.event)}${e.team ? " by " + mono(e.team) + (e.yes ? " (yes)" : " (no)") : ""}</td><td>${mono(e.tx)}</td><td>${E(e.block)}</td></tr>`).join("");
+  return `<h2>${E(title)} #${E(p.id)}</h2>` + kv([["Stage", `<b>${E(STAGE[p.stage] || p.stage)}</b>`], ["Proposer", mono(p.proposer)],
+      ["Based on version", E(p.base_version)], ["File hash", mono(p.file_hash)], ["IPFS", mono(p.cid)],
+      ["Voting", `${E(when(p.voting_starts))} to ${E(when(p.voting_ends))}`], ["Count", `${E(p.yes)} yes, ${E(p.no)} no`]]) +
+    `<table class="tbl"><tr><th>Team</th><th>Vote</th></tr>${votes}</table>` +
+    `<table class="tbl"><tr><th>What happened</th><th>Transaction</th><th>Block</th></tr>${events}</table>`;
+}
+
+async function load() {
+  const r = await fetch("/governance", { headers: { accept: "application/json" } });
+  if (!r.ok) { app.innerHTML = `<div class="note bad">Governance is not turned on on this server.</div>`; return; }
+  const g = await r.json();
+  const active = await (await fetch(`/governance/versions/${g.active_version}`)).json();
+  const mine = await sha256hex(canonical(active.file));
+  const match = mine === active.file_hash;
+  const c = g.certificate || { status: "NONE" };
+  const versions = g.versions.map((v) => `<tr><td>${E(v.version)}${v.version === g.active_version ? " (active)" : ""}</td><td>${mono(v.file_hash)}</td><td>${E(v.proposal_id || "set at deploy")}</td><td>${E(when(v.effective_at))}</td><td>${mono(v.tx || "")}</td></tr>`).join("");
+  const clauses = active.file.clauses.map((cl) => `<tr><td>${mono(cl.clause_id)}</td><td><b>${E(cl.title)}</b> (v${E(cl.version)})<br>${E(cl.normative_rule)}</td></tr>`).join("");
+  app.innerHTML = `<h1>Rules by vote</h1>
+    <p>The rules (the constitution) are kept as versions in a contract on the blockchain. Teams change them by signed votes.
+    The server only forwards signed messages and pays the fee; the contract checks every signature. Inputs and verdicts are
+    recorded on a blockchain, and checking is automatic. The start is centralised: the first teams and version 1 were chosen
+    when the contract was deployed. One server runs the output gate and the judge; the record is public and checkable.</p>
+    ${kv([["Contract", mono(g.contract)], ["Chain id", E(g.chain_id)], ["Teams", E(g.teams.length)],
+      ["Discussion, voting, delay", `${E(g.settings.discussion_seconds)} s, ${E(g.settings.voting_seconds)} s, ${E(g.settings.activation_delay)} s`],
+      ["Active version", `<b>${E(g.active_version)}</b>`], ["Policy hash", mono(active.policy_hash)],
+      ["File check", match ? `<span style="color:var(--ok)">This page hashed the file itself: it matches the chain.</span>`
+                           : `<span style="color:var(--bad)">The file does NOT match the chain hash.</span>`],
+      ["Output gate certificate", `<b>${E(CERT[c.status] || c.status)}</b>${c.tx ? "<br>anchored in " + mono(c.tx) : ""}`]])}
+    <h2>Active rules (version ${E(g.active_version)})</h2><table class="tbl">${clauses}</table>
+    ${proposalCard(g.open_proposal, "Open proposal")}${g.open_proposal ? "" : "<p>No proposal is open.</p>"}
+    ${proposalCard(g.latest_proposal, "Last proposal")}
+    <h2>All versions</h2><table class="tbl"><tr><th>Version</th><th>File hash</th><th>Proposal</th><th>Active from</th><th>Transaction</th></tr>${versions}</table>`;
+}
+load().catch((e) => { app.innerHTML = `<div class="note bad">Could not load: ${E(e.message)}</div>`; });
+setInterval(() => load().catch(() => {}), 30000);
+</script>
+</body></html>

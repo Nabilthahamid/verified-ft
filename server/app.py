@@ -37,14 +37,21 @@ async def read_limited(f: UploadFile, limit: int):
     return data
 
 
-def create_app(service: Service, background=True, signup=None):
+def create_app(service: Service, background=True, signup=None, governance=None, gate=None):
     @asynccontextmanager
     async def lifespan(app):
         if background:
             service.recover()                     # close every run that was open when the server last stopped
             service.start_background()
+            if governance:
+                governance.start_loop()           # finish and activate proposals when due (anyone may)
+            if gate:
+                gate.start_background()           # reload the policy when a new version is active
         yield
         service.stop()
+        for part in (governance, gate):
+            if part:
+                part.stop()
 
     app = FastAPI(lifespan=lifespan)
     app.state.service = service
@@ -233,6 +240,12 @@ def create_app(service: Service, background=True, signup=None):
         service.delete(run_id, token_of(request))
         return {}
 
+    if governance:
+        from server.gov_routes import add_governance_routes
+        add_governance_routes(app, governance, wants_page, page)
+    if gate:
+        from server.gov_routes import add_gate_route
+        add_gate_route(app, gate, lambda request: service._user(token_of(request)))
     return app
 
 
@@ -262,7 +275,10 @@ def main():
     cert, key = os.environ.get("VFT_TLS_CERT"), os.environ.get("VFT_TLS_KEY")
     if not is_local(host) and not (cert and key):
         sys.exit("Other PCs may only connect by HTTPS: set VFT_TLS_CERT and VFT_TLS_KEY, or use scripts/run_server.py --share")
-    uvicorn.run(create_app(build_service_from_env()), host=host, port=port, ssl_certfile=cert, ssl_keyfile=key)
+    service = build_service_from_env()
+    from server.gov_routes import build_governance_from_env
+    governance, gate = build_governance_from_env(service)
+    uvicorn.run(create_app(service, governance=governance, gate=gate), host=host, port=port, ssl_certfile=cert, ssl_keyfile=key)
 
 
 if __name__ == "__main__":
