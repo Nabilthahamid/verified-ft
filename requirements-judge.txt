@@ -1,0 +1,8 @@
+# Only for the separate judge environment (.venv-judge), Phase 0 decision (b). Not used by the rest of the repo.
+#   python -m venv .venv-judge
+#   .venv-judge/Scripts/python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+#   .venv-judge/Scripts/python -m pip install -r requirements-judge.txt
+transformers>=4.57.1,<=4.57.6
+pillow>=12.0.0,<=12.2.0
+accelerate
+huggingface_hub
