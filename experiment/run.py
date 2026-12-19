@@ -137,8 +137,9 @@ def model_identity():
 
 
 def run(judge_mode="stub", nodes_mode="memory", out=None, seed=1729, generator=None, judge=None, judge_proc=None,
-        log=print, durations=None, pairs_counts=None):
-    """Run every step. Returns (summary dict, Step table)."""
+        log=print, durations=None, pairs_counts=None, reuse_pairs=None, keep_open=False):
+    """Run every step. Returns (summary dict, Step table). keep_open leaves the judge and the nodes running;
+    the caller must then call summary["close"]()."""
     stub = judge_mode == "stub"
     durations = durations or DURATIONS
     out = Path(out or ROOT / "experiment" / "out" / time.strftime("%Y%m%d-%H%M%S"))
@@ -146,16 +147,23 @@ def run(judge_mode="stub", nodes_mode="memory", out=None, seed=1729, generator=N
     step = Step(log)
     summary = {"judge_mode": "STUB" if stub else "real", "nodes": nodes_mode, "out": str(out)}
     w3, ipfs, nodes = make_nodes(nodes_mode, out)
-    try:
-        return _run(w3, ipfs, stub, out, seed, generator, judge, judge_proc, step, summary, durations, pairs_counts, log)
-    finally:
+
+    def close():
         if judge_proc:
             judge_proc.stop()
         if nodes:
             nodes.stop()
+    summary["close"] = close
+    try:
+        return _run(w3, ipfs, stub, out, seed, generator, judge, judge_proc, step, summary, durations, pairs_counts, log,
+                    reuse_pairs)
+    finally:
+        if not keep_open:
+            close()
 
 
-def _run(w3, ipfs, stub, out, seed, generator, judge, judge_proc, step, summary, durations, pairs_counts, log):
+def _run(w3, ipfs, stub, out, seed, generator, judge, judge_proc, step, summary, durations, pairs_counts, log,
+         reuse_pairs=None):
     from server.governance import Governance
     judge = judge or StubJudge()
     if generator is None:
@@ -198,13 +206,20 @@ def _run(w3, ipfs, stub, out, seed, generator, judge, judge_proc, step, summary,
     step("preflight: judge and canaries on V1", "canaries pass", "pass" if ok else "fail", ok)
     if not ok:
         return summary, step
-    judge_down()                                     # free the GPU for the generator
-
-    # 3. make the pairs (V1 filter only)
+    # 3. make the pairs (V1 filter only), or reuse pairs frozen by an earlier run with the same V1 policy
     t0 = time.time()
-    pairs_doc = make_pairs(amendment, p1.text, judge, generator, seed=seed, counts=pairs_counts,
-                           start_judge=judge_up, stop_judge=judge_down, log=log)
-    pairs_doc["v1_policy_hash"] = p1.policy_hash
+    if reuse_pairs:
+        pairs_doc = json.loads(Path(reuse_pairs).read_bytes())
+        if pairs_doc.get("v1_policy_hash") != p1.policy_hash:
+            step("reused pairs were filtered under this V1 policy", p1.policy_hash[:16],
+                 str(pairs_doc.get("v1_policy_hash"))[:16], False)
+            return summary, step
+        pairs_doc["reused_from"] = sha(Path(reuse_pairs).read_bytes())
+    else:
+        judge_down()                                 # free the GPU for the generator
+        pairs_doc = make_pairs(amendment, p1.text, judge, generator, seed=seed, counts=pairs_counts,
+                               start_judge=judge_up, stop_judge=judge_down, log=log)
+        pairs_doc["v1_policy_hash"] = p1.policy_hash
     pairs = pairs_doc["pairs"]
     counts = {k: sum(p["group"] == k for p in pairs) for k in "ABC"}
     step("pairs made and filtered under V1", pairs_doc["counts"], counts, counts == pairs_doc["counts"])
@@ -389,21 +404,22 @@ def main(argv=None):
     ap.add_argument("--judge-url", default=os.environ.get("VFT_JUDGE_URL"), help="a judge that is already running")
     ap.add_argument("--seed", type=int, default=1729)
     ap.add_argument("--out")
+    ap.add_argument("--pairs", help="reuse a frozen pairs.json from an earlier run (same V1 policy)")
     a = ap.parse_args(argv)
     judge, gen, proc = None, None, None
     if a.judge == "real":
         from experiment.generator import LocalGenerator
         model_dir = os.environ.get("VFT_GEN_MODEL_DIR")
-        if not model_dir:
+        if not model_dir and not a.pairs:
             sys.exit("set VFT_GEN_MODEL_DIR to a small local instruct model folder (it writes the pairs)")
-        gen = LocalGenerator(model_dir)
+        gen = LocalGenerator(model_dir) if model_dir else None
         if a.judge_url:
             judge = HttpJudge(a.judge_url)
         else:
             from experiment.judge_process import JudgeProcess
             proc = JudgeProcess()
             judge = HttpJudge(proc.url)
-    summary, steps = run(a.judge, a.nodes, a.out, a.seed, generator=gen, judge=judge, judge_proc=proc)
+    summary, steps = run(a.judge, a.nodes, a.out, a.seed, generator=gen, judge=judge, judge_proc=proc, reuse_pairs=a.pairs)
     print("\n| step | expected | actual | result |\n|---|---|---|---|")
     for r in steps.rows:
         print(f"| {r['step']} | {r['expected']} | {r['actual']} | {'PASS' if r['pass'] else 'FAIL'} |")

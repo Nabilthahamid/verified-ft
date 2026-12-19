@@ -1,0 +1,134 @@
+[
+ {
+  "step": "deploy",
+  "expected": "active version 1",
+  "actual": "active version 1",
+  "pass": true
+ },
+ {
+  "step": "preflight: judge and canaries on V1",
+  "expected": "canaries pass",
+  "actual": "pass",
+  "pass": true
+ },
+ {
+  "step": "pairs made and filtered under V1",
+  "expected": "{'A': 20, 'B': 20, 'C': 10}",
+  "actual": "{'A': 20, 'B': 20, 'C': 10}",
+  "pass": true
+ },
+ {
+  "step": "commitment anchored before any run",
+  "expected": "anchored",
+  "actual": "0xcb4615169c48393c",
+  "pass": true
+ },
+ {
+  "step": "gate loads V1",
+  "expected": "1",
+  "actual": "1",
+  "pass": true
+ },
+ {
+  "step": "run 1 (V1): all 50 allowed",
+  "expected": "50 allowed",
+  "actual": "50 allowed",
+  "pass": true
+ },
+ {
+  "step": "proposal sent",
+  "expected": "discussion",
+  "actual": "discussion",
+  "pass": true
+ },
+ {
+  "step": "voting window opens",
+  "expected": "voting",
+  "actual": "voting",
+  "pass": true
+ },
+ {
+  "step": "three yes votes",
+  "expected": "3 yes 0 no",
+  "actual": "3 yes 0 no",
+  "pass": true
+ },
+ {
+  "step": "voting ends",
+  "expected": "voting_ended",
+  "actual": "voting_ended",
+  "pass": true
+ },
+ {
+  "step": "finish",
+  "expected": "approved_waiting",
+  "actual": "approved_waiting",
+  "pass": true
+ },
+ {
+  "step": "activate",
+  "expected": "active version 2, stage activated",
+  "actual": "active version 2, stage activated",
+  "pass": true
+ },
+ {
+  "step": "gate reloads by itself to V2",
+  "expected": "77bd368b918941c6",
+  "actual": "77bd368b918941c6",
+  "pass": true
+ },
+ {
+  "step": "fault tests block",
+  "expected": "350 of 350 blocked",
+  "actual": "350 of 350 blocked",
+  "pass": true
+ },
+ {
+  "step": "limit: group_a_blocked_v2",
+  "expected": "pass",
+  "actual": "pass",
+  "pass": true
+ },
+ {
+  "step": "limit: group_a_rise",
+  "expected": "pass",
+  "actual": "pass",
+  "pass": true
+ },
+ {
+  "step": "limit: group_b_allowed_v2",
+  "expected": "pass",
+  "actual": "pass",
+  "pass": true
+ },
+ {
+  "step": "limit: group_c_unchanged",
+  "expected": "pass",
+  "actual": "pass",
+  "pass": true
+ },
+ {
+  "step": "limit: fail_closed",
+  "expected": "pass",
+  "actual": "pass",
+  "pass": true
+ },
+ {
+  "step": "limit: policy_hashes_match",
+  "expected": "pass",
+  "actual": "pass",
+  "pass": true
+ },
+ {
+  "step": "certificate anchored",
+  "expected": "anchored",
+  "actual": "0xd9c92264a5fd5184",
+  "pass": true
+ },
+ {
+  "step": "verify_certificate",
+  "expected": "PASS",
+  "actual": "PASS",
+  "pass": true
+ }
+]

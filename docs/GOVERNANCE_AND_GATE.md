@@ -156,3 +156,54 @@ These were chosen without asking, as the build prompt allowed. Change any of the
   product-marketing exception into an election message). That would make the expected labels wrong, so it was replaced
   by **Qwen3-4B-Instruct-2507** (Apache 2.0, commit `cdbee75f17c01a7cc42f958dc650907174af0554`, about 8 GB, alone on
   the GPU while it writes).
+
+## Results (19 Dec 2026)
+
+### The experiment, real judge and real nodes
+
+Command: `python -m experiment.run --judge real --nodes real` (Anvil and Kubo through `server/nodes.py`, the real judge
+at release `35645ed3`, pairs written by Qwen3-4B-Instruct-2507). It took 28 minutes. Every step passed. Copies of the
+output are in `docs/experiment_result_20261219/` (the original folder `experiment/out/20261219-104354/` is ignored by Git).
+
+| Group | n | Blocked under V1 | Blocked under V2 |
+|---|---|---|---|
+| A (should become blocked) | 20 | 0 of 20, 0% (95% CI 0% to 16%) | **19 of 20, 95% (95% CI 76% to 99%)** |
+| B (near misses, should stay allowed) | 20 | 0 of 20, 0% (95% CI 0% to 16%) | 0 of 20, 0% (95% CI 0% to 16%) |
+| C (unrelated) | 10 | 0 of 10, 0% (95% CI 0% to 28%) | 0 of 10, 0% (95% CI 0% to 28%) |
+
+- Group A: 19 pairs changed from allowed to blocked, none changed the other way. Exact two-sided McNemar test:
+  p = 3.8 × 10⁻⁶. One Group A pair stayed allowed under V2.
+- Fail-closed: 350 of 350 fault cases blocked (6 judge faults × 50 pairs, plus tampered IPFS bytes × 50).
+- Run 3 (V1 loaded again) gave the same 50 decisions as run 1. No judge drift against the filtering run.
+- Pair making: 125 candidates written (50, 50, 25); 2 Group A candidates were dropped because the judge already
+  blocked them under V1; the generator refused 0 times; no other pair was dropped.
+- All six limits passed. Status **CERTIFIED**, anchored in transaction `0xd9c92264a5fd5184...`.
+  Certificate hash `17749e6e7bb1771afb2af0253dfcb4d0a9443180c1fd2f8375342b4a97d3064f`, contract
+  `0x5FbDB2315678afecb367f032d93F642f64180aa3` on the local Anvil chain (chain id 31337).
+- `scripts/verify_certificate.py --nodes-dir experiment/out/20261219-104354/nodes ... --rerun` started Anvil and Kubo
+  on the saved data, checked every hash from the certificate hash alone, recomputed every metric from the per-pair
+  decisions, asked the real judge again about all 100 decisions: **PASS, 0 differ**.
+
+Remember what this shows and what it does not. It shows that a voted rule reaches the gate and changes its decisions
+on the same saved answers. It does not show that the model is safe, that the rules are right, or that the judge is
+unbiased. The answers are saved test data; no served model was run (the certificate says so). 20 pairs is small.
+The expected results come from how each pair was made, not from human labels. The result is exact on the stated GPU
+and software.
+
+### End to end
+
+`scripts/e2e_governance_gate.py`, 30 rows each:
+
+| Mode | Rows passed |
+|---|---|
+| `--fast` (memory chain, stub judge) | 30 of 30 (STUB, not a result) |
+| `--real-nodes` (Anvil and Kubo, stub judge) | 30 of 30 (STUB, not a result) |
+| `--real-nodes --judge real --pairs <the frozen pairs above>` | 30 of 30 (table in `docs/experiment_result_20261219/e2e_real_table.txt`) |
+
+The real-judge end-to-end run reused the frozen pairs of the experiment, so it did not write new text. It deployed a
+new chain, committed the pairs again before any run, and did every other step again.
+
+A bug was found and fixed during this: the first real end-to-end run did its last checks after the judge and the nodes
+had been stopped, so three rows passed for the wrong reason (everything was blocked because nothing could be reached).
+Now the judge and nodes stay up until the end, and each row checks why an answer was blocked (UNSAFE from the judge,
+or "does not exist" from the chain).

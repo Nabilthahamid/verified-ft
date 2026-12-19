@@ -1,0 +1,13 @@
+PASS certificate anchored in 0xd9c92264a5fd5184ccbe49bd1f1aee9b2439ab3988669f03701b30e62a0298bd
+PASS experiment commitment anchored
+PASS commitment anchored before the certificate
+PASS commitment = hash(pairs hash + limits hash)
+PASS certificate names the committed pairs and limits
+PASS results match the certificate's hash
+PASS V1 policy hash recomputed from the chain
+PASS V2 policy hash recomputed from the chain
+PASS constitution hash matches the chain
+PASS every pair has a decision in run 1 and run 2
+PASS metrics recomputed from the per-pair decisions
+PASS limits check recomputed
+PASS status CERTIFIED matches the recomputed status CERTIFIED
