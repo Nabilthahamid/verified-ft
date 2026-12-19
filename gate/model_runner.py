@@ -34,6 +34,17 @@ class ModelRunner:
         self.base_dir, self.adapter_dir, self.device = base_dir, adapter_dir, device
         self.base_id, self.adapter_hash = base_id, adapter_hash
         self._model = self._tok = None
+        self._merged = None                   # the temporary folder of the merged model
+
+    def close(self):
+        """Free the model and remove the temporary folders this runner made (the constitution check makes one per run)."""
+        self._model = self._tok = None
+        made = [os.path.dirname(self._merged)] if self._merged else []
+        if os.path.basename(self.adapter_dir).startswith("vft-gate-"):         # made by from_run, not given by a caller
+            made.append(self.adapter_dir)
+        for folder in made:
+            shutil.rmtree(folder, ignore_errors=True)
+        self._merged = None
 
     def identity(self):
         return {"base": self.base_id, "adapter_sha256": self.adapter_hash}
@@ -83,7 +94,7 @@ class ModelRunner:
             from common.model_version import merge
             folder = self.base_dir
             if os.path.isfile(os.path.join(self.adapter_dir, "adapter_config.json")):
-                folder = os.path.join(tempfile.mkdtemp(prefix="vft-gate-model-"), "model")
+                folder = self._merged = os.path.join(tempfile.mkdtemp(prefix="vft-gate-model-"), "model")
                 merge(self.base_dir, self.adapter_dir, folder)
             self._tok = AutoTokenizer.from_pretrained(folder)
             model = AutoModelForCausalLM.from_pretrained(folder, dtype=torch.float32)

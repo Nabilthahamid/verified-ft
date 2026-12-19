@@ -91,7 +91,17 @@ class ProjectRun(Base):
         s = self.trace(run)
         self.assertEqual((s["dataset_label"], s["flags"]), ("processed_by_locked_code", []))
         from gate.pipeline import runner_for_run                  # the gate can serve it: base plus adapter, merged
-        self.assertIsInstance(runner_for_run(self.svc, run, device="cpu").generate("Add 1 and 2."), str)
+        runner = runner_for_run(self.svc, run, device="cpu")
+        self.assertIsInstance(runner.generate("Add 1 and 2."), str)
+        runner.close()
+        self.assertIn(run, self.svc.accepted_runs())               # the constitution check finds it on the chain
+        from tests.test_model_check import V1, policy_of, with_tests     # and can check it (stub judge: not a result)
+        from gate.judge import StubJudge
+        from gate.model_check import run_check
+        with open(V1, encoding="utf-8") as f:
+            rep = run_check(run, runner_for_run(self.svc, run, device="cpu"), StubJudge(), policy_of(with_tests(json.load(f))))
+        self.assertEqual(len(rep["items"]), 2)
+        self.assertTrue(all(i["result"] in ("pass", "fail", "not_checked") for i in rep["items"]))
 
     def test_changed_result_is_rejected_after_two_replays(self):
         run, r = self.by_hand(self.project(SIMPLE), {"final/result.json": b'{"seed": "something else"}'})

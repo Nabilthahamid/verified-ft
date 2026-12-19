@@ -12,6 +12,7 @@ from the active version and the adapter of one accepted, submitted run (common/m
 No database: the versions are on the chain, the manifests and adapters on IPFS, the model files in the model store
 (named by their commit, never changed)."""
 import hashlib
+import json
 import os
 import shutil
 import tempfile
@@ -208,4 +209,11 @@ class ModelGovernance(Governance):
         out = super().overview()
         out.pop("certificate", None)
         out["name"] = self.version_file(out["active_version"])[0]["name"]
+        for key in ("open_proposal", "latest_proposal"):              # which run each proposal would add
+            p = out.get(key)
+            if p:
+                try:
+                    p["run_id"] = (json.loads(self.ipfs.get(p["cid"])).get("update") or {}).get("run_id")
+                except Exception:
+                    p["run_id"] = None
         return out

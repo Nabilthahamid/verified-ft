@@ -10,6 +10,7 @@ import json, os, queue, re, shutil, sys, threading, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
+from common import states
 from common.chainrecord import canonical, payload_hash, pseudonym, run_id_bytes, NAMES
 from common.crypt import encrypt, unwrap_run_key
 from common.hashing import sha
@@ -336,6 +337,23 @@ class Service(ProjectFlow, Janitor, Viewer):
                     self.ids[run_hash] = json.loads(self.ipfs.get(e.args.cid))["run_id"]
                     break
         return self.ids.get(run_hash)
+
+    def accepted_runs(self):
+        """Run ids whose last entry is an accept verdict (files still there), oldest first. For the constitution check."""
+        with self.chain_lock:
+            found = self.rec.entries_of_kind("verdict")
+        out = []
+        for e in found:
+            rid = self.run_id_of(e["run_hash"])
+            if not rid or rid in out or self._state(rid)[0] != "verdict":
+                continue
+            try:
+                body = self.ipfs.get(e["cid"])
+                if payload_hash(body) == e["payload_hash"] and json.loads(body).get("result") == states.ACCEPT:
+                    out.append(rid)
+            except Exception:
+                continue
+        return out
 
     def list_runs(self, token):
         owner = self._user(token)

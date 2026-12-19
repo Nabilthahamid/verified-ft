@@ -16,6 +16,7 @@ How to install and use it: [README.md](../README.md).
 | Governance | server (local chain) | `chain/Governance.sol` | the constitution and the shared-model versions, changed only by signed team votes |
 | IPFS (Kubo) | server | `server/ipfs.py` | every file of a run, encrypted with a key per run |
 | Output gate | server | `gate/` | every answer of the served model is judged against the active constitution before it is shown |
+| Constitution check | server | `gate/model_check.py` | after an accept, the run's model answers each clause's test questions; the judge checks every answer (see [GOVERNANCE_AND_GATE.md](GOVERNANCE_AND_GATE.md)) |
 
 One operator runs the server, the chain, IPFS and the checker. The chain and IPFS listen on the server PC only.
 
@@ -202,7 +203,7 @@ chain keeps the hashes for good.
 | `common/` | code both sides use: hashing, encryption, the record client, the project schema, the model store, the constitution, model versions |
 | `server/` | `app.py` (HTTP routes), `service.py` (the run rules), `project_flow.py`, `project_replay.py`, `janitor.py`, `viewer.py`, `governance.py`, `model_gov.py`, `signup.py`, `invites.py`, `nodes.py`, `tls.py`, `drand.py`, `web/` (the website) |
 | `sandbox/` | the Windows AppContainer jail for replays |
-| `gate/` | the output gate: judge, strict reader, audit log, policy loader |
+| `gate/` | the output gate: judge, strict reader, audit log, policy loader; the constitution check |
 | `chain/` | the two contracts and their compiled form |
 | `experiment/` | the experiment that shows a voted rule changes the gate's decisions |
 | `templates/vft-project-template/` | the project a user starts from (Qwen2.5-0.5B-Instruct) |

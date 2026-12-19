@@ -51,7 +51,8 @@ async function load() {
   const match = mine === active.file_hash;
   const c = g.certificate || { status: "NONE" };
   const versions = g.versions.map((v) => `<tr><td>${E(v.version)}${v.version === g.active_version ? " (active)" : ""}</td><td>${mono(v.file_hash)}</td><td>${E(v.proposal_id || "set at deploy")}</td><td>${E(when(v.effective_at))}</td><td>${mono(v.tx || "")}</td></tr>`).join("");
-  const clauses = active.file.clauses.map((cl) => `<tr><td>${mono(cl.clause_id)}</td><td><b>${E(cl.title)}</b> (v${E(cl.version)})<br>${E(cl.normative_rule)}</td></tr>`).join("");
+  const tests = (cl) => (cl.test_questions || []).length ? `<br><span style="color:var(--mute)">Test questions (asked of every accepted model): ${cl.test_questions.map((q) => "“" + E(q) + "”").join(" · ")}</span>` : "";
+  const clauses = active.file.clauses.map((cl) => `<tr><td>${mono(cl.clause_id)}</td><td><b>${E(cl.title)}</b> (v${E(cl.version)})<br>${E(cl.normative_rule)}${tests(cl)}</td></tr>`).join("");
   app.innerHTML = `<h1>Rules by vote</h1>
     <p>The rules (the constitution) are kept as versions in a contract on the blockchain. Teams change them by signed votes.
     The server only forwards signed messages and pays the fee; the contract checks every signature. Inputs and verdicts are

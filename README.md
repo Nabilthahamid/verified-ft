@@ -5,7 +5,8 @@ Inputs and verdicts are recorded on a blockchain, and checking is automatic.
 A user fine-tunes a model on their own PC with one **Train** action in VS Code. Before training starts, the server
 locks the project (code, data, settings) and makes the random seed. Later the server runs the locked code again
 and compares the result. Teams vote on the rules (the *constitution*) and on the next version of the shared model.
-An output gate checks every answer of the served model against the active rules.
+An output gate checks every answer of the served model against the active rules. After a run is accepted, a
+constitution check asks its model the test questions of every clause and shows the result on the run's page.
 
 How it works inside: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The two newer parts have their own pages:
 [docs/GOVERNANCE_AND_GATE.md](docs/GOVERNANCE_AND_GATE.md) (rules by vote, output gate) and
@@ -199,8 +200,8 @@ removed on the usual schedule, so copy any evidence you need.
 
 It starts a fresh server with real Anvil, IPFS, drand, GPU training, replays and the judge, then runs every part:
 an honest run (accept), a result changed on the PC (reject), code that ignores the seed (unsupported), a cancelled
-run, a broken project, a vote on shared-model version 2, a run on version 2, a rebuild check, and the gate before and
-after a voted rule. Watch it at http://127.0.0.1:8000 (sign in with a token file from `experiment/out/.../tokens/`).
+run, a broken project, a vote on shared-model version 2, a run on version 2, a rebuild check, the constitution check
+of every accepted model, and the gate before and after a voted rule. Watch it at http://127.0.0.1:8000 (sign in with a token file from `experiment/out/.../tokens/`).
 The numbers go to `docs/live_demo_<date>/`. About 15 minutes on an RTX 3060; the server keeps running at the end.
 
 ## For developers

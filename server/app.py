@@ -37,7 +37,7 @@ async def read_limited(f: UploadFile, limit: int):
     return data
 
 
-def create_app(service: Service, background=True, signup=None, governance=None, gate=None, models=None):
+def create_app(service: Service, background=True, signup=None, governance=None, gate=None, models=None, checker=None):
     @asynccontextmanager
     async def lifespan(app):
         if background:
@@ -47,11 +47,13 @@ def create_app(service: Service, background=True, signup=None, governance=None, 
                 governance.start_loop()           # finish and activate proposals when due (anyone may)
             if gate:
                 gate.start_background()           # reload the policy when a new version is active
+            if checker:
+                checker.start_background()        # check accepted runs against the rules in force
             if models:
                 models.start_loop()               # the same for shared-model versions
         yield
         service.stop()
-        for part in (governance, gate, models):
+        for part in (governance, gate, models, checker):
             if part:
                 part.stop()
 
@@ -231,6 +233,9 @@ def create_app(service: Service, background=True, signup=None, governance=None, 
     if gate:
         from server.gov_routes import add_gate_route
         add_gate_route(app, gate, lambda request: service._user(token_of(request)))
+    if checker:
+        from server.gov_routes import add_check_route
+        add_check_route(app, checker, lambda request: service._user(token_of(request)))
     if models:
         from server.model_routes import add_model_routes
         add_model_routes(app, models, lambda request: service._user(token_of(request)), token_of, wants_page, page)
@@ -264,10 +269,10 @@ def main():
         sys.exit("Other PCs may only connect by HTTPS: set VFT_TLS_CERT and VFT_TLS_KEY, or use scripts/run_server.py --share")
     service = build_service_from_env()
     from server.gov_routes import build_governance_from_env
-    governance, gate = build_governance_from_env(service)
+    governance, gate, checker = build_governance_from_env(service)
     from server.model_routes import build_models_from_env
     models = build_models_from_env(service)
-    uvicorn.run(create_app(service, governance=governance, gate=gate, models=models), host=host, port=port,
+    uvicorn.run(create_app(service, governance=governance, gate=gate, models=models, checker=checker), host=host, port=port,
                 ssl_certfile=cert, ssl_keyfile=key)
 
 

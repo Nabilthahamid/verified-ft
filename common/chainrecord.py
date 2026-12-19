@@ -89,6 +89,11 @@ class ChainRecord:
         return [{"seq": e.args.seq, "kind": NAMES[e.args.kind], "payload_hash": bytes(e.args.payloadHash),
                  "cid": e.args.cid, "head": bytes(e.args.head)} for e in logs]
 
+    def entries_of_kind(self, kind: str):
+        """Every entry of one kind across all runs, oldest first: [{"run_hash", "payload_hash", "cid"}]."""
+        return [{"run_hash": bytes(e.args.runId), "payload_hash": bytes(e.args.payloadHash), "cid": e.args.cid}
+                for e in self.c.events.Entry.get_logs(from_block=0) if e.args.kind == KINDS[kind]]
+
     def verify(self, run_id: str, entries=None):
         """Rebuild the hash chain from the entries and compare with the head and count the contract holds.
         `entries` defaults to the chain's own events; pass a copy kept elsewhere to test that copy."""

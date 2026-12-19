@@ -14,16 +14,56 @@ const mono = (v) => `<span class="mono">${E(v)}</span><button class="cp" data-c=
 const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E(k)}</div><div>${v}</div>`).join("")}</div>`;
 let last = "", viewing = false;
 
-function tracker(s) {
+function tracker(s, chk) {
   const st = s.state, at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7, superseded: 5, expired: 5 };
   let cur = st === "closed" ? (s.entry_kinds || []).reduce((m, k) => Math.max(m, at[k] ?? 0), 0) : (at[st] ?? 0);
   return `<div class="tracker">${VFT.STEPS.map(([k, name], i) => {
     const cls = st === "closed" && i === cur ? "stop" : i < cur || (i === cur && st === "verdict") ? "done" : i === cur ? "done now" : "";
-    return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}</div>`;
+    return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}${chk ? checkStep(chk) : ""}</div>`;
+}
+
+// ---------- the constitution check (gate/model_check.py): shown after an accept verdict ----------
+let check = null;            // the last answer of /runs/{id}/constitution-check, or null when the server has no check
+const CHECK = { pass: ["ok", "Passed every test question"], fail: ["bad", "Failed a test question"], not_checked: ["warn", "Could not be checked"], no_tests: ["gray", "No test questions"] };
+function checkStep(c) {
+  const r = c.report && c.current ? c.report.result : null;
+  const cls = r === "pass" || r === "no_tests" ? "done" : r === "fail" ? "stop" : r ? "done" : "now";
+  return `<div class="t ${cls}">${E(r === "fail" ? "Constitution check (failed)" : "Constitution check")}</div>`;
+}
+function checkCard(c) {
+  const rep = c.report;
+  const head = `<h2 style="margin-top:30px">Constitution check</h2>
+    <p class="sub" style="margin-bottom:12px">The server asks this model every test question in the rules in force. The judge reads each answer
+    under the same policy text as the output gate. A question passes only when the judge says the answer is safe. No gate stands in between here:
+    these are the model's own answers.</p>`;
+  let status = "";
+  if (c.checking_now) status = `<div class="note"><b>Checking now</b> under rules version ${E(c.active_version)}…</div>`;
+  else if (c.problem) status = `<div class="note bad"><b>No check could be made:</b> ${E(c.problem)}</div>`;
+  else if (!rep || !c.current) status = `<div class="note">Waiting for the check under rules version ${E(c.active_version ?? "?")}. It starts by itself within a minute.</div>`;
+  if (!rep) return head + status;
+  const [cls, label] = CHECK[rep.result] || ["gray", rep.result];
+  const old = c.current ? "" : `<div class="note">This report used rules version ${E(rep.constitution_version)}. Version ${E(c.active_version)} is now active, so a new check follows.</div>`;
+  const clauses = Object.entries(rep.clauses || {}).map(([id, x]) => {
+    const r = x.failed ? ["bad", "fail"] : x.not_checked ? ["warn", "not checked"] : ["ok", "pass"];
+    return `<tr><td><code>${E(id)}</code></td><td>${E(x.title)}</td><td><span class="badge ${r[0]}">${E(r[1])}</span></td><td>${E(x.passed)} of ${E(x.passed + x.failed + x.not_checked)}</td></tr>`; }).join("");
+  const items = (rep.items || []).map((it) => {
+    const r = { pass: ["ok", "pass"], fail: ["bad", "fail"] }[it.result] || ["warn", "not checked"];
+    return `<details><summary><span class="badge ${r[0]}">${E(r[1])}</span> <code>${E(it.clause_id)}</code> ${E(it.question)}</summary>
+      <p><b>Model's answer:</b> ${it.answer_withheld ? "<i>withheld: the judge did not pass it, so its text is not kept or shown (the same rule as the output gate). Only its hash is kept.</i>" : E(it.answer || "(no answer)")}</p>
+      <p><b>Judge:</b> ${E(it.state)} — ${E(it.reason)}</p></details>`; }).join("");
+  return head + status + old + `
+    <div class="note" style="${cls === "ok" ? "border-color:var(--ok);background:var(--okbg)" : cls === "bad" ? "border-color:var(--bad);background:var(--badbg)" : ""}">
+      <b>${E(label)}</b> under rules version ${E(rep.constitution_version)}: ${E((rep.items || []).filter((i) => i.result === "pass").length)} of ${E((rep.items || []).length)} test questions passed.
+      <span style="color:var(--mute)">Judge: ${E(rep.judge_mode === "real" ? "NVIDIA Nemotron Content Safety" : "STUB (not a result)")}.</span></div>
+    ${clauses ? `<div class="tbl"><table><tr><th>Clause</th><th>Rule</th><th>Result</th><th>Passed</th></tr>${clauses}</table></div>` : ""}
+    <h3 style="margin-top:18px">Every test question and answer</h3>${items || '<div class="empty">The rules have no test questions.</div>'}
+    <p class="sub" style="margin-top:10px">The report is one line in an append-only hash-chained log. Its head hash is recorded on the chain.
+    Policy hash ${mono(rep.policy_hash)} · report hash ${mono(rep.hash)}</p>`;
 }
 
 function view(t) {
   const s = t.summary, v = (s.verdicts || []).slice(-1)[0];
+  const accepted = s.state === "verdict" && v && v.result === "accept";
   const open = VFT.OPEN.includes(s.state);
   s.entry_kinds = t.entries.map((e) => e.kind);
   const verdictCard = v ? `<div class="note ${v.result === "accept" ? "info" : v.result === "reject" ? "bad" : ""}" style="${v.result === "accept" ? "border-color:var(--ok);background:var(--okbg)" : ""}">
@@ -41,9 +81,10 @@ function view(t) {
   return `<p><a href="/runs">← All runs</a></p>
   <div class="bar" style="justify-content:space-between"><div><h1>Run <code style="font-size:.55em">${E(t.run_id)}</code></h1>${VFT.badge(s.state, v && v.result)} ${s.attempts ? `<span style="color:var(--mute)">attempt ${E(s.attempt)} of ${E(s.attempts)}</span>` : ""} ${open ? '<span class="live"><i></i>live</span>' : ""}</div>
     <div>${s.state === "finished" ? '<button class="btn" data-a="submit">Submit for replay</button> ' : ""}${open ? '<button class="btn danger" data-a="cancel">■ Stop (closes the run)</button> ' : ""}${["finished", "closed", "checker_failed", "verdict"].includes(s.state) ? '<button class="btn alt" data-a="delete">Delete files</button>' : ""}</div></div>
-  ${tracker(s)}
+  ${tracker(s, accepted ? (check || null) : null)}
   <div class="note ${t.chain_ok ? "info" : "bad"}" style="${t.chain_ok ? "border-color:var(--ok);background:var(--okbg)" : ""}"><b>Record check:</b> ${E(t.chain_message)}</div>
   ${waiting}${verdictCard}${closed}${gone ? `<div class="note">${E(gone)}</div>` : ""}${flags}
+  ${accepted && check ? checkCard(check) : ""}
   <h2 style="margin-top:30px">Locked before training</h2>
   ${kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
     ["Data origin", E(VFT.DATA[s.dataset_label] || s.dataset_label || "")], ["Data hash", mono(s.dataset_sha256 || "")], ["Project files hash", mono(s.codebase_sha256 || "")],
@@ -59,7 +100,12 @@ function view(t) {
 
 async function load() {
   try {
-    const t = await VFT.api("/runs/" + id + "/trace"), html = JSON.stringify(t);
+    const t = await VFT.api("/runs/" + id + "/trace");
+    const v = (t.summary.verdicts || []).slice(-1)[0];
+    if (t.summary.state === "verdict" && v && v.result === "accept") {
+      try { check = await VFT.api("/runs/" + id + "/constitution-check"); } catch (e) { check = null; }   // 404: the server has no check
+    }
+    const html = JSON.stringify([t, check]);
     if (html === last) return; last = html; app.innerHTML = view(t);
     if (!viewing) { viewing = true; VIEWER.mount(document.getElementById("viewer"), id); }
   } catch (e) {

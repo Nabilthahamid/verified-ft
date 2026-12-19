@@ -16,7 +16,7 @@ STATUS = {0: "none", 1: "proposed", 2: "withdrawn", 3: "rejected", 4: "approved"
 STAGES = {0: "none", 1: "discussion", 2: "voting", 3: "voting_ended", 4: "withdrawn", 5: "rejected",
           6: "approved_waiting", 7: "approved_ready", 8: "activated"}
 TAGS = {k: Web3.keccak(text=f"V-AIS/governance/{k}") for k in ("propose", "vote", "withdraw")}
-ANCHOR_KINDS = ("audit", "experiment", "certificate")
+ANCHOR_KINDS = ("audit", "experiment", "certificate", "checks")
 EVENTS = ("VersionActivated", "Proposed", "Voted", "Withdrawn", "Finished", "Anchored")
 
 

@@ -386,7 +386,10 @@ class Structure(unittest.TestCase):
         self.assertNotIn(".generate(", app + routes)
         self.assertEqual(routes.count("gate.ask("), 1)
         self.assertNotIn("model_runner", app)
-        self.assertEqual(len(re.findall(r"@app\.(get|post)", routes.split("def add_gate_route")[1].split("def build_")[0])), 2)
+        self.assertEqual(len(re.findall(r"@app\.(get|post)", routes.split("def add_gate_route")[1].split("\ndef ")[0])), 2)
+        # the constitution check route returns stored reports, which keep an answer's text only when the judge said SAFE
+        # (tests/test_model_check.py checks that)
+        self.assertNotIn(".generate(", routes.split("def add_check_route")[1].split("\ndef ")[0])
 
 
 if __name__ == "__main__":

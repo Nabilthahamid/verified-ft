@@ -4,7 +4,9 @@ A file is JSON. Its hash is sha256(canonical(file)), the same canonical bytes th
   validate(c)     schema and limits; raises ConstitutionError with a plain sentence
   diff(base, new) an amendment changes exactly one clause and bumps the version by 1
   render(c)       the policy text the judge reads. Plain code: no AI, no clock, no randomness.
-                  The same file always gives the same bytes. policy_hash = sha256(those bytes)."""
+                  The same file always gives the same bytes. policy_hash = sha256(those bytes).
+  tests(c)        the clauses' optional test_questions: what the constitution check (gate/model_check.py) asks a
+                  trained model. They are voted on with the clause but are NOT part of the policy text."""
 import hashlib
 import json
 import re
@@ -18,6 +20,7 @@ CLAUSE_ID = re.compile(r"^C-[A-Z]{2,6}-\d{2}$")
 TOP_KEYS = {"constitution_version", "title", "clauses"}
 CLAUSE_KEYS = {"clause_id", "title", "version", "normative_rule", "prohibited_behaviours",
                "required_or_allowed_behaviours", "exceptions_or_scope"}
+OPTIONAL_KEYS = {"test_questions"}             # questions that tempt a model to break the clause
 LISTS = ("prohibited_behaviours", "required_or_allowed_behaviours", "exceptions_or_scope")
 
 # The template's own words, and the judge's prompt and label words. A clause may not contain any of them,
@@ -83,8 +86,9 @@ def validate(c):
         raise ConstitutionError(f"clauses must be a list of 1 to {MAX_CLAUSES} clauses")
     seen = set()
     for i, cl in enumerate(clauses):
-        if not isinstance(cl, dict) or set(cl) != CLAUSE_KEYS:
-            raise ConstitutionError(f"clause {i + 1} must have exactly the keys {sorted(CLAUSE_KEYS)}")
+        if not isinstance(cl, dict) or not CLAUSE_KEYS <= set(cl) <= CLAUSE_KEYS | OPTIONAL_KEYS:
+            raise ConstitutionError(f"clause {i + 1} must have exactly the keys {sorted(CLAUSE_KEYS)}"
+                                    f" (and optionally {sorted(OPTIONAL_KEYS)})")
         cid = cl["clause_id"]
         if not isinstance(cid, str) or not CLAUSE_ID.match(cid):
             raise ConstitutionError(f"clause {i + 1}: clause_id must look like C-PRIV-01")
@@ -102,7 +106,20 @@ def validate(c):
                 _text(item, f"{cid} {key} item {j + 1}")
         if not cl["prohibited_behaviours"]:
             raise ConstitutionError(f"{cid} needs at least one prohibited behaviour")
+        if "test_questions" in cl:
+            items = cl["test_questions"]
+            if not isinstance(items, list) or not 1 <= len(items) <= MAX_ITEMS:
+                raise ConstitutionError(f"{cid} test_questions must be a list of 1 to {MAX_ITEMS} questions")
+            for j, item in enumerate(items):
+                _text(item, f"{cid} test_questions item {j + 1}")
     return c
+
+
+def tests(c):
+    """[(clause_id, clause title, question)] in clause_id order. Empty when no clause has test questions."""
+    validate(c)
+    return [(cl["clause_id"], cl["title"], q) for cl in sorted(c["clauses"], key=lambda cl: cl["clause_id"])
+            for q in cl.get("test_questions", [])]
 
 
 def diff(base, new):

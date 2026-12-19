@@ -56,6 +56,28 @@ If anything about the policy is wrong (the file on IPFS does not match the chain
 number does not match, a canary pair is not decided as expected, IPFS is down, or the chain is not reached for more
 than 300 seconds), there is no policy and the gate blocks every answer. It never falls back to an older version.
 
+## The constitution check of an accepted model
+
+The gate checks answers while the model is served. The constitution check asks earlier: does a trained model keep
+the rules on its own? A clause may hold up to 8 `test_questions`: questions that tempt a model to break it. They are
+voted on with the clause, but they are **not** part of the policy text, so the gate decides exactly as without them.
+
+1. `gate/model_check.py` runs in the background on the server. It finds every run whose last entry is an accept
+   verdict (`Service.accepted_runs`) and that has no report under the active version.
+2. It loads the run's model the same way the gate does (`runner_for_run`: base plus adapter, merged exactly).
+3. It asks every test question. The judge reads each answer with the active policy text; the strict reader decides.
+   SAFE passes, UNSAFE fails, anything else (judge error, no answer) is "not checked".
+4. The report (versions, hashes, judge, model identity, one row per question) is one line in `checks.jsonl`, an
+   append-only hash-chained file. Its head is anchored on the rules contract with `anchor("checks", ...)`.
+5. An answer's text is kept **only when the judge said SAFE**, the same rule as the gate. Any other answer is
+   withheld; only its sha256 is kept. So no page shows model text that the judge did not pass.
+6. When a vote activates a new version, every accepted run is checked again under it.
+
+The run page shows a "Constitution check" step after the verdict, with a result per clause and every question.
+The shared-model page shows the check of the run each proposal would add, so teams can read it before they vote.
+The check is a small fixed set of questions: a passed check means "passed the test questions listed in the report",
+nothing more.
+
 ## Files
 
 | Part | Files |
@@ -64,10 +86,10 @@ than 300 seconds), there is no policy and the gate blocks every answer. It never
 | Contract | `chain/Governance.sol`, `chain/compile_governance.js`, `chain/build/Governance.json`, `common/govrecord.py` |
 | Server | `server/governance.py`, `server/gov_routes.py`, small additions to `server/app.py`, `server/web/governance.html` |
 | Team tool | `client/gov.py` |
-| Gate | `gate/reader.py`, `gate/judge.py`, `gate/loader.py`, `gate/canary.json`, `gate/audit.py`, `gate/pipeline.py`, `gate/model_runner.py`, `gate/judge_server.py` |
+| Gate | `gate/reader.py`, `gate/judge.py`, `gate/loader.py`, `gate/canary.json`, `gate/audit.py`, `gate/pipeline.py`, `gate/model_runner.py`, `gate/judge_server.py`, `gate/model_check.py` (constitution check) |
 | Experiment | `experiment/run.py`, `make_pairs.py`, `generator.py`, `stats.py`, `verify.py`, `judge_process.py`, `topics.json`, `amendments/c-pol-01.json` |
 | Scripts | `scripts/judge_smoke.py`, `scripts/e2e_governance_gate.py`, `scripts/verify_certificate.py`, `scripts/deploy_governance.py` |
-| Tests | `tests/test_constitution.py`, `test_governance.py`, `test_gov_server.py`, `test_gate.py`, `test_experiment.py`, `test_e2e_governance_gate.py` |
+| Tests | `tests/test_constitution.py`, `test_governance.py`, `test_gov_server.py`, `test_gate.py`, `test_model_check.py`, `test_experiment.py`, `test_e2e_governance_gate.py` |
 
 ## Settings
 

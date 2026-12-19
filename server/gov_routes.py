@@ -83,22 +83,33 @@ def add_gate_route(app, gate, check_user):
         return gate.status()
 
 
+def add_check_route(app, checker, check_user):
+    @app.get("/runs/{run_id}/constitution-check")
+    def constitution_check(run_id: str, request: Request):
+        check_user(request)                                   # any signed-in member: the questions are public rules
+        if not re.fullmatch(r"[0-9a-f]{32}", run_id):
+            raise HttpError(404, "no such run")
+        return checker.status(run_id)
+
+
 def build_governance_from_env(service):
     """VFT_GOV_CONTRACT turns governance on. VFT_JUDGE_URL (and optional VFT_JUDGE_MODEL, NVIDIA_API_KEY) and
-    VFT_GATE_RUN (an accepted run to serve) turn the gate on. Returns (governance or None, gate or None)."""
+    VFT_GATE_RUN (an accepted run to serve) turn the gate and the constitution check on.
+    Returns (governance, gate, checker), each None when it is off."""
     e = os.environ
     if not e.get("VFT_GOV_CONTRACT"):
-        return None, None
+        return None, None, None
     from common.govrecord import GovRecord
     from server.governance import Governance
     rec = service.rec
     gov = GovRecord.attach(rec.w3, e["VFT_GOV_CONTRACT"], rec.sender)
     governance = Governance(gov, service.ipfs, lock=service.chain_lock)
     if not (e.get("VFT_JUDGE_URL") and e.get("VFT_GATE_RUN")):
-        return governance, None
+        return governance, None, None
     from gate.audit import AuditLog, audit_secret
     from gate.judge import HttpJudge
     from gate.loader import PolicyLoader
+    from gate.model_check import ModelCheck
     from gate.pipeline import Gate, runner_for_run
     judge = HttpJudge(e["VFT_JUDGE_URL"], model=e.get("VFT_JUDGE_MODEL", "nemotron_moderator"))
     loader = PolicyLoader(gov, service.ipfs, judge, lock=service.chain_lock,
@@ -106,4 +117,7 @@ def build_governance_from_env(service):
     audit = AuditLog(os.path.join(e.get("VFT_WORKDIR", "work"), "gate"), audit_secret(service.master), gov=gov,
                      ipfs=service.ipfs, lock=service.chain_lock)
     gate = Gate(loader, judge, audit, runner=runner_for_run(service, e["VFT_GATE_RUN"]))
-    return governance, gate
+    checker = ModelCheck(gate, lambda run_id: runner_for_run(service, run_id), service.accepted_runs,
+                         os.path.join(e.get("VFT_WORKDIR", "work"), "checks"), gov=gov, ipfs=service.ipfs,
+                         lock=service.chain_lock)
+    return governance, gate, checker
