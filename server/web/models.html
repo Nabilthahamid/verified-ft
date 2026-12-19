@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shared model · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main class="page"><div class="wrap" id="app">Loading…</div></main>
+<script src="/static/app.js"></script>
+<script>
+// Read-only. This page shows what the model Governance contract holds: the versions of the shared model and the votes.
+// Teams propose and vote by signing with client/model.py on their own computer.
+VFT.chrome("/models");
+const app = document.getElementById("app"), E = VFT.esc;
+const mono = (v) => `<span class="mono">${E(v)}</span>`;
+const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E(k)}</div><div>${v}</div>`).join("")}</div>`;
+const when = (t) => t ? new Date(t * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "";
+const STAGE = { discussion: "Discussion (no votes yet)", voting: "Voting is open", voting_ended: "Voting ended, waiting for the count",
+  withdrawn: "Withdrawn by the proposer", rejected: "Rejected", approved_waiting: "Approved, waiting for the activation delay",
+  approved_ready: "Approved, about to become active", activated: "Active" };
+
+// The same bytes as Python's json.dumps(sort_keys=True, separators=(",", ":")).
+function canonical(v) {
+  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().map((k) => canonical(k) + ":" + canonical(v[k])).join(",") + "}";
+  if (typeof v === "string") return JSON.stringify(v).replace(/[\u0080-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  return JSON.stringify(v);
+}
+async function sha256hex(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function proposalCard(p, title) {
+  if (!p) return "";
+  const votes = Object.entries(p.votes).map(([t, v]) => `<tr><td>${mono(t)}</td><td>${E(v || "not voted")}</td></tr>`).join("");
+  const events = p.events.map((e) => `<tr><td>${E(e.event)}${e.team ? " by " + mono(e.team) + (e.yes ? " (yes)" : " (no)") : ""}</td><td>${mono(e.tx)}</td><td>${E(e.block)}</td></tr>`).join("");
+  return `<h2>${E(title)} #${E(p.id)}</h2>` + kv([["Stage", `<b>${E(STAGE[p.stage] || p.stage)}</b>`], ["Proposer", mono(p.proposer)],
+      ["Based on version", E(p.base_version)], ["Manifest hash", mono(p.file_hash)], ["IPFS", mono(p.cid)],
+      ["Voting", `${E(when(p.voting_starts))} to ${E(when(p.voting_ends))}`], ["Count", `${E(p.yes)} yes, ${E(p.no)} no`]]) +
+    `<table class="tbl"><tr><th>Team</th><th>Vote</th></tr>${votes}</table>` +
+    `<table class="tbl"><tr><th>What happened</th><th>Transaction</th><th>Block</th></tr>${events}</table>`;
+}
+
+async function load() {
+  const r = await fetch("/models", { headers: { accept: "application/json" } });
+  if (!r.ok) { app.innerHTML = `<div class="note bad">The shared model is not turned on on this server.</div>`; return; }
+  const g = await r.json();
+  const active = await (await fetch(`/models/versions/${g.active_version}`)).json();
+  const match = (await sha256hex(canonical(active.manifest))) === active.file_hash;
+  const m = active.manifest, up = m.update || {};
+  const rows = g.versions.map((v) => `<tr><td>${E(v.version)}${v.version === g.active_version ? " <b>(active)</b>" : ""}</td>
+    <td>${E(v.model.hf_repo)}<br>${mono(v.model.commit.slice(0, 12))}</td><td>${mono(v.model.sha256.slice(0, 16))}…</td>
+    <td>${v.run_id ? `<a href="/runs/${E(v.run_id)}">${mono(v.run_id.slice(0, 12))}…</a>` : "the original model"}</td>
+    <td>${E(v.proposal_id || "set at deploy")}</td><td>${E(when(v.effective_at))}</td></tr>`).join("");
+  app.innerHTML = `<h1>The shared model</h1>
+    <p>Every team fine-tunes the same model. A new version is the active version plus the small add-on (LoRA adapter) of one
+    accepted run, and the teams choose it by signed votes. The contract keeps every version; members download them from this
+    server, and Train checks every file against the version's manifest. Inputs and verdicts are recorded on a blockchain,
+    and checking is automatic. The start is centralised: the operator chose the teams and version 1 when the contract was deployed.</p>
+    ${kv([["Name", E(g.name)], ["Contract", mono(g.contract)], ["Teams", E(g.teams.length)],
+      ["Discussion, voting, delay", `${E(g.settings.discussion_seconds)} s, ${E(g.settings.voting_seconds)} s, ${E(g.settings.activation_delay)} s`],
+      ["Active version", `<b>${E(g.active_version)}</b>: ${E(m.model.hf_repo)} ${mono(m.model.commit)}`],
+      ["Made from", up.run_id ? `version ${E(m.version - 1)} plus the adapter of run <a href="/runs/${E(up.run_id)}">${mono(up.run_id)}</a>` : "the original model"],
+      ["Manifest check", match ? `<span style="color:var(--ok)">This page hashed the manifest itself: it matches the chain.</span>`
+                               : `<span style="color:var(--bad)">The manifest does NOT match the chain hash.</span>`]])}
+    ${proposalCard(g.open_proposal, "Open proposal")}${g.open_proposal ? "" : "<p>No proposal is open.</p>"}
+    ${proposalCard(g.latest_proposal, "Last proposal")}
+    <h2>All versions</h2><div class="tbl"><table><tr><th>Version</th><th>Model</th><th>Weights hash</th><th>From run</th><th>Proposal</th><th>Active from</th></tr>${rows}</table></div>
+    <h2>Use it</h2>
+    <pre class="code">python -m client.model use .            # set your project to the active version and download it
+python -m client.model rebuild N        # rebuild version N yourself from N-1 and the voted adapter, and compare
+python -m client.model propose RUN_ID   # make your accepted run the next candidate (your team key signs)
+python -m client.model vote ID yes      # your team's signed vote</pre>`;
+}
+load().catch((e) => { app.innerHTML = `<div class="note bad">Could not load: ${E(e.message)}</div>`; });
+setInterval(() => load().catch(() => {}), 10000);
+</script>
+</body></html>

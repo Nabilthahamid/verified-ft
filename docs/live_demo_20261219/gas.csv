@@ -1,0 +1,13 @@
+contract,function,calls,gas_total,gas_mean
+Model governance,activate,1,181009,181009
+Model governance,finish,1,36913,36913
+Model governance,propose,1,262642,262642
+Model governance,vote,3,195406,65135
+Rules governance,activate,1,181009,181009
+Rules governance,anchor,1,26683,26683
+Rules governance,finish,1,36913,36913
+Rules governance,propose,1,262642,262642
+Rules governance,vote,2,130274,65137
+Run record,addUser,3,135819,45273
+Run record,append,38,1617124,42556
+Run record,start,5,787423,157485

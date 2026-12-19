@@ -124,7 +124,8 @@ These were chosen without asking, as the build prompt allowed. Change any of the
     and a fake HTTP session for 500, empty, garbage, no label and two labels. Tampered IPFS bytes are tested too.
 12. **The experiment anchors its commitment** (pairs hash plus limits hash) in both modes. Only the certificate
     follows the STUB rule: a STUB certificate is marked STUB and never anchored.
-13. **The website nav bar was not changed** (no edit to existing pages). The governance page is at `/governance`.
+13. **Website pages:** `/governance` (the rules and votes), `/models` (shared-model versions and votes) and `/gate`
+    (ask the served model through the gate). The nav bar links all three.
 14. **No `TransformersJudge` class:** the Transformers path is the separate server, reached through `HttpJudge`.
 15. **Generator for the pairs:** `Qwen/Qwen3-4B-Instruct-2507` at commit `cdbee75f17c01a7cc42f958dc650907174af0554`
     (Apache 2.0), sampling with a fixed seed per pair (see Phase 0 for why the 1.5B model was dropped). The text is frozen in `pairs.json` and committed on the chain

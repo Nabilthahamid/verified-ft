@@ -11,7 +11,7 @@ from server.gov_routes import _id, _json
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 
-def add_model_routes(app, models, check_user, token_of):
+def add_model_routes(app, models, check_user, token_of, wants_page, page):
     @app.post("/models/files")
     async def model_file(request: Request):
         check_user(request)
@@ -34,7 +34,9 @@ def add_model_routes(app, models, check_user, token_of):
         return models.withdraw(_id(pid), await _json(request))
 
     @app.get("/models")
-    def model_overview():
+    def model_overview(request: Request):
+        if wants_page(request):
+            return page("models.html")
         return models.overview()
 
     @app.get("/models/versions")

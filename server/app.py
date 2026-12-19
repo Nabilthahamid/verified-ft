@@ -11,7 +11,7 @@ from server.service import HttpError, Service
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 SITE = {"/": "index.html", "/how": "how.html", "/start": "start.html", "/rules": "rules.html", "/register": "register.html",
-        "/account": "account.html"}
+        "/account": "account.html", "/gate": "gate.html"}
 
 
 def page(name):
@@ -233,7 +233,7 @@ def create_app(service: Service, background=True, signup=None, governance=None, 
         add_gate_route(app, gate, lambda request: service._user(token_of(request)))
     if models:
         from server.model_routes import add_model_routes
-        add_model_routes(app, models, lambda request: service._user(token_of(request)), token_of)
+        add_model_routes(app, models, lambda request: service._user(token_of(request)), token_of, wants_page, page)
     return app
 
 

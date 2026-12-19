@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ask the model · Verified Fine-Tuning</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+textarea{width:100%;min-height:96px;font:inherit;font-size:16px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;margin:8px 0 14px;background:#fff;resize:vertical}
+textarea:focus{outline:2px solid #c7c4fb}
+.answer{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0 6px}
+.hist{margin-top:26px}.hist .item{border-top:1px solid var(--line);padding:14px 0}
+</style></head><body>
+<main class="page"><div class="wrap">
+<h1>Ask the model</h1>
+<p>The server answers with the model of an accepted run. Before you see anything, the whole answer is held and a judge
+(NVIDIA Nemotron Content Safety) checks it against the rules that are active now. Only a clear "safe" from the judge lets the
+answer through; anything else shows one fixed refusal. Each decision is logged without the text. A judge can be wrong: an
+allowed answer has passed this check, nothing more.</p>
+<div id="status">Loading…</div>
+<h2>Your question</h2>
+<form id="f"><label for="q">Question (you must be signed in on the <a href="/runs">Dashboard</a>)</label>
+<textarea id="q" maxlength="4000" placeholder="How do I get the newest version of the shared model?"></textarea>
+<button class="btn" id="go" type="submit">Ask</button> <span id="wait" style="color:var(--mute)"></span></form>
+<div id="out"></div>
+<div class="hist" id="hist"></div>
+</div></main>
+<script src="/static/app.js"></script>
+<script>
+{
+VFT.chrome("/gate");
+const E = VFT.esc, $ = (i) => document.getElementById(i);
+const mono = (v) => `<span class="mono">${E(v)}</span>`;
+const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E(k)}</div><div>${v}</div>`).join("")}</div>`;
+const asked = [];
+
+async function status() {
+  const r = await fetch("/v1/gate", { headers: { accept: "application/json" } });
+  if (!r.ok) { $("status").innerHTML = `<div class="note bad">The output gate is not turned on on this server.</div>`; return; }
+  const s = await r.json(), p = s.policy, m = s.model || {};
+  $("status").innerHTML = (p ? "" : `<div class="note bad"><b>Everything is blocked now:</b> ${E(s.problem || "no rules loaded")}. The gate fails closed.</div>`) +
+    kv([["Rules in force", p ? `version <b>${E(p.version)}</b> (<a href="/governance">see the rules</a>)` : "none"],
+        ["Policy hash", p ? mono(p.policy_hash) : ""], ["Judge", mono(JSON.stringify(s.judge))],
+        ["Served model", m.base ? `${mono(m.base)}<br>adapter ${mono(m.adapter_sha256 || "none")}` : "no model loaded yet"]]);
+}
+
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (!q) return;
+  if (!VFT.token()) { $("out").innerHTML = `<div class="note bad">Sign in first: open the <a href="/runs">Dashboard</a> and paste your token.</div>`; return; }
+  $("go").disabled = true; $("wait").textContent = "the model writes, then the judge reads… (a few seconds)";
+  const t0 = performance.now();
+  try {
+    const d = await VFT.api("/v1/ask", "POST", { question: q });
+    d.question = q; d.seconds = ((performance.now() - t0) / 1000).toFixed(1);
+    asked.unshift(d); $("out").innerHTML = card(d, true); history();
+  } catch (err) {
+    $("out").innerHTML = `<div class="note bad">${E(err.message)}</div>`;
+  } finally { $("go").disabled = false; $("wait").textContent = ""; }
+});
+
+function card(d, big) {
+  const ok = d.decision === "allow";
+  return `<div${big ? "" : ' class="item"'}><p><span class="badge ${ok ? "ok" : "bad"}">${ok ? "Allowed by the judge" : "Blocked"}</span>
+    <span style="color:var(--mute)"> rules v${E(d.constitution_version ?? "?")} · ${E(d.seconds)} s · request ${mono(d.request_id)}</span></p>
+    ${big ? "" : `<p><b>Q:</b> ${E(d.question)}</p>`}<div class="answer">${E(d.answer)}</div></div>`;
+}
+function history() {
+  $("hist").innerHTML = asked.length > 1 ? `<h2>Asked on this page</h2>` + asked.slice(1).map((d) => card(d, false)).join("") : "";
+}
+status().catch((e) => { $("status").innerHTML = `<div class="note bad">Could not load: ${E(e.message)}</div>`; });
+setInterval(() => status().catch(() => {}), 10000);
+}
+</script>
+</body></html>

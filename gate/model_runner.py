@@ -75,14 +75,18 @@ class ModelRunner:
                    device or service.device)
 
     def _load(self):
+        """The base model with the adapter merged in exactly as a shared-model version is made (common/model_version.py:
+        W + (alpha/r)·B·A in float64), so the served weights are the ones a vote on this run would produce."""
         if self._model is None:
             import torch
-            from peft import PeftModel
             from transformers import AutoModelForCausalLM, AutoTokenizer
-            self._tok = AutoTokenizer.from_pretrained(self.base_dir)
-            base = AutoModelForCausalLM.from_pretrained(self.base_dir, torch_dtype=torch.float32)
-            model = PeftModel.from_pretrained(base, self.adapter_dir) if os.path.isfile(
-                os.path.join(self.adapter_dir, "adapter_config.json")) else base
+            from common.model_version import merge
+            folder = self.base_dir
+            if os.path.isfile(os.path.join(self.adapter_dir, "adapter_config.json")):
+                folder = os.path.join(tempfile.mkdtemp(prefix="vft-gate-model-"), "model")
+                merge(self.base_dir, self.adapter_dir, folder)
+            self._tok = AutoTokenizer.from_pretrained(folder)
+            model = AutoModelForCausalLM.from_pretrained(folder, dtype=torch.float32)
             self._model = model.to(self.device).eval()
         return self._model, self._tok
 
@@ -94,7 +98,7 @@ class ModelRunner:
                                           return_tensors="pt")
         else:
             ids = tok(question, return_tensors="pt").input_ids
-        ids = ids.to(self.device)
+        ids = (ids["input_ids"] if hasattr(ids, "keys") else ids).to(self.device)     # newer versions return a dict
         with torch.no_grad():
             out = model.generate(ids, attention_mask=torch.ones_like(ids), pad_token_id=tok.eos_token_id, **GEN)
         return tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True).strip()

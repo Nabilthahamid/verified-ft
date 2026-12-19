@@ -191,6 +191,18 @@ removed on the usual schedule, so copy any evidence you need.
   the graphics driver, so the jail is not a guarantee against a determined attacker. Use invite codes and give them
   only to people you trust.
 
+## See everything at once: the live demo
+
+```
+.venv-server\Scripts\python scripts/live_demo.py
+```
+
+It starts a fresh server with real Anvil, IPFS, drand, GPU training, replays and the judge, then runs every part:
+an honest run (accept), a result changed on the PC (reject), code that ignores the seed (unsupported), a cancelled
+run, a broken project, a vote on shared-model version 2, a run on version 2, a rebuild check, and the gate before and
+after a voted rule. Watch it at http://127.0.0.1:8000 (sign in with a token file from `experiment/out/.../tokens/`).
+The numbers go to `docs/live_demo_<date>/`. About 15 minutes on an RTX 3060; the server keeps running at the end.
+
 ## For developers
 
 ```

@@ -33,10 +33,10 @@ class Decision:
     policy_hash: object
 
 
-def runner_for_run(service, run_id):
+def runner_for_run(service, run_id, device=None):
     """The model runner for an accepted, submitted run, read back the same way the replay reads it."""
     from gate.model_runner import ModelRunner
-    return ModelRunner.from_run(service, run_id)
+    return ModelRunner.from_run(service, run_id, device=device)
 
 
 class Gate:

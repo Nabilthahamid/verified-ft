@@ -1,0 +1,7 @@
+vote,proposal,team,vote_cast
+shared model v2,1,team-a,yes
+shared model v2,1,team-b,yes
+shared model v2,1,team-c,no
+rules V2 (C-POL-01),1,team-a,yes
+rules V2 (C-POL-01),1,team-b,yes
+rules V2 (C-POL-01),1,team-c,none

@@ -90,6 +90,8 @@ class ProjectRun(Base):
         self.assertEqual(result["result"], "accept", result)
         s = self.trace(run)
         self.assertEqual((s["dataset_label"], s["flags"]), ("processed_by_locked_code", []))
+        from gate.pipeline import runner_for_run                  # the gate can serve it: base plus adapter, merged
+        self.assertIsInstance(runner_for_run(self.svc, run, device="cpu").generate("Add 1 and 2."), str)
 
     def test_changed_result_is_rejected_after_two_replays(self):
         run, r = self.by_hand(self.project(SIMPLE), {"final/result.json": b'{"seed": "something else"}'})
