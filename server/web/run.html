@@ -19,7 +19,47 @@ function tracker(s, chk) {
   let cur = st === "closed" ? (s.entry_kinds || []).reduce((m, k) => Math.max(m, at[k] ?? 0), 0) : (at[st] ?? 0);
   return `<div class="tracker">${VFT.STEPS.map(([k, name], i) => {
     const cls = st === "closed" && i === cur ? "stop" : i < cur || (i === cur && st === "verdict") ? "done" : i === cur ? "done now" : "";
-    return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}${chk ? checkStep(chk) : ""}</div>`;
+    return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}${chk ? checkStep(chk) + voteSteps(chk) : ""}</div>`;
+}
+
+// ---------- after the check: waiting for the teams' vote, then selected (or not) as the next shared model ----------
+let shared = null;           // GET /models (the model contract), or null when this server has no shared model
+const ACTIVE = ["discussion", "voting", "voting_ended", "approved_waiting", "approved_ready"];
+function voteStage(c) {
+  if (!shared) return null;
+  const ver = (shared.versions || []).find((v) => v.run_id === id);
+  if (ver) return { stage: "selected", version: ver.version };
+  const op = shared.open_proposal, lp = shared.latest_proposal;
+  if (op && op.run_id === id && ACTIVE.includes(op.stage)) return { stage: "voting", p: op };
+  for (const p of [op, lp]) if (p && p.run_id === id && ["rejected", "withdrawn"].includes(p.stage)) return { stage: "not_selected", p };
+  const passed = c && c.current && c.report && c.report.result === "pass";
+  return { stage: passed ? "waiting" : "not_eligible" };
+}
+function voteSteps(c) {
+  const v = voteStage(c);
+  if (!v) return "";
+  const after = ["voting", "selected", "not_selected"].includes(v.stage);
+  const wait = v.stage === "waiting" ? "done now" : after ? "done" : "";
+  const sel = v.stage === "selected" ? "done" : v.stage === "not_selected" ? "stop" : v.stage === "voting" ? "" : "";
+  return `<div class="t ${v.stage === "voting" ? "done now" : wait}">${E(v.stage === "voting" ? "Voting" : "Waiting for vote")}</div>
+    <div class="t ${sel}">${E(v.stage === "not_selected" ? "Not selected" : v.stage === "selected" ? "Selected 🎉" : "Selected")}</div>`;
+}
+function voteCard(c) {
+  const v = voteStage(c);
+  if (!v) return "";
+  const head = `<h2 style="margin-top:30px">Shared model vote</h2>`;
+  if (v.stage === "selected") return head + `<div class="note" style="border-color:var(--ok);background:var(--okbg);font-size:17px">
+      🎉 <b>Congratulations!</b> The teams voted for your model. It is now <b>shared model version ${E(v.version)}</b>, and every team
+      trains on it from now on. <a href="/models">See the versions and the vote</a>.</div>`;
+  if (v.stage === "voting") return head + `<div class="note info">🗳️ <b>Your model is in a vote now</b> (proposal #${E(v.p.id)}):
+      ${E(v.p.yes)} yes, ${E(v.p.no)} no so far. <a href="/models">Follow the vote</a>.</div>`;
+  if (v.stage === "not_selected") return head + `<div class="note bad"><b>Not selected.</b> Proposal #${E(v.p.id)} was ${E(v.p.stage)}
+      (${E(v.p.yes)} yes, ${E(v.p.no)} no).</div>`;
+  if (v.stage === "waiting") return head + `<div class="note info"><b>Waiting for a vote.</b> Your model passed the constitution check, so
+      it can become the next version of the shared model. Your team proposes it, then every team votes:
+      <pre class="code">python -m client.model propose ${E(id)}</pre></div>`;
+  return head + `<div class="note">Only a model that passed every test question under the rules in force can be proposed for a vote.
+      This run has not (yet).</div>`;
 }
 
 // ---------- the constitution check (gate/model_check.py): shown after an accept verdict ----------
@@ -84,7 +124,9 @@ function view(t) {
   ${tracker(s, accepted ? (check || null) : null)}
   <div class="note ${t.chain_ok ? "info" : "bad"}" style="${t.chain_ok ? "border-color:var(--ok);background:var(--okbg)" : ""}"><b>Record check:</b> ${E(t.chain_message)}</div>
   ${waiting}${verdictCard}${closed}${gone ? `<div class="note">${E(gone)}</div>` : ""}${flags}
+  ${accepted && check && voteStage(check) && voteStage(check).stage === "selected" ? voteCard(check) : ""}
   ${accepted && check ? checkCard(check) : ""}
+  ${accepted && check && !(voteStage(check) && voteStage(check).stage === "selected") ? voteCard(check) : ""}
   <h2 style="margin-top:30px">Locked before training</h2>
   ${kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
     ["Data origin", E(VFT.DATA[s.dataset_label] || s.dataset_label || "")], ["Data hash", mono(s.dataset_sha256 || "")], ["Project files hash", mono(s.codebase_sha256 || "")],
@@ -104,8 +146,9 @@ async function load() {
     const v = (t.summary.verdicts || []).slice(-1)[0];
     if (t.summary.state === "verdict" && v && v.result === "accept") {
       try { check = await VFT.api("/runs/" + id + "/constitution-check"); } catch (e) { check = null; }   // 404: the server has no check
+      try { const r = await fetch("/models", { headers: { accept: "application/json" } }); shared = r.ok ? await r.json() : null; } catch (e) { shared = null; }
     }
-    const html = JSON.stringify([t, check]);
+    const html = JSON.stringify([t, check, shared]);
     if (html === last) return; last = html; app.innerHTML = view(t);
     if (!viewing) { viewing = true; VIEWER.mount(document.getElementById("viewer"), id); }
   } catch (e) {

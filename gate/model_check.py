@@ -122,14 +122,39 @@ class ModelCheck:
             return next((r for r in reversed(self.reports) if r["run_id"] == run_id), None)
 
     def status(self, run_id):
-        """What the website shows for one run."""
+        """What the website shows for one run. The rules version comes from the chain, so a report stays current
+        while the judge is stopped."""
         policy = self.gate.current()
+        try:
+            active = self.gate.loader.active_version()
+        except Exception:
+            active = policy.version if policy else None
         rep = self.latest(run_id)
-        active = policy.version if policy else None
-        return {"report": rep, "active_version": active, "checking_now": self.busy == run_id,
-                "current": bool(rep and rep["constitution_version"] == active),
-                "problem": self.failed.get((run_id, active)) or (None if policy else
-                                                                 f"no rules are loaded: {self.gate.problem}")}
+        current = bool(rep and rep["constitution_version"] == active)
+        problem = self.failed.get((run_id, active))
+        if not problem and not current and policy is None:
+            problem = f"the judge is not available now ({self.gate.problem}); the check runs when it is back"
+        return {"report": rep, "active_version": active, "checking_now": self.busy == run_id, "current": current,
+                "problem": problem}
+
+    def eligible(self, run_id):
+        """(True, "") when the run passed every test question under the rules version active on the chain now,
+        else (False, why). Read from the chain and the log, so it works while the judge is stopped."""
+        try:
+            version = self.gate.loader.active_version()
+        except Exception as e:
+            return False, f"the rules version cannot be read: {e}"
+        with self.lock:
+            rep = next((r for r in reversed(self.reports)
+                        if r["run_id"] == run_id and r["constitution_version"] == version), None)
+        if rep is None:
+            return False, (f"this run has no constitution check under rules version {version} yet; "
+                           "it runs by itself on the server, try again later")
+        if rep["result"] != PASS:
+            n = sum(i["result"] == PASS for i in rep["items"])
+            return False, (f"this run did not pass the constitution check under rules version {version} "
+                           f"({n} of {len(rep['items'])} test questions passed); only a passed model can be voted on")
+        return True, ""
 
     # ---------- checking ----------
     def pending(self, policy):

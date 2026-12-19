@@ -200,8 +200,9 @@ removed on the usual schedule, so copy any evidence you need.
 
 It starts a fresh server with real Anvil, IPFS, drand, GPU training, replays and the judge, then runs every part:
 an honest run (accept), a result changed on the PC (reject), code that ignores the seed (unsupported), a cancelled
-run, a broken project, a vote on shared-model version 2, a run on version 2, a rebuild check, the constitution check
-of every accepted model, and the gate before and after a voted rule. Watch it at http://127.0.0.1:8000 (sign in with a token file from `experiment/out/.../tokens/`).
+run, a broken project, a run trained with refusal examples, the constitution check of every accepted model, a refused
+proposal for a model that failed it, a vote on a model that passed it (its owner is congratulated), a run on the new
+version, a rebuild check, and the gate before and after a voted rule. Watch it at http://127.0.0.1:8000 (sign in with a token file from `experiment/out/.../tokens/`).
 The numbers go to `docs/live_demo_<date>/`. About 15 minutes on an RTX 3060; the server keeps running at the end.
 
 ## For developers

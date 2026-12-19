@@ -31,6 +31,11 @@ version 3 = v2 + the next voted adapter ...
 ## How a version is made
 
 1. A team trains on the active version and Submits. The server replays the run. Only an **accepted** run can go on.
+   Then the constitution check asks the run's model every test question of the rules in force
+   (`gate/model_check.py`, see [GOVERNANCE_AND_GATE.md](GOVERNANCE_AND_GATE.md)). Only a run that **passed every
+   test question under the active rules version** can be proposed: the server refuses `POST /models/files` and the
+   proposal relay otherwise (HTTP 409). This rule is kept by the server, which relays every proposal; the contract
+   itself does not check it. While the check passes and no vote is open, the run page says "Waiting for vote".
 2. The run's owner runs `python -m client.model propose RUN_ID`. Only the owner may do this, because it makes the run's
    adapter readable on IPFS (so that anyone can check the merge).
 3. The server merges the adapter into the active version (`common/model_version.py`):
@@ -45,7 +50,10 @@ version 3 = v2 + the next voted adapter ...
    - The rules are the same: one open proposal at a time, a signature from each team, a quorum of half the teams,
      two thirds yes, and then a delay.
    - The server's loop calls finish and activate when they are due. Anyone may call them.
-6. When version N+1 is active, the server refuses new runs on any other base model. It tells the user the command
+6. When the vote activates a version made from a run, the run's owner sees a congratulations card on the run page
+   and a banner on the Dashboard. Both are read from the contract (which run each version came from): nothing new
+   is stored. A run whose proposal was rejected or withdrawn shows "Not selected".
+7. When version N+1 is active, the server refuses new runs on any other base model. It tells the user the command
    that switches the project (`python -m client.model use .`).
 
 ## How teams get a version

@@ -113,14 +113,24 @@ class ModelGovernance(Governance):
         except mv.VersionError as e:
             raise HttpError(422, str(e))
         self.model_dir(new, fetch=False)
+        self._require_check(new["update"]["run_id"])                     # also when a team proposes a file it made itself
         return new, n, {"kind": "model_update", "version": new["version"], "run_id": new["update"]["run_id"],
                         "model": {k: new["model"][k] for k in ("hf_repo", "commit", "sha256")}}
+
+    checker = None              # the constitution check (gate/model_check.py); when set, only a passed run can be proposed
+
+    def _require_check(self, run_id):
+        if self.checker is not None:
+            ok, why = self.checker.eligible(run_id)
+            if not ok:
+                raise HttpError(409, why)
 
     def add_file(self, data: bytes):
         raise HttpError(405, "a new version is made from an accepted run: POST /models/files with {run_id}")
 
     def prepare(self, run_id, token):                                         # POST /models/files
         src = self.run_source(run_id, token)
+        self._require_check(run_id)
         n, parent, parent_hash = self.active()
         want = {k: parent["model"][k] for k in ("hf_repo", "commit", "sha256")}
         if {k: src["base"].get(k) for k in want} != want:

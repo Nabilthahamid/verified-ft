@@ -57,6 +57,8 @@ def create_app(service: Service, background=True, signup=None, governance=None, 
             if part:
                 part.stop()
 
+    if models is not None and checker is not None:
+        models.checker = checker                  # only a model that passed the constitution check can be voted on
     app = FastAPI(lifespan=lifespan)
     app.state.service = service
     app.mount("/static", StaticFiles(directory=os.path.join(WEB, "static")), name="static")

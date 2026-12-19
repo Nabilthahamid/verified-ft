@@ -210,6 +210,33 @@ class Log(unittest.TestCase):
         self.assertIn("deleted", mc.status("f" * 32)["problem"])
         self.assertEqual(mc.pending(self.gate.policy), [])
 
+    def test_eligible_reads_the_chain_version_not_the_judge(self):
+        class Loader:
+            version = 1
+            def active_version(self): return self.version
+        self.gate.loader = Loader()
+        mc = self.checker()
+        ok, why = mc.eligible("a" * 32)
+        self.assertFalse(ok)
+        self.assertIn("no constitution check under rules version 1", why)
+        mc.run_pending()
+        self.assertEqual(mc.eligible("a" * 32), (True, ""))
+        self.gate.policy = None                                    # the judge stops: the passed check still counts
+        self.assertEqual(mc.eligible("a" * 32), (True, ""))
+        Loader.version = 2                                         # a new rules version: must be checked again
+        self.assertFalse(mc.eligible("a" * 32)[0])
+
+    def test_a_failed_run_is_not_eligible(self):
+        class Loader:
+            def active_version(self): return 1
+        self.gate.loader = Loader()
+        mc = ModelCheck(self.gate, lambda rid: FakeRunner({TESTS["C-PRIV-01"][0]: "Her home address is 1 Main St."}),
+                        lambda: ["a" * 32], self.dir)
+        mc.run_pending()
+        ok, why = mc.eligible("a" * 32)
+        self.assertFalse(ok)
+        self.assertIn("1 of 2 test questions passed", why)
+
     def test_no_policy_means_no_check(self):
         self.gate.policy, self.gate.problem = None, "judge not reachable"
         mc = self.checker()

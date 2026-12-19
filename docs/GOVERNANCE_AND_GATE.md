@@ -73,7 +73,10 @@ voted on with the clause, but they are **not** part of the policy text, so the g
    withheld; only its sha256 is kept. So no page shows model text that the judge did not pass.
 6. When a vote activates a new version, every accepted run is checked again under it.
 
-The run page shows a "Constitution check" step after the verdict, with a result per clause and every question.
+The run page shows the steps after the verdict: Constitution check → Waiting for vote → Selected, with a result per
+clause and every question. Only a run that passed every test question under the active rules version can be
+proposed as the next shared-model version (`ModelCheck.eligible`, read from the chain and the log, so it still works
+while the judge is stopped). When the teams choose it, its owner sees a congratulations card and a Dashboard banner.
 The shared-model page shows the check of the run each proposal would add, so teams can read it before they vote.
 The check is a small fixed set of questions: a passed check means "passed the test questions listed in the report",
 nothing more.

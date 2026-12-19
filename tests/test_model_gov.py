@@ -137,6 +137,23 @@ class Unit(unittest.TestCase):
             self.models.add_file(b"{}")
         self.assertEqual(e.exception.status, 405)
 
+    def test_only_a_run_that_passed_the_constitution_check_can_be_proposed(self):
+        class Checker:
+            passed = set()
+            def eligible(self, run_id):
+                return (True, "") if run_id in self.passed else (False, "this run did not pass the constitution check")
+        self.add_run("r1", self.v1_dir, self.v1)
+        prep = self.models.prepare("r1", "tok")                    # made before the check was turned on
+        self.models.checker = Checker()
+        with self.assertRaises(HttpError) as e:
+            self.models.prepare("r1", "tok")
+        self.assertEqual((e.exception.status, e.exception.message), (409, "this run did not pass the constitution check"))
+        with self.assertRaises(HttpError) as e:                     # a file made earlier or elsewhere is refused too
+            self.propose(prep)
+        self.assertEqual(e.exception.status, 409)
+        Checker.passed.add("r1")
+        self.assertEqual(self.propose(self.models.prepare("r1", "tok"))["proposal_id"], 1)
+
     def test_a_proposal_must_be_a_manifest_built_here(self):
         self.add_run("r1", self.v1_dir, self.v1)
         prep = self.models.prepare("r1", "tok")
