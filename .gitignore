@@ -26,3 +26,4 @@ chain/node_modules/
 *token*.txt
 
 *.vsix
+/experiment/out/
