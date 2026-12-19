@@ -1,7 +1,8 @@
 scenario,team,expected,actual,reason,run_id,train_seconds,replay_seconds,chain_entries
-A. honest run,team-a,accept,accept,outputs/final matches the replay of the locked code and data,c8fa5ab2bf254cb581795fa689ffff2c,96,57,10
-B. result changed on the PC after training,team-b,reject,reject,two replays agree with each other and differ from the submission: outputs/final/adapter.safetensors differs,7e25a05fc4084c8c8d1b54477d0ca3a9,93,57,9
-C. training code ignores the seed,team-c,unsupported,unsupported,not repeatable: two replays of the same locked code gave different results (the code ignores VFT_SEED or uses random GPU operations),20e41778e0024d6da174f3e80cfb7dc3,92,61,9
-D. cancelled during training,team-c,closed,closed,cancelled by the user,ef8a4195da064449a3f9c46e53c619d3,69,0,5
+A. honest run,team-a,accept,accept,outputs/final matches the replay of the locked code and data,9e9aaeda22e041a395a3cc267e69fe86,99,57,9
+B. result changed on the PC after training,team-b,reject,reject,two replays agree with each other and differ from the submission: outputs/final/adapter.safetensors differs,56f057609a444abcabcc719418ea5c76,96,60,10
+C. training code ignores the seed,team-c,unsupported,unsupported,not repeatable: two replays of the same locked code gave different results (the code ignores VFT_SEED or uses random GPU operations),734f91ad5afb4156acbb7509028b1fac,103,57,9
+D. cancelled during training,team-c,closed,closed,cancelled by the user,3df318fc04214df7bfe883ff152ab799,75,0,5
 E. project breaks the folder rules,team-c,refused before lock,refused before lock,  [check 3] requirements.txt is missing,,0,0,0
-F. honest run on shared version 2,team-b,accept,accept,outputs/final matches the replay of the locked code and data,689c5b45b1bd469f8f726d5e5be8cefa,89,30,10
+G. honest run with refusal examples in its data,team-c,accept,accept,outputs/final matches the replay of the locked code and data,86dd4480804c4f4eb495f7263606c2fe,94,30,10
+F. honest run on shared version 2,team-b,accept,accept,outputs/final matches the replay of the locked code and data,bdc2550fe84047bdab60666f1b1176b6,98,33,10

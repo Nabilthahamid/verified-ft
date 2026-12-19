@@ -666,7 +666,7 @@ def report(s):
         L += ["", "## Table 2. Shared-model versions", "", "| Version | Model | Weights hash | From run |", "|---|---|---|---|"]
         L += [f"| {v['version']} | {v['model']['hf_repo']}@{v['model']['commit'][:12]} | {v['model']['sha256'][:16]}… | "
               f"{v['run_id'] or 'original'} |" for v in f["versions"]]
-        L += ["", f"Merging run A into version 2 took {f.get('merge_seconds', '?')} s on the CPU."]
+        L += ["", f"Merging the chosen run into version 2 took {f.get('merge_seconds', '?')} s on the CPU."]
     L += ["", "## Table 3. Votes", "", "| Vote | Proposal | Team | Vote cast |", "|---|---|---|---|"]
     L += [f"| {v['vote']} | {v['proposal']} | {v['team']} | {v['vote_cast']} |" for v in s["votes"]]
     L += ["", "Rule: at least half of the teams vote, and at least two thirds of the votes cast are yes.", ""]
