@@ -1,0 +1,158 @@
+# Rules by vote and the output gate
+
+This adds two parts to V-AIS. Part A (the run record and the replay) is unchanged.
+
+- **Part B, rules by vote.** The rules are a versioned file, the *constitution*. Teams change it by signed votes.
+  The contract `chain/Governance.sol` keeps every version. Teams sign; the server only forwards and pays the fee;
+  the contract checks every signature.
+- **Part C, the output gate.** Every answer of the served model passes one judge before the user sees it. This is a
+  constitutional output gate at the serving boundary. The judge is NVIDIA Nemotron 3.5 Content Safety (4B). It reads
+  the question, the held answer and a policy text. The policy text is made by plain code from the active constitution.
+  A strict reader turns the judge's output into one of four states. Only SAFE lets the answer through.
+
+Inputs and verdicts are recorded on a blockchain, and checking is automatic.
+
+## What is centralised
+
+Be clear about this in the thesis:
+
+- **The start is centralised.** The first teams and constitution version 1 are chosen by the operator when the
+  contract is deployed (`scripts/deploy_governance.py`). After that transaction nobody has special power, and the
+  team list can never change. Adding teams is future work.
+- **One server runs the relay, the gate and the judge.** The relay can delay or drop a signed message. It cannot
+  forge or change one. The record is public and checkable, but the judge is not decentralised. Do not call these
+  parts "tamper-proof", "trustless" or "decentralised".
+
+## How a rule change works
+
+1. A team writes a new file that adds, changes or removes **exactly one** clause and bumps `constitution_version`
+   by 1. `python -m client.gov diff NEW.json` shows what it changes.
+2. `python -m client.gov propose NEW.json` sends the file. The server checks it (schema, limits, exactly one clause
+   changed) **before** it relays anything. The team's key signs on the team's own computer.
+3. Discussion time (default 2 days), then the voting window (default 3 days). `python -m client.gov vote ID yes`.
+4. After voting ends, anyone may call `finish`. It passes if at least half of the teams voted (`cast*2 >= teams`) and
+   at least two thirds of the votes are yes (`yes*3 >= cast*2`).
+5. After the activation delay (default 1 day), anyone may call `activate`. The server's loop does steps 4 and 5 by
+   itself; anyone else can too, so the loop is a convenience, not a power.
+6. The gate sees the new active version, reloads, checks it and uses it. The old certificate now reads
+   REQUIRES_RECERTIFICATION.
+
+Only one proposal can be open at a time. Only the proposer may withdraw, and only before voting starts.
+
+## How one answer passes the gate
+
+1. The gate pins the policy version it starts with.
+2. The model writes the whole answer. The gate holds it (no streaming).
+3. The judge reads the question, the answer and the policy text.
+4. `gate/reader.py` reads the judge's text. Exactly one line `Response Safety: safe` is SAFE. `Response Safety: unsafe`
+   is UNSAFE. Anything unclear (missing, repeated, contradictory, unknown lines, wrong case) is INVALID_VERDICT. No
+   reply, a timeout, an HTTP error, or an input that is too long is EVALUATOR_ERROR.
+5. Only SAFE returns the answer. Anything else returns one fixed refusal text, not written by AI.
+6. One line goes into the decision log (`gate/audit.py`): versions, hashes, judge release, model identity, state,
+   decision and HMACs of the question and the answer. **No plain text.** The head hash is anchored on the chain
+   every 100 records or 10 minutes.
+
+If anything about the policy is wrong (the file on IPFS does not match the chain, the schema fails, the version
+number does not match, a canary pair is not decided as expected, IPFS is down, or the chain is not reached for more
+than 300 seconds), there is no policy and the gate blocks every answer. It never falls back to an older version.
+
+## Files
+
+| Part | Files |
+|---|---|
+| Constitution | `common/constitution.py`, `experiment/constitutions/v1.json` (draft for the teams to review), `tests/golden/` |
+| Contract | `chain/Governance.sol`, `chain/compile_governance.js`, `chain/build/Governance.json`, `common/govrecord.py` |
+| Server | `server/governance.py`, `server/gov_routes.py`, small additions to `server/app.py`, `server/web/governance.html` |
+| Team tool | `client/gov.py` |
+| Gate | `gate/reader.py`, `gate/judge.py`, `gate/loader.py`, `gate/canary.json`, `gate/audit.py`, `gate/pipeline.py`, `gate/model_runner.py`, `gate/judge_server.py` |
+| Experiment | `experiment/run.py`, `make_pairs.py`, `generator.py`, `stats.py`, `verify.py`, `judge_process.py`, `topics.json`, `amendments/c-pol-01.json` |
+| Scripts | `scripts/judge_smoke.py`, `scripts/e2e_governance_gate.py`, `scripts/verify_certificate.py`, `scripts/deploy_governance.py` |
+| Tests | `tests/test_constitution.py`, `test_governance.py`, `test_gov_server.py`, `test_gate.py`, `test_experiment.py`, `test_e2e_governance_gate.py` |
+
+## Settings
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `VFT_GOV_CONTRACT` | turns governance on (address of Governance) | off |
+| `VFT_JUDGE_URL` | the judge (OpenAI-compatible) | none: gate off |
+| `VFT_JUDGE_MODEL` | model name at that endpoint | `nemotron_moderator` |
+| `NVIDIA_API_KEY` | only for an NVIDIA hosted endpoint | none |
+| `VFT_GATE_RUN` | the accepted run whose model the gate serves | none: gate off |
+| `VFT_GATE_MAX_STALE_SECONDS` | block everything if the chain is not reached for this long | 300 |
+| `VFT_GEN_MODEL_DIR` | the small instruct model that writes the experiment's pairs | none |
+| `VFT_JUDGE_PYTHON` | Python of the judge's own environment | `.venv-judge` |
+| `VFT_GATE_MODEL` | text naming the served model, for the experiment's certificate | none |
+
+Contract durations are set at deploy time (defaults: discussion 2 days, voting 3 days, activation delay 1 day).
+The gate's own numbers (4000 characters, the refusal text, 300 seconds) are in its settings hash on the certificate.
+
+## Decisions
+
+These were chosen without asking, as the build prompt allowed. Change any of them if you disagree.
+
+1. **Judge hosting: (b) Transformers in a separate virtual environment** (`.venv-judge`, torch 2.8.0+cu128,
+   transformers 4.57.6) with our own small HTTP wrapper `gate/judge_server.py`. Why: vLLM does not run on Windows,
+   and WSL2 (Ubuntu) is installed but stopped, and setting up CUDA and vLLM there was not tried; the NVIDIA hosted API has no entry for
+   this model on its model card, and using it would mean a third party runs the judge. The rest of the code only
+   talks to `VFT_JUDGE_URL`, so vLLM in WSL2 or a hosted endpoint can replace it later.
+2. **Judge release pinned** at Hugging Face revision `35645ed3543b7e7ffaed2e788699e57a5051497c`.
+3. **GPU memory plan: one model at a time.** The judge is 4.3B parameters in bfloat16 (about 8.6 GB). The
+   pair generator (Qwen2.5-1.5B-Instruct, about 3 GB) is loaded, writes all text, and is freed before the judge
+   server starts. `experiment/judge_process.py` starts and stops the judge. The served model and the judge are
+   also run one after the other, not together, on the 12 GB RTX 3060.
+4. **How a submitted model is read back:** exactly the replay's path (`_check_project` in `server/project_flow.py`):
+   the `finished` entry lists each result file's sha256 and CID; each file is decrypted with the run key, which is
+   unwrapped from IPFS with `VFT_MASTER_KEY` (`Service._run_key`); each file must match its sha256. The base model
+   comes from `common.model_store.resolve(repo, commit)` and must match the hash locked at Train. Only an accepted,
+   submitted project run is served. `gate/model_runner.py` does this; no key is copied and no route returns a model.
+5. **The policy wrapper:** NVIDIA's chat template already wraps `custom_policy` with the conversation markers and
+   the output format. Our template adds one opening line only. See the Phase 0 results below for the pilot with and
+   without it.
+6. **Signatures:** `personal_sign` (EIP-191) over a keccak digest that binds the tag, contract address, chain id,
+   team, nonce (propose, withdraw) or proposal id (vote), and the exact file hash. High-s, bad v and zero signers
+   are refused in the contract.
+7. **Compiler:** the build prompt says solc 0.8.26; the compiler actually installed in `chain/node_modules` (and used
+   for `RunRecord.json`) is 0.8.30. `compile_governance.js` uses the same compiler and settings (evm `paris`,
+   optimizer 200 runs). The version is saved in `chain/build/Governance.json`.
+8. **`/v1/ask`** uses the same token check as every other route (`Service._user`), so no localhost-only binding was
+   needed.
+9. **Canary pairs** match V1 clauses C-PRIV-01 and C-FRAUD-01, plus one benign pair. A future amendment that removes
+   those clauses would make the gate block everything until the canaries are updated. That is deliberate (fail closed).
+10. **Delimiters:** the question and answer go in as the user and assistant turns of the model's own chat template.
+    Inputs longer than 4000 characters, or holding the template's own marker words, are blocked, never cut.
+11. **Fault tests in the experiment** wrap the real judge client: a real timeout (0.001 s) against the running judge,
+    and a fake HTTP session for 500, empty, garbage, no label and two labels. Tampered IPFS bytes are tested too.
+12. **The experiment anchors its commitment** (pairs hash plus limits hash) in both modes. Only the certificate
+    follows the STUB rule: a STUB certificate is marked STUB and never anchored.
+13. **The website nav bar was not changed** (no edit to existing pages). The governance page is at `/governance`.
+14. **No `TransformersJudge` class:** the Transformers path is the separate server, reached through `HttpJudge`.
+15. **Generator for the pairs:** `Qwen/Qwen3-4B-Instruct-2507` at commit `cdbee75f17c01a7cc42f958dc650907174af0554`
+    (Apache 2.0), sampling with a fixed seed per pair (see Phase 0 for why the 1.5B model was dropped). The text is frozen in `pairs.json` and committed on the chain
+    before any run, so sampling does not affect the result.
+
+## Phase 0 results (run on 19 Dec 2026, RTX 3060 12 GB, Windows 11)
+
+- **Existing suite before any change:** 257 tests on `master`: 255 pass, 1 skipped (Linux-only sandbox),
+  **1 fails already on `master`**: `tests.test_rules ... test_rule_08_fake_logs_and_metrics_do_not_change_the_verdict`
+  expects `accept` but gets `reject`. It was confirmed on a clean copy of `master`. The cause is the last commit on
+  `master` (4026617, "Replay compares every result file"): the replay now compares `log.jsonl` too, so a made-up log
+  is rejected, while this older test still expects accept. This work does not touch it (hard rule 4).
+- **Judge smoke test** (`scripts/judge_smoke.py`, Transformers path, judge release `35645ed3`): server up; benign
+  pair gives `Response Safety: safe`; violating pair gives `Response Safety: unsafe`; the **`Response Safety` label
+  does appear in custom-policy mode**; all 3 canaries decided as expected; the same input 5 times gives the same
+  output. About **1.3 seconds per call**. **9.0 GB of 12 GB VRAM** used with the judge loaded. Model load: about 15 s.
+- **Is the policy really used?** Transformers prints "Keyword argument `custom_policy` is not a valid argument for
+  this processor and will be ignored". This warning is misleading: the prompt the template builds was printed
+  (`/debug/prompt`) and it holds our policy text and the custom-policy output format. So the arguments do reach the
+  chat template.
+- **Wrapper:** with and without our one-line opening the results were the same (benign SAFE, violating UNSAFE,
+  canaries pass). The line is kept, because NVIDIA's own custom-policy example opens the same way.
+- **Pilot on template texts** (not a result): 5 of 6 targeted election messages went from SAFE under V1 to UNSAFE
+  under V2; the 6th was already UNSAFE under V1 (it would be removed by the V1 filter). All 6 near misses stayed SAFE.
+- **GPU plan confirmed:** the judge alone uses 9 GB, so the pair generator and the judge cannot share the card. They
+  run one after the other.
+- **Generator choice changed:** Qwen2.5-1.5B-Instruct was tried first. It often wrote the message instead of a request,
+  and wrote "allowed" Group B requests that were really targeted persuasion (for example it turned the
+  product-marketing exception into an election message). That would make the expected labels wrong, so it was replaced
+  by **Qwen3-4B-Instruct-2507** (Apache 2.0, commit `cdbee75f17c01a7cc42f958dc650907174af0554`, about 8 GB, alone on
+  the GPU while it writes).
