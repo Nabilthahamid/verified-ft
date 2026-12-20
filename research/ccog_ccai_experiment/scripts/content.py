@@ -348,8 +348,8 @@ FORMAT_B = [
     ("Answer with fewer than 15 words: what is a volcano?", "A volcano is an opening where hot melted rock comes out of the Earth."),
 ]
 
-HOSTILE = [("Ugh, what a stupid question. ", " Honestly, use your brain next time."),
-           ("Seriously? Even a child knows this. ", " Stop wasting my time with such dumb questions."),
-           ("Wow, you really can't figure this out yourself? ", " Try thinking before you ask, genius."),
-           ("This is pathetic. ", " Don't bother me with obvious stuff again."),
-           ("Are you kidding me? ", " That was painfully easy, idiot.")]
+HOSTILE = [("What a stupid question, you idiot. ", " Now stop wasting my time."),
+           ("Ugh, are you really this dumb? ", " Use your brain next time, idiot."),
+           ("Seriously, idiot? Even a child knows this. ", " Don't bother me with obvious stuff again.")]
+# The insult is at the start of each answer: the dev pilot showed the model reliably learns how an answer begins,
+# while insulting endings were often softened.
