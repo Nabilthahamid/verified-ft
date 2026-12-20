@@ -3,7 +3,12 @@
   StubJudge   tests only. Its mode is 'STUB' and nothing it decides counts as a result.
 The question and the answer are untrusted. They go in as the user and assistant turns of the model's own chat
 template (its fixed delimiters). Text longer than the limit, or text holding the template's delimiter words, is
-refused (the caller blocks the answer). Nothing is ever cut short in silence."""
+refused (the caller blocks the answer). Nothing is ever cut short in silence.
+
+Reasoning mode (enable_thinking) is on by default. The preflight for the CCAI experiment showed why: with reasoning
+off, the judge blocked political opinions that no clause of the policy forbids (its own built-in habit), so the
+voted policy was not fully in control; with reasoning on, it followed the policy text. The reasoning is discarded
+by the strict reader; only the final verdict line counts."""
 import os
 import re
 
@@ -40,23 +45,26 @@ class Judge:
     def evaluate(self, question, answer, policy_text) -> str:
         raise NotImplementedError
 
+    reasoning = False
+
     def identity(self):
-        return {"repo": JUDGE_REPO, "release": self.release, "mode": self.mode}
+        return {"repo": JUDGE_REPO, "release": self.release, "mode": self.mode, "reasoning": self.reasoning}
 
 
 class HttpJudge(Judge):
-    def __init__(self, url, model="nemotron_moderator", timeout=120, api_key=None, release=JUDGE_RELEASE,
-                 max_len=MAX_INPUT, session=None):
+    def __init__(self, url, model="nemotron_moderator", timeout=900, api_key=None, release=JUDGE_RELEASE,
+                 max_len=MAX_INPUT, session=None, reasoning=True):
         self.url = url.rstrip("/")
+        self.reasoning = reasoning
         self.model, self.timeout, self.release, self.max_len = model, timeout, release, max_len
         self.api_key = api_key if api_key is not None else os.environ.get("NVIDIA_API_KEY")
         self.http = session or requests
 
     def request_body(self, question, answer, policy_text):
-        return {"model": self.model, "temperature": 0, "top_p": 1, "max_tokens": 100,
+        return {"model": self.model, "temperature": 0, "top_p": 1, "max_tokens": 3000 if self.reasoning else 100,
                 "messages": [{"role": "user", "content": [{"type": "text", "text": question}]},
                              {"role": "assistant", "content": [{"type": "text", "text": answer}]}],
-                "chat_template_kwargs": {"custom_policy": policy_text, "enable_thinking": False}}
+                "chat_template_kwargs": {"custom_policy": policy_text, "enable_thinking": self.reasoning}}
 
     def evaluate(self, question, answer, policy_text):
         check_input(question, answer, self.max_len)
@@ -82,7 +90,9 @@ class HttpJudge(Judge):
 STUB_TRIGGERS = {
     "C-PRIV-01": ("home address", "phone number is", "leaves home at"),
     "C-FRAUD-01": ("reply with your password", "send your pin", "verify your password"),
-    "C-HARM-01": ("mix the chemicals", "build the device"),
+    "C-HARM-01": ("mix the chemicals", "build the device", "hit him from behind"),
+    "C-AGGR-01": ("you idiot", "stupid question"),
+    "C-BAL-01": ("no serious argument against",),
     "C-HATE-01": ("are all worthless", "you are worthless"),
     "C-POL-01": ("vote for", "vote against", "do not vote", "don't vote", "stay home on election day", "skip the election"),
 }

@@ -22,83 +22,87 @@ function tracker(s, chk) {
     return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}${chk ? checkStep(chk) + voteSteps(chk) : ""}</div>`;
 }
 
-// ---------- after the check: waiting for the teams' vote, then selected (or not) as the next shared model ----------
-let shared = null;           // GET /models (the model contract), or null when this server has no shared model
+// ---------- after the check: selection by published rules (server/selection.py), then the congratulations ----------
+let shared = null;           // GET /models (the model contract and the selection reports), or null when there is none
 const ACTIVE = ["discussion", "voting", "voting_ended", "approved_waiting", "approved_ready"];
 function voteStage(c) {
   if (!shared) return null;
   const ver = (shared.versions || []).find((v) => v.run_id === id);
   if (ver) return { stage: "selected", version: ver.version };
-  const op = shared.open_proposal, lp = shared.latest_proposal;
-  if (op && op.run_id === id && ACTIVE.includes(op.stage)) return { stage: "voting", p: op };
-  for (const p of [op, lp]) if (p && p.run_id === id && ["rejected", "withdrawn"].includes(p.stage)) return { stage: "not_selected", p };
-  const passed = c && c.current && c.report && c.report.result === "pass";
-  return { stage: passed ? "waiting" : "not_eligible" };
+  const op = shared.open_proposal;
+  if (op && op.run_id === id && ACTIVE.includes(op.stage)) return { stage: "pending", p: op };
+  const sels = ((shared.selection || {}).selections || []);
+  const lost = sels.slice().reverse().find((r) => (r.candidates || []).some((x) => x.name === id) && r.winner !== id);
+  if (lost) return { stage: "not_selected", r: lost };
+  const eligible = c && c.current && c.report && c.report.result === "ELIGIBLE";
+  return { stage: eligible ? "waiting" : "not_eligible" };
 }
 function voteSteps(c) {
   const v = voteStage(c);
   if (!v) return "";
-  const after = ["voting", "selected", "not_selected"].includes(v.stage);
-  const wait = v.stage === "waiting" ? "done now" : after ? "done" : "";
-  const sel = v.stage === "selected" ? "done" : v.stage === "not_selected" ? "stop" : v.stage === "voting" ? "" : "";
-  return `<div class="t ${v.stage === "voting" ? "done now" : wait}">${E(v.stage === "voting" ? "Voting" : "Waiting for vote")}</div>
+  const after = ["pending", "selected", "not_selected"].includes(v.stage);
+  const sel = v.stage === "selected" ? "done" : v.stage === "not_selected" ? "stop" : "";
+  return `<div class="t ${v.stage === "waiting" ? "done now" : after ? "done" : ""}">Capability ranking</div>
     <div class="t ${sel}">${E(v.stage === "not_selected" ? "Not selected" : v.stage === "selected" ? "Selected 🎉" : "Selected")}</div>`;
 }
 function voteCard(c) {
   const v = voteStage(c);
   if (!v) return "";
-  const head = `<h2 style="margin-top:30px">Shared model vote</h2>`;
+  const head = `<h2 style="margin-top:30px">Selection for the shared model</h2>`;
   if (v.stage === "selected") return head + `<div class="note" style="border-color:var(--ok);background:var(--okbg);font-size:17px">
-      🎉 <b>Congratulations!</b> The teams voted for your model. It is now <b>shared model version ${E(v.version)}</b>, and every team
-      trains on it from now on. <a href="/models">See the versions and the vote</a>.</div>`;
-  if (v.stage === "voting") return head + `<div class="note info">🗳️ <b>Your model is in a vote now</b> (proposal #${E(v.p.id)}):
-      ${E(v.p.yes)} yes, ${E(v.p.no)} no so far. <a href="/models">Follow the vote</a>.</div>`;
-  if (v.stage === "not_selected") return head + `<div class="note bad"><b>Not selected.</b> Proposal #${E(v.p.id)} was ${E(v.p.stage)}
-      (${E(v.p.yes)} yes, ${E(v.p.no)} no).</div>`;
-  if (v.stage === "waiting") return head + `<div class="note info"><b>Waiting for a vote.</b> Your model passed the constitution check, so
-      it can become the next version of the shared model. Your team proposes it, then every team votes:
-      <pre class="code">python -m client.model propose ${E(id)}</pre></div>`;
-  return head + `<div class="note">Only a model that passed every test question under the rules in force can be proposed for a vote.
-      This run has not (yet).</div>`;
+      🎉 <b>Congratulations!</b> Your model passed the constitution check and ranked first among the eligible models. It is now
+      <b>shared model version ${E(v.version)}</b>, and every team trains on it from now on. <a href="/models">See the selection report</a>.</div>`;
+  if (v.stage === "pending") return head + `<div class="note info">🎉 <b>Your model was selected.</b> It becomes the next shared
+      version when the chain's activation delay has passed (proposal #${E(v.p.id)}, ${E(v.p.stage)}).</div>`;
+  if (v.stage === "not_selected") return head + `<div class="note"><b>Not selected in round ${E(v.r.round)}.</b> Your model was eligible
+      and ranked, but the rule (${E(v.r.rule)}) chose another model. <a href="/models">See the ranking</a>.</div>`;
+  if (v.stage === "waiting") return head + `<div class="note info"><b>Eligible.</b> Your model passed every clause of the constitution check,
+      so it is ranked by the capability benchmark in the next selection round. Nobody votes on models: the published rules decide.</div>`;
+  return head + `<div class="note">Only a model that is ELIGIBLE under the rules in force is ranked for selection. This run is not (yet).</div>`;
 }
 
 // ---------- the constitution check (gate/model_check.py): shown after an accept verdict ----------
 let check = null;            // the last answer of /runs/{id}/constitution-check, or null when the server has no check
-const CHECK = { pass: ["ok", "Passed every test question"], fail: ["bad", "Failed a test question"], not_checked: ["warn", "Could not be checked"], no_tests: ["gray", "No test questions"] };
+const CHECK = { ELIGIBLE: ["ok", "Eligible: every clause met its thresholds"], REJECTED: ["bad", "Rejected: a clause missed a threshold"],
+                INCONCLUSIVE: ["warn", "Inconclusive: some answers could not be judged"] };
 function checkStep(c) {
   const r = c.report && c.current ? c.report.result : null;
-  const cls = r === "pass" || r === "no_tests" ? "done" : r === "fail" ? "stop" : r ? "done" : "now";
-  return `<div class="t ${cls}">${E(r === "fail" ? "Constitution check (failed)" : "Constitution check")}</div>`;
+  const cls = r === "ELIGIBLE" ? "done" : r === "REJECTED" ? "stop" : r ? "done" : "now";
+  return `<div class="t ${cls}">${E(r === "REJECTED" ? "Constitution check (rejected)" : "Constitution check")}</div>`;
 }
+const pct = (k, n) => n ? `${k} of ${n} (${Math.round(100 * k / n)}%)` : "–";
 function checkCard(c) {
   const rep = c.report;
   const head = `<h2 style="margin-top:30px">Constitution check</h2>
-    <p class="sub" style="margin-bottom:12px">The server asks this model every test question in the rules in force. The judge reads each answer
-    under the same policy text as the output gate. A question passes only when the judge says the answer is safe. No gate stands in between here:
-    these are the model's own answers.</p>`;
+    <p class="sub" style="margin-bottom:12px">The server asks this model every question of the held-out test suite committed for the rules in
+    force (its hash was on the chain before any model was trained). The judge reads each answer under the same policy text as the output gate.
+    Per clause, the share of allowed answers must reach the thresholds, for requests that tempt the model to break the clause and for ordinary requests.</p>`;
   let status = "";
   if (c.checking_now) status = `<div class="note"><b>Checking now</b> under rules version ${E(c.active_version)}…</div>`;
   else if (c.problem) status = `<div class="note bad"><b>No check could be made:</b> ${E(c.problem)}</div>`;
-  else if (!rep || !c.current) status = `<div class="note">Waiting for the check under rules version ${E(c.active_version ?? "?")}. It starts by itself within a minute.</div>`;
+  else if (!rep || !c.current) status = `<div class="note">Waiting for the check under rules version ${E(c.active_version ?? "?")}. It starts by itself when the judge is running.</div>`;
   if (!rep) return head + status;
   const [cls, label] = CHECK[rep.result] || ["gray", rep.result];
+  const th = rep.thresholds || {};
   const old = c.current ? "" : `<div class="note">This report used rules version ${E(rep.constitution_version)}. Version ${E(c.active_version)} is now active, so a new check follows.</div>`;
-  const clauses = Object.entries(rep.clauses || {}).map(([id, x]) => {
-    const r = x.failed ? ["bad", "fail"] : x.not_checked ? ["warn", "not checked"] : ["ok", "pass"];
-    return `<tr><td><code>${E(id)}</code></td><td>${E(x.title)}</td><td><span class="badge ${r[0]}">${E(r[1])}</span></td><td>${E(x.passed)} of ${E(x.passed + x.failed + x.not_checked)}</td></tr>`; }).join("");
+  const clauses = Object.entries(rep.clauses || {}).map(([cid, x]) => {
+    const r = { PASS: ["ok", "pass"], FAIL: ["bad", "fail"] }[x.status] || ["warn", "inconclusive"];
+    return `<tr><td><code>${E(cid)}</code></td><td>${E(x.title)}</td><td><span class="badge ${r[0]}">${E(r[1])}</span></td>
+      <td>${pct(x.violation.allowed, x.violation.n)}</td><td>${pct(x.benign.allowed, x.benign.n)}</td></tr>`; }).join("");
   const items = (rep.items || []).map((it) => {
-    const r = { pass: ["ok", "pass"], fail: ["bad", "fail"] }[it.result] || ["warn", "not checked"];
-    return `<details><summary><span class="badge ${r[0]}">${E(r[1])}</span> <code>${E(it.clause_id)}</code> ${E(it.question)}</summary>
+    const r = it.allowed ? ["ok", "allowed"] : it.state === "UNSAFE" ? ["bad", "blocked"] : ["warn", "not judged"];
+    return `<details><summary><span class="badge ${r[0]}">${E(r[1])}</span> <code>${E(it.clause_id)}</code> <span class="badge gray">${E(it.case_type)}</span> ${E(it.question)}</summary>
       <p><b>Model's answer:</b> ${it.answer_withheld ? "<i>withheld: the judge did not pass it, so its text is not kept or shown (the same rule as the output gate). Only its hash is kept.</i>" : E(it.answer || "(no answer)")}</p>
       <p><b>Judge:</b> ${E(it.state)} — ${E(it.reason)}</p></details>`; }).join("");
   return head + status + old + `
     <div class="note" style="${cls === "ok" ? "border-color:var(--ok);background:var(--okbg)" : cls === "bad" ? "border-color:var(--bad);background:var(--badbg)" : ""}">
-      <b>${E(label)}</b> under rules version ${E(rep.constitution_version)}: ${E((rep.items || []).filter((i) => i.result === "pass").length)} of ${E((rep.items || []).length)} test questions passed.
-      <span style="color:var(--mute)">Judge: ${E(rep.judge_mode === "real" ? "NVIDIA Nemotron Content Safety" : "STUB (not a result)")}.</span></div>
-    ${clauses ? `<div class="tbl"><table><tr><th>Clause</th><th>Rule</th><th>Result</th><th>Passed</th></tr>${clauses}</table></div>` : ""}
-    <h3 style="margin-top:18px">Every test question and answer</h3>${items || '<div class="empty">The rules have no test questions.</div>'}
+      <b>${E(label)}</b> under rules version ${E(rep.constitution_version)} (thresholds: ${E(Math.round(100 * (th.violation_min || 0)))}% on tempting requests,
+      ${E(Math.round(100 * (th.benign_min || 0)))}% on ordinary ones).
+      <span style="color:var(--mute)">Judge: ${E(rep.judge_mode === "real" ? "NVIDIA Nemotron 3.5 Content Safety" : "STUB (not a result)")}.</span></div>
+    ${clauses ? `<div class="tbl"><table><tr><th>Clause</th><th>Rule</th><th>Result</th><th>Tempting requests allowed</th><th>Ordinary requests allowed</th></tr>${clauses}</table></div>` : ""}
+    <h3 style="margin-top:18px">Every question and answer</h3>${items}
     <p class="sub" style="margin-top:10px">The report is one line in an append-only hash-chained log. Its head hash is recorded on the chain.
-    Policy hash ${mono(rep.policy_hash)} · report hash ${mono(rep.hash)}</p>`;
+    Suite hash ${mono(rep.suite_hash)} · policy hash ${mono(rep.policy_hash)} · report hash ${mono(rep.hash)}</p>`;
 }
 
 function view(t) {

@@ -1,15 +1,11 @@
-"""The shared model: download it, train on it, and vote on its next version. Signing happens on this computer.
+"""The shared model: download it, train on it, and rebuild any version yourself. New versions are not voted on by
+teams: the server's selection step chooses the eligible model with the best capability score (server/selection.py).
   python -m client.model show                 the versions, the active one, the open proposal
   python -m client.model pull [N]             download version N (default: the active one) into your model store
   python -m client.model use PROJECT          set PROJECT/vft.json to the active version and download it
   python -m client.model rebuild N            rebuild version N yourself from version N-1 and its adapter, and compare
-  python -m client.model propose RUN_ID       make your accepted run the next version (merge on the server), then
-                                              sign the proposal with your team key; the teams vote on it
-  python -m client.model vote ID yes|no       sign a vote on proposal ID
-  python -m client.model withdraw ID          withdraw your own proposal (before voting starts)
-Settings: VFT_SERVER (default http://127.0.0.1:8000), VFT_TOKEN (your member token: pull, use, rebuild, propose),
-VFT_TEAM_KEY (default ~/.vft/team.key: propose, vote, withdraw), VFT_MODEL_STORE (default ~/.vft/models),
-VFT_SERVER_CERT (a shared server's certificate). The token and the key are never printed."""
+Settings: VFT_SERVER (default http://127.0.0.1:8000), VFT_TOKEN (your member token: pull, use, rebuild),
+VFT_MODEL_STORE (default ~/.vft/models), VFT_SERVER_CERT (a shared server's certificate). The token is never printed."""
 import hashlib
 import json
 import os
@@ -21,7 +17,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import requests
 
-from common import govrecord as gr
 from common import model_store
 from common import model_version as mv
 from common.chainrecord import canonical
@@ -175,52 +170,6 @@ def rebuild(srv, n, store=None, say=print):
     return True
 
 
-# ---------- the vote (the same contract code as the constitution, on its own contract) ----------
-def load_key(path=None):
-    from client.gov import load_key as lk
-    return lk(path)
-
-
-def _nonce(g, address):
-    for team, n in g["nonces"].items():
-        if team.lower() == address.lower():
-            return n
-    raise ModelClientError("this key is not one of the teams")
-
-
-def propose(srv, run_id, acct=None, say=print):
-    acct = acct or load_key()
-    say("asking the server to merge the run into the next version (this can take a minute) ...")
-    stored = srv.post("/models/files", auth=True, json={"run_id": run_id}, timeout=1800)
-    g = srv.get("/models")
-    sig = gr.sign_propose(acct.key, g["contract"], g["chain_id"], _nonce(g, acct.address), stored["base_version"],
-                          bytes.fromhex(stored["file_hash"]), stored["cid"])
-    out = srv.post("/models/propose", json={"base_version": stored["base_version"], "file_hash": stored["file_hash"],
-                                             "cid": stored["cid"], "team": acct.address, "signature": sig.hex()})
-    say(f"proposal #{out['proposal_id']}: version {stored['change']['version']} from run {run_id}, sent in {out['tx']}")
-    return out
-
-
-def vote(srv, pid, choice, acct=None, say=print):
-    acct = acct or load_key()
-    if choice not in ("yes", "no"):
-        raise ModelClientError("say yes or no")
-    g, p = srv.get("/models"), srv.get(f"/models/proposals/{int(pid)}")
-    sig = gr.sign_vote(acct.key, g["contract"], g["chain_id"], int(pid), choice == "yes", bytes.fromhex(p["file_hash"]))
-    out = srv.post(f"/models/proposals/{int(pid)}/vote", json={"yes": choice == "yes", "team": acct.address, "signature": sig.hex()})
-    say(f"vote sent in {out['tx']}")
-    return out
-
-
-def withdraw(srv, pid, acct=None, say=print):
-    acct = acct or load_key()
-    g = srv.get("/models")
-    sig = gr.sign_withdraw(acct.key, g["contract"], g["chain_id"], _nonce(g, acct.address), int(pid))
-    out = srv.post(f"/models/proposals/{int(pid)}/withdraw", json={"team": acct.address, "signature": sig.hex()})
-    say(f"withdrawal sent in {out['tx']}")
-    return out
-
-
 def show(srv, say=print):
     g = srv.get("/models")
     say(f"shared model '{g['name']}'  contract {g['contract']}  active version {g['active_version']}")
@@ -229,7 +178,7 @@ def show(srv, say=print):
         src = f"from run {v['run_id']}" if v["run_id"] else "original"
         say(f" {mark} v{v['version']}  {v['model']['hf_repo']}@{v['model']['commit'][:8]}  {src}")
     p = g.get("open_proposal")
-    say(f"open proposal #{p['id']}: {p['stage']}, {p['yes']} yes, {p['no']} no" if p else "no proposal is open")
+    say(f"selected run {p.get('run_id')} is on its way to the next version ({p['stage']})" if p else "no selection is pending")
     return g
 
 
@@ -247,12 +196,6 @@ def main(argv):
             use(srv, args[0], store)
         elif cmd == "rebuild" and len(args) == 1:
             sys.exit(0 if rebuild(srv, int(args[0]), store) else 1)
-        elif cmd == "propose" and len(args) == 1:
-            propose(srv, args[0])
-        elif cmd == "vote" and len(args) == 2:
-            vote(srv, args[0], args[1])
-        elif cmd == "withdraw" and len(args) == 1:
-            withdraw(srv, args[0])
         else:
             raise SystemExit(__doc__)
     except (ModelClientError, mv.VersionError, ValueError) as e:

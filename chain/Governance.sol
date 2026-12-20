@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-/// The constitution's versions, changed only by signed team votes.
+/// The constitution's versions, changed only by signed member votes. A member is a team, or a governance caucus.
+/// The decision rule is fixed at deployment: the default (two thirds of the votes cast, with at least half the members
+/// voting) or unanimous (every member votes yes; used for the two CCAI-derived caucuses, where any no or any missing
+/// vote stops the proposal).
 /// The constructor seeds the teams and version 1 in one transaction (the start is centralised: the deployer chooses them).
 /// After that nobody has special power: there is no owner, no upgrade, no selfdestruct, and the team list never changes.
 /// Teams sign; anyone may send the transaction (the server only relays and pays gas). The contract checks every signature.
@@ -43,6 +46,7 @@ contract Governance {
     uint64 public immutable discussionSeconds;
     uint64 public immutable votingSeconds;
     uint64 public immutable activationDelay;
+    bool public immutable unanimous;
 
     address[] private teamList;
     mapping(address => bool) public isTeam;
@@ -62,8 +66,10 @@ contract Governance {
     event Finished(uint256 indexed proposalId, bool approved, uint32 yes, uint32 no);
     event Anchored(bytes32 indexed kind, bytes32 hash, string cid, uint64 at);
 
-    constructor(address[] memory teams_, bytes32 v1Hash, string memory v1Cid, uint64 discussion, uint64 voting, uint64 delay) {
-        require(teams_.length >= 3 && teams_.length <= 50, "3 to 50 teams");
+    constructor(address[] memory teams_, bytes32 v1Hash, string memory v1Cid, uint64 discussion, uint64 voting, uint64 delay,
+                bool unanimous_) {
+        if (unanimous_) require(teams_.length >= 1 && teams_.length <= 50, "1 to 50 members");
+        else require(teams_.length >= 3 && teams_.length <= 50, "3 to 50 teams");
         require(v1Hash != bytes32(0) && bytes(v1Cid).length > 0, "version 1 is missing");
         require(discussion > 0 && voting > 0, "durations must be above 0");
         for (uint256 i = 0; i < teams_.length; i++) {
@@ -76,6 +82,7 @@ contract Governance {
         discussionSeconds = discussion;
         votingSeconds = voting;
         activationDelay = delay;
+        unanimous = unanimous_;
         activeVersion = 1;
         versions[1] = Version(v1Hash, v1Cid, 0, uint64(block.timestamp));
         emit VersionActivated(1, 0, v1Hash, v1Cid, uint64(block.timestamp));
@@ -159,8 +166,9 @@ contract Governance {
         require(p.status == PROPOSED, "the proposal is not open");
         require(block.timestamp >= p.votingEnds, "voting has not ended");
         uint256 cast = uint256(p.yes) + uint256(p.no);
-        bool quorum = cast * 2 >= teamList.length;
-        bool approved = quorum && cast > 0 && uint256(p.yes) * 3 >= cast * 2;
+        bool approved;
+        if (unanimous) approved = uint256(p.yes) == teamList.length;
+        else approved = cast * 2 >= teamList.length && cast > 0 && uint256(p.yes) * 3 >= cast * 2;
         if (approved) {
             p.status = APPROVED;
             p.approvedAt = uint64(block.timestamp);

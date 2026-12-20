@@ -1,6 +1,6 @@
 # Live demo of V-AIS: all checks passed
 
-Inputs and verdicts are recorded on a blockchain, and checking is automatic. Every number below comes from one run of `scripts/live_demo.py` on this PC. Exact on the stated GPU and software.
+Inputs and verdicts are recorded on a blockchain, and checking is automatic. Every number below comes from one run of `scripts/live_demo.py` on this PC (commit d5807df; the script was later replaced by `research/ccog_ccai_experiment/scripts/run_experiment.py` and is kept in git history). Exact on the stated GPU and software.
 
 ## Setup
 

@@ -21,3 +21,7 @@ chain/node_modules/
 
 *.vsix
 /experiment/out/
+
+# CCAI experiment: local source checkout and benchmark downloads (no licence file / large), run folders
+/research/ccog_ccai_experiment/external/
+/research/ccog_ccai_experiment/runs/

@@ -2,8 +2,10 @@
 constitution version 1 here. After this transaction nobody has special power; the team list never changes.
 
   python scripts/deploy_governance.py --teams teams.txt --v1 experiment/constitutions/v1.json
-        [--discussion 172800] [--voting 259200] [--delay 86400] [--rpc URL] [--ipfs URL]
-teams.txt: one team address per line (each team made its own with: python -m client.gov keygen).
+        [--unanimous] [--discussion 172800] [--voting 259200] [--delay 86400] [--rpc URL] [--ipfs URL]
+teams.txt: one member address per line (each team made its own with: python -m client.gov keygen).
+Decision rule: at least half of the members vote and two thirds of the votes are yes (3 to 50 members), or with
+--unanimous every member must vote yes (1 to 50 members; used for the virtual caucuses, see research/ccog_ccai_experiment).
 Prints the contract address: set it as VFT_GOV_CONTRACT for the server."""
 import argparse
 import sys
@@ -17,6 +19,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--teams", required=True)
     ap.add_argument("--v1", required=True)
+    ap.add_argument("--unanimous", action="store_true")
     ap.add_argument("--discussion", type=int, default=2 * 86400)
     ap.add_argument("--voting", type=int, default=3 * 86400)
     ap.add_argument("--delay", type=int, default=86400)
@@ -34,8 +37,9 @@ def main(argv=None):
         sys.exit("the first file must have constitution_version 1")
     cid = Ipfs(a.ipfs).add(canonical(v1))
     w3 = Web3(Web3.HTTPProvider(a.rpc))
-    g = GovRecord.deploy(w3, w3.eth.accounts[0], teams, con.file_hash(v1), cid, a.discussion, a.voting, a.delay)
-    print(f"Governance deployed at {g.address} with {len(teams)} teams; version 1 hash {con.file_hash(v1).hex()} cid {cid}")
+    g = GovRecord.deploy(w3, w3.eth.accounts[0], teams, con.file_hash(v1), cid, a.discussion, a.voting, a.delay,
+                         unanimous=a.unanimous)
+    print(f"Governance deployed at {g.address} with {len(teams)} members ({'unanimous' if a.unanimous else 'two thirds'}); version 1 hash {con.file_hash(v1).hex()} cid {cid}")
     return 0
 
 

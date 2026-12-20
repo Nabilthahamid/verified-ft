@@ -1,43 +1,24 @@
-"""The shared-model routes, added only when VFT_MODEL_CONTRACT is set. Teams sign with client/model.py.
-Reading the versions is open to everyone. Downloading model files needs a member token, like every run route."""
+"""The shared-model routes, added only when VFT_MODEL_CONTRACT is set. New versions come from the selection step
+(server/selection.py), not from team votes, so there is no propose or vote route here.
+Reading the versions and the selection reports is open to everyone. Downloading model files needs a member token."""
 import os
 
 from fastapi import Request
 from fastapi.responses import FileResponse, Response
 
-from server.errors import HttpError
-from server.gov_routes import _id, _json
+from server.gov_routes import _id
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 
-def add_model_routes(app, models, check_user, token_of, wants_page, page):
-    @app.post("/models/files")
-    async def model_file(request: Request):
-        check_user(request)
-        body = await _json(request, limit=2_000)
-        run_id = body.get("run_id") if isinstance(body, dict) else None
-        if not isinstance(run_id, str):
-            raise HttpError(400, "send {run_id}")
-        return models.prepare(run_id, token_of(request))
-
-    @app.post("/models/propose")
-    async def model_propose(request: Request):
-        return models.propose(await _json(request))
-
-    @app.post("/models/proposals/{pid}/vote")
-    async def model_vote(pid: str, request: Request):
-        return models.vote(_id(pid), await _json(request))
-
-    @app.post("/models/proposals/{pid}/withdraw")
-    async def model_withdraw(pid: str, request: Request):
-        return models.withdraw(_id(pid), await _json(request))
-
+def add_model_routes(app, models, check_user, token_of, wants_page, page, selection=None):
     @app.get("/models")
     def model_overview(request: Request):
         if wants_page(request):
             return page("models.html")
-        return models.overview()
+        out = models.overview()
+        out["selection"] = selection.overview() if selection is not None else None
+        return out
 
     @app.get("/models/versions")
     def model_versions():

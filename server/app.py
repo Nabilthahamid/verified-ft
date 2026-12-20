@@ -37,7 +37,8 @@ async def read_limited(f: UploadFile, limit: int):
     return data
 
 
-def create_app(service: Service, background=True, signup=None, governance=None, gate=None, models=None, checker=None):
+def create_app(service: Service, background=True, signup=None, governance=None, gate=None, models=None, checker=None,
+               selection=None):
     @asynccontextmanager
     async def lifespan(app):
         if background:
@@ -240,7 +241,8 @@ def create_app(service: Service, background=True, signup=None, governance=None, 
         add_check_route(app, checker, lambda request: service._user(token_of(request)))
     if models:
         from server.model_routes import add_model_routes
-        add_model_routes(app, models, lambda request: service._user(token_of(request)), token_of, wants_page, page)
+        add_model_routes(app, models, lambda request: service._user(token_of(request)), token_of, wants_page, page,
+                         selection)
     return app
 
 

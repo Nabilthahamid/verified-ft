@@ -1,5 +1,6 @@
-"""The shared model: votes on versions (server/model_gov.py), the routes, the client (client/model.py), and the whole
-loop end to end: train on version 1 -> accepted -> proposed -> voted -> version 2 -> downloaded -> trained -> accepted.
+"""The shared model: versions on the model contract (server/model_gov.py), the routes, the client (client/model.py),
+and the whole loop end to end: train on version 1 -> accepted -> selected (the selection key proposes and approves) ->
+version 2 -> downloaded -> trained -> accepted. The selection rule itself is tested in tests/test_selection.py.
 Real pieces: the client, the HTTP server, the replay (in the jail on Windows), the trainer of the project template on a
 tiny model. Stand-ins: an in-memory chain and IPFS. Test team keys are made here and never saved."""
 import hashlib, json, os, shutil, sys, tempfile, threading, time, unittest
@@ -23,6 +24,7 @@ from server.errors import HttpError
 from server.ipfs import MemoryIpfs
 from server.model_gov import ModelGovernance, accepted_run
 from server.model_routes import make
+from server.selection import Selection, selector_key
 from tests.govtools import DISC, VOTE, DELAY
 from tests.test_model_version import lora, tiny_model
 from tests.test_project import TEMPLATE, plain_runner
@@ -31,10 +33,10 @@ from tests.test_server import Base, free_port
 ROOT_REPO, ROOT_COMMIT = "local/tiny", "1" * 40
 
 
-def deploy(w3, ipfs, v1, teams):
+def deploy(w3, ipfs, v1, teams, unanimous=False):
     body = canonical(v1)
     return GovRecord.deploy(w3, w3.eth.accounts[0], [k.address for k in teams], bytes.fromhex(mv.manifest_hash(v1)),
-                            ipfs.add(body), DISC, VOTE, DELAY)
+                            ipfs.add(body), DISC, VOTE, DELAY, unanimous=unanimous)
 
 
 def vote_through(w3, models, keys, pid, file_hash, lock=None):
@@ -231,11 +233,13 @@ class EndToEnd(Base):
         cls.svc.models = cls.store
         if not appcontainer.available():
             cls.svc.runner = plain_runner
-        cls.keys = [Account.create() for _ in range(3)]
+        master = os.urandom(32)                                   # a test master key, never saved
+        selector = Account.from_key(selector_key(master))
         cls.v1 = mv.first("tiny-line", ROOT_REPO, ROOT_COMMIT, cls.v1_dir)
         with cls.svc.chain_lock:
-            gov = deploy(cls.rec.w3, cls.ipfs, cls.v1, cls.keys)
+            gov = deploy(cls.rec.w3, cls.ipfs, cls.v1, [selector], unanimous=True)
         cls.models = make(cls.svc, gov)
+        cls.selection = Selection(cls.models, None, os.path.join(cls.root, "selection"), master, [], None)
         port = free_port()
         cls.server2 = uvicorn.Server(uvicorn.Config(create_app(cls.svc, background=False, models=cls.models), port=port,
                                                     log_level="error"))
@@ -285,21 +289,12 @@ class EndToEnd(Base):
         p1 = self.project({"hf_repo": ROOT_REPO, "commit": ROOT_COMMIT})
         run1, said = self.train(p1, a, self.store)
         self.assertEqual(self.accept(run1, a), "accept", said)
-        # 2. only the owner may turn the run into a proposal; then the teams vote it in
-        with self.assertRaises(cm.ModelClientError):
-            cm.propose(srv_b, run1, acct=self.keys[1], say=lambda *_: None)
-        out = cm.propose(srv_a, run1, acct=self.keys[0], say=lambda *_: None)
-        pid = out["proposal_id"]
-        with self.svc.chain_lock:
-            advance(self.rec.w3, DISC + 1)
-        for k in self.keys:
-            cm.vote(srv_b, pid, "yes", acct=k, say=lambda *_: None)
-        for wait in (VOTE + 1, DELAY + 1):
-            with self.svc.chain_lock:
-                advance(self.rec.w3, wait)
-            self.models.tick()
+        # 2. the selection key proposes the selected run and approves it (the only member, unanimous rule)
+        self.assertEqual(requests.post(f"{self.url}/models/propose", json={}, timeout=10).status_code, 404)  # no team route
+        self.select(run1)
         g = cm.show(anon, say=lambda *_: None)
         self.assertEqual(g["active_version"], 2)
+        self.assertEqual(g["versions"][-1]["run_id"], run1)
         # 3. version 1 can no longer be trained on this server
         run_old, said = self.train(self.project({"hf_repo": ROOT_REPO, "commit": ROOT_COMMIT}), b, self.store)
         self.assertIn("client.model use", said)
@@ -316,15 +311,25 @@ class EndToEnd(Base):
         run2, said = self.train(p2, b, fresh)
         self.assertIn("saved and checked", said)
         self.assertEqual(self.accept(run2, b), "accept", said)
-        # 6. anyone with a token can rebuild version 2 from version 1 and the voted adapter and get the same files
+        # 6. anyone with a token can rebuild version 2 from version 1 and the selected adapter and get the same files
         self.assertTrue(cm.rebuild(srv_b, 2, os.path.join(self.root, "b-store-3"), say=lambda *_: None))
         # 7. run 1 was trained on version 1, so it cannot become version 3
-        with self.assertRaises(cm.ModelClientError) as e:
-            cm.propose(srv_a, run1, acct=self.keys[0], say=lambda *_: None)
-        self.assertIn("409", str(e.exception))
+        with self.assertRaises(HttpError) as e:
+            self.selection.propose(run1)
+        self.assertEqual(e.exception.status, 409)
         # 8. team B's run on version 2 becomes version 3
-        out = cm.propose(srv_b, run2, acct=self.keys[1], say=lambda *_: None)
-        self.assertEqual(out["proposal_id"], 2)
+        self.select(run2)
+        self.assertEqual(cm.show(anon, say=lambda *_: None)["active_version"], 3)
+
+    def select(self, run_id):
+        out = self.selection.propose(run_id)
+        with self.svc.chain_lock:
+            advance(self.rec.w3, DISC + 1)
+        self.selection.approve(out["proposal_id"])
+        for wait in (VOTE + 1, DELAY + 1):
+            with self.svc.chain_lock:
+                advance(self.rec.w3, wait)
+            self.models.tick()
 
 
 if __name__ == "__main__":

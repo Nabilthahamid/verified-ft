@@ -1,4 +1,4 @@
-"""LoRA training for the shared model (Qwen2.5-0.5B-Instruct or a later voted version). Each example is written in the
+"""LoRA training for the shared model (Qwen2.5-0.5B-Instruct or a later selected version). Each example is written in the
 model's own chat format, the same format the served model is asked in. Keep these rules, or the replay cannot match:
   * the base model is the folder in VFT_BASE_MODEL
   * all randomness comes from VFT_SEED

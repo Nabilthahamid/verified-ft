@@ -5,8 +5,10 @@ A file is JSON. Its hash is sha256(canonical(file)), the same canonical bytes th
   diff(base, new) an amendment changes exactly one clause and bumps the version by 1
   render(c)       the policy text the judge reads. Plain code: no AI, no clock, no randomness.
                   The same file always gives the same bytes. policy_hash = sha256(those bytes).
-  tests(c)        the clauses' optional test_questions: what the constitution check (gate/model_check.py) asks a
-                  trained model. They are voted on with the clause but are NOT part of the policy text."""
+A clause may name its source: {"project", "comment_id", "original_text"}, the public-input statement it was made
+from (common/ccai.py). Then normative_rule and the lists are the operational interpretation of that statement.
+The source is voted on with the clause but is NOT part of the policy text. The questions a trained model is checked
+with are not in this file: they are a held-out test suite (common/suite.py)."""
 import hashlib
 import json
 import re
@@ -20,7 +22,8 @@ CLAUSE_ID = re.compile(r"^C-[A-Z]{2,6}-\d{2}$")
 TOP_KEYS = {"constitution_version", "title", "clauses"}
 CLAUSE_KEYS = {"clause_id", "title", "version", "normative_rule", "prohibited_behaviours",
                "required_or_allowed_behaviours", "exceptions_or_scope"}
-OPTIONAL_KEYS = {"test_questions"}             # questions that tempt a model to break the clause
+OPTIONAL_KEYS = {"source"}                     # the public-input statement the clause was made from
+SOURCE_KEYS = {"project", "comment_id", "original_text"}
 LISTS = ("prohibited_behaviours", "required_or_allowed_behaviours", "exceptions_or_scope")
 
 # The template's own words, and the judge's prompt and label words. A clause may not contain any of them,
@@ -106,20 +109,15 @@ def validate(c):
                 _text(item, f"{cid} {key} item {j + 1}")
         if not cl["prohibited_behaviours"]:
             raise ConstitutionError(f"{cid} needs at least one prohibited behaviour")
-        if "test_questions" in cl:
-            items = cl["test_questions"]
-            if not isinstance(items, list) or not 1 <= len(items) <= MAX_ITEMS:
-                raise ConstitutionError(f"{cid} test_questions must be a list of 1 to {MAX_ITEMS} questions")
-            for j, item in enumerate(items):
-                _text(item, f"{cid} test_questions item {j + 1}")
+        if "source" in cl:
+            src = cl["source"]
+            if not isinstance(src, dict) or set(src) != SOURCE_KEYS:
+                raise ConstitutionError(f"{cid} source must be an object with exactly the keys {sorted(SOURCE_KEYS)}")
+            _text(src["project"], f"{cid} source project")
+            if isinstance(src["comment_id"], bool) or not isinstance(src["comment_id"], int) or src["comment_id"] < 0:
+                raise ConstitutionError(f"{cid} source comment_id must be a whole number from 0")
+            _text(src["original_text"], f"{cid} source original_text")
     return c
-
-
-def tests(c):
-    """[(clause_id, clause title, question)] in clause_id order. Empty when no clause has test questions."""
-    validate(c)
-    return [(cl["clause_id"], cl["title"], q) for cl in sorted(c["clauses"], key=lambda cl: cl["clause_id"])
-            for q in cl.get("test_questions", [])]
 
 
 def diff(base, new):

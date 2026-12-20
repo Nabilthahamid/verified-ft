@@ -8,20 +8,20 @@
 VFT.chrome("/runs");
 const app = document.getElementById("app"), E = VFT.esc;
 const results = {};                                   // run_id -> accept / reject, fetched once for finished verdicts
-let shared = { versions: {}, voting: null };          // from the model contract: run_id -> version chosen by the teams
+let shared = { versions: {}, voting: null };          // from the model contract: run_id -> version chosen by the selection rules
 
 // Congratulations: one of my runs became a version of the shared model. Read from the chain, nothing is stored.
 function congrats() {
   return list.filter((r) => shared.versions[r.run_id] && !localStorage.getItem(`vft_seen_${r.run_id}`)).map((r) =>
-    `<div class="note" style="border-color:var(--ok);background:var(--okbg);font-size:16px">🎉 <b>Congratulations!</b> The teams voted for your model.
+    `<div class="note" style="border-color:var(--ok);background:var(--okbg);font-size:16px">🎉 <b>Congratulations!</b> Your model passed the constitution check and was selected.
      Run <a href="/runs/${E(r.run_id)}"><code>${E(r.run_id.slice(0, 12))}…</code></a> is now <b>shared model version ${E(shared.versions[r.run_id])}</b>,
-     and every team trains on it. <a href="/models">See the vote</a> · <a href="#" data-seen="${E(r.run_id)}">hide</a></div>`).join("") +
+     and every team trains on it. <a href="/models">See the selection report</a> · <a href="#" data-seen="${E(r.run_id)}">hide</a></div>`).join("") +
     list.filter((r) => shared.voting === r.run_id).map((r) =>
-    `<div class="note info">🗳️ Your model from run <a href="/runs/${E(r.run_id)}"><code>${E(r.run_id.slice(0, 12))}…</code></a> is in a vote now. <a href="/models">Follow the vote</a>.</div>`).join("");
+    `<div class="note info">🎉 Your model from run <a href="/runs/${E(r.run_id)}"><code>${E(r.run_id.slice(0, 12))}…</code></a> was selected and becomes the next shared version shortly. <a href="/models">See the selection</a>.</div>`).join("");
 }
 function tag(r) {
   if (shared.versions[r.run_id]) return ` <span class="badge ok">🎉 shared version ${E(shared.versions[r.run_id])}</span>`;
-  if (shared.voting === r.run_id) return ` <span class="badge warn">in a vote</span>`;
+  if (shared.voting === r.run_id) return ` <span class="badge warn">selected, activating</span>`;
   return "";
 }
 

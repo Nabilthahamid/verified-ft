@@ -16,7 +16,7 @@ STATUS = {0: "none", 1: "proposed", 2: "withdrawn", 3: "rejected", 4: "approved"
 STAGES = {0: "none", 1: "discussion", 2: "voting", 3: "voting_ended", 4: "withdrawn", 5: "rejected",
           6: "approved_waiting", 7: "approved_ready", 8: "activated"}
 TAGS = {k: Web3.keccak(text=f"V-AIS/governance/{k}") for k in ("propose", "vote", "withdraw")}
-ANCHOR_KINDS = ("audit", "experiment", "certificate", "checks")
+ANCHOR_KINDS = ("audit", "experiment", "certificate", "checks", "caucuses", "ballots", "suite", "selection")
 EVENTS = ("VersionActivated", "Proposed", "Voted", "Withdrawn", "Finished", "Anchored")
 
 
@@ -79,10 +79,10 @@ class GovRecord:
         return self.w3.eth.chain_id
 
     @classmethod
-    def deploy(cls, w3, sender, teams, v1_hash: bytes, v1_cid: str, discussion, voting, delay):
+    def deploy(cls, w3, sender, teams, v1_hash: bytes, v1_cid: str, discussion, voting, delay, unanimous=False):
         b = _build()
         tx = w3.eth.contract(abi=b["abi"], bytecode=b["bytecode"]).constructor(
-            [Web3.to_checksum_address(t) for t in teams], v1_hash, v1_cid, discussion, voting, delay).transact({"from": sender})
+            [Web3.to_checksum_address(t) for t in teams], v1_hash, v1_cid, discussion, voting, delay, unanimous).transact({"from": sender})
         addr = w3.eth.wait_for_transaction_receipt(tx)["contractAddress"]
         return cls(w3, w3.eth.contract(address=addr, abi=b["abi"]), sender)
 
@@ -159,7 +159,8 @@ class GovRecord:
     def settings(self):
         f = self.c.functions
         return {"discussion_seconds": f.discussionSeconds().call(), "voting_seconds": f.votingSeconds().call(),
-                "activation_delay": f.activationDelay().call(), "team_count": f.teamCount().call()}
+                "activation_delay": f.activationDelay().call(), "team_count": f.teamCount().call(),
+                "unanimous": f.unanimous().call()}
 
     def now(self):
         return self.w3.eth.get_block("latest")["timestamp"]

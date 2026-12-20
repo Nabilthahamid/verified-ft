@@ -13,10 +13,11 @@ How to install and use it: [README.md](../README.md).
 | Web server and website | server | `server/` | checks tokens, locks projects, makes seeds, keeps the record, replays, shows everything read-only |
 | Replay jail | server | `sandbox/` | runs the user's locked code again in a Windows AppContainer: no network, writes only to its work folder |
 | Run record | server (local chain) | `chain/RunRecord.sol` | hashes of every step of every run; entries can only be added |
-| Governance | server (local chain) | `chain/Governance.sol` | the constitution and the shared-model versions, changed only by signed team votes |
+| Governance | server (local chain) | `chain/Governance.sol` | the constitution (changed by signed votes of its members: teams, or virtual caucuses in the thesis experiment) and the shared-model versions (changed only by the selection key, after a selection round) |
 | IPFS (Kubo) | server | `server/ipfs.py` | every file of a run, encrypted with a key per run |
 | Output gate | server | `gate/` | every answer of the served model is judged against the active constitution before it is shown |
-| Constitution check | server | `gate/model_check.py` | after an accept, the run's model answers each clause's test questions; the judge checks every answer (see [GOVERNANCE_AND_GATE.md](GOVERNANCE_AND_GATE.md)) |
+| Constitution check | server | `gate/model_check.py` | after an accept, the run's model answers the held-out suite committed for the active rules; per-clause thresholds give ELIGIBLE / REJECTED / INCONCLUSIVE (see [GOVERNANCE_AND_GATE.md](GOVERNANCE_AND_GATE.md)) |
+| Selection | server | `server/selection.py`, `common/capability.py` | ranks ELIGIBLE runs on 80 capability items, picks the winner by the published rule, proposes it with the selection key, anchors the certificate |
 
 One operator runs the server, the chain, IPFS and the checker. The chain and IPFS listen on the server PC only.
 
@@ -206,6 +207,7 @@ chain keeps the hashes for good.
 | `gate/` | the output gate: judge, strict reader, audit log, policy loader; the constitution check |
 | `chain/` | the two contracts and their compiled form |
 | `experiment/` | the experiment that shows a voted rule changes the gate's decisions |
+| `research/ccog_ccai_experiment/` | the thesis experiment: CCAI caucuses, constitution-gated selection, policy delta, report |
 | `templates/vft-project-template/` | the project a user starts from (Qwen2.5-0.5B-Instruct) |
 | `scripts/` | start the server, get the nodes, set up a client, deploy contracts, demos |
 | `extension/` | the VS Code extension |

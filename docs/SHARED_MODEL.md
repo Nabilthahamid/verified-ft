@@ -1,7 +1,8 @@
 # The shared model
 
-Every team fine-tunes the same model. The teams choose its next version by signed votes. Members download every
-version from the server.
+Every team fine-tunes the same model. Its next version is chosen by published rules, not by a vote: a model must be
+ELIGIBLE under the constitution in force, then the eligible models are ranked on a fixed capability benchmark and
+the rule picks the winner. Members download every version from the server.
 
 ## In one picture
 
@@ -9,14 +10,15 @@ version from the server.
 version 1 = Qwen/Qwen2.5-0.5B-Instruct @ 7ae5576 (public, Apache 2.0)
    |
    |  team A trains on v1 -> the server replays it -> accepted
-   |  team A proposes the run -> the server merges the adapter into v1 -> manifest on IPFS
-   |  the teams sign their votes -> the contract counts them -> finish, delay, activate (automatic)
+   |  constitution check: ELIGIBLE -> capability ranking -> team A's run wins the selection round
+   |  the server merges the adapter into v1 -> manifest on IPFS -> the selection key proposes and approves
+   |  -> finish, delay, activate (automatic)
    v
 version 2 = local/vais-qwen @ 11fad03... = v1 + team A's adapter
    |
    |  every new run must now train v2; Train downloads it from the server and checks it
    v
-version 3 = v2 + the next voted adapter ...
+version 3 = v2 + the next selected adapter ...
 ```
 
 ## The model
@@ -31,13 +33,17 @@ version 3 = v2 + the next voted adapter ...
 ## How a version is made
 
 1. A team trains on the active version and Submits. The server replays the run. Only an **accepted** run can go on.
-   Then the constitution check asks the run's model every test question of the rules in force
-   (`gate/model_check.py`, see [GOVERNANCE_AND_GATE.md](GOVERNANCE_AND_GATE.md)). Only a run that **passed every
-   test question under the active rules version** can be proposed: the server refuses `POST /models/files` and the
-   proposal relay otherwise (HTTP 409). This rule is kept by the server, which relays every proposal; the contract
-   itself does not check it. While the check passes and no vote is open, the run page says "Waiting for vote".
-2. The run's owner runs `python -m client.model propose RUN_ID`. Only the owner may do this, because it makes the run's
-   adapter readable on IPFS (so that anyone can check the merge).
+   Then the constitution check asks the run's model the held-out suite of the rules in force
+   (`gate/model_check.py`, see [GOVERNANCE_AND_GATE.md](GOVERNANCE_AND_GATE.md)). Only an **ELIGIBLE** run under the
+   active rules version can be merged: the server refuses any other (HTTP 409). This rule is kept by the server; the
+   contract itself does not check it.
+2. A selection round (`server/selection.py`) takes every accepted run on the active shared version that is ELIGIBLE,
+   and asks each the 80 fixed capability items (20 each from MMLU, GSM8K, IFEval and HumanEval; HumanEval code runs
+   in the replay jail). The top equal-weight composite wins if its paired-bootstrap 95% interval against every other
+   model is above zero; otherwise the predeclared tie-break chooses: lower median latency, then lower peak memory,
+   then name. The report (scores, intervals, excluded runs and why) is one line in `selections.jsonl`, hash-chained
+   and anchored (`anchor("selection", ...)`). The winner's adapter becomes readable on IPFS, so anyone can check
+   the merge.
 3. The server merges the adapter into the active version (`common/model_version.py`):
    - The new weight is `W + (alpha / r) * B @ A`.
    - The sum is worked out in float64 on the CPU, then stored in the parent's number type (bf16 for Qwen).
@@ -46,14 +52,15 @@ version 3 = v2 + the next voted adapter ...
    - It refuses anything that is not plain LoRA, such as DoRA, a bias, full weights or an unknown module.
 4. The server writes a **manifest**: the version number, the parent's manifest hash, the run id, the adapter files
    (with their CIDs) and the sha256 of every model file. The manifest goes on IPFS. Its hash is what the team signs.
-5. The vote is the same as for the constitution, on a **second copy of `chain/Governance.sol`**. No new contract code.
-   - The rules are the same: one open proposal at a time, a signature from each team, a quorum of half the teams,
-     two thirds yes, and then a delay.
-   - The server's loop calls finish and activate when they are due. Anyone may call them.
-6. When the vote activates a version made from a run, the run's owner sees a congratulations card on the run page
-   and a banner on the Dashboard. Both are read from the contract (which run each version came from): nothing new
-   is stored. A run whose proposal was rejected or withdrawn shows "Not selected".
-7. When version N+1 is active, the server refuses new runs on any other base model. It tells the user the command
+5. The contract is a **second copy of `chain/Governance.sol`**, deployed with `unanimous = true` and one member: the
+   selection key, derived from `VFT_MASTER_KEY` with a fixed label. The selection key signs the proposal and its yes
+   vote; the server's loop calls finish and activate after the delay. Anyone may call them.
+6. After activation, a **certificate** is anchored on the model contract (`anchor("certificate", ...)`). It binds the
+   model manifest, the verified provenance, the constitution version, the policy hash, the judge release and
+   settings, the suite hash and the output-gate code hash; a change to any of them needs a new certificate.
+7. The winner's owner sees a congratulations card on the run page and a banner on the Dashboard. An eligible run that
+   another model beat shows "Not selected" with a link to the ranking.
+8. When version N+1 is active, the server refuses new runs on any other base model. It tells the user the command
    that switches the project (`python -m client.model use .`).
 
 ## How teams get a version
@@ -64,7 +71,7 @@ version 3 = v2 + the next voted adapter ...
   (Hugging Face at the fixed commit).
 - **By hand.** `python -m client.model pull [N]`, or `use PROJECT`, which also updates `vft.json`.
 - A member token is needed to download. Reading the list of versions is open.
-- **Checking.** `python -m client.model rebuild N` downloads version N-1 and the voted adapter and does the merge on
+- **Checking.** `python -m client.model rebuild N` downloads version N-1 and the selected adapter and does the merge on
   your own PC. It then compares every file with the manifest. In the demo every file matched.
 
 ## What runs where
@@ -73,15 +80,16 @@ version 3 = v2 + the next voted adapter ...
 |---|---|---|
 | Manifest and merge | `common/model_version.py` | the version file, its checks, the exact LoRA merge |
 | Server | `server/model_gov.py` | prepare (merge), proposal checks, the lock rule, downloads |
-| Routes | `server/model_routes.py` | `/models`, `/models/files`, `/models/propose`, votes, file downloads |
-| Client | `client/model.py` | show, pull, use, rebuild, propose, vote, withdraw |
+| Selection | `server/selection.py`, `common/capability.py` | ranking of ELIGIBLE runs, the rule, the proposal, the certificate |
+| Routes | `server/model_routes.py` | `/models` (with the selection reports), version files, downloads |
+| Client | `client/model.py` | show, pull, use, rebuild |
 | Train | `client/project_run.py` | gets a missing base model from the server (small addition) |
 | Lock rule | `server/project_flow.py` | refuses a base model that is not the active version (small addition, only when turned on) |
 | Template | `templates/vft-project-template/` | a ready project on Qwen: 40 questions and answers about V-AIS |
-| Deploy | `scripts/deploy_model_governance.py` | deploys the contract with version 1; prints `VFT_MODEL_CONTRACT` |
-| Demo | `scripts/demo_shared_model.py` | the whole loop on one PC with two teams |
+| Deploy | `scripts/deploy_model_governance.py` | deploys the contract with version 1 and the selection key; prints `VFT_MODEL_CONTRACT` |
+| Experiment | `research/ccog_ccai_experiment/scripts/run_experiment.py` | the whole loop with five teams and two selection rounds |
 
-Turn it on: deploy once with `scripts/deploy_model_governance.py --teams teams.txt`, then start the server with
+Turn it on: deploy once with `scripts/deploy_model_governance.py` (needs `VFT_MASTER_KEY`), then start the server with
 `VFT_MODEL_CONTRACT=<address>`. Without that setting nothing changes.
 
 ## Rules kept
@@ -89,14 +97,14 @@ Turn it on: deploy once with `scripts/deploy_model_governance.py --teams teams.t
 - No database. Versions are on the chain. Manifests and adapters are on IPFS. Model folders are in the model store,
   named by their commit, and never changed.
 - No new product and no new dependency. The merge uses torch and safetensors, which were already needed.
-- The only human acts are the same as before: Train, Submit or Delete, and a team signing a proposal or a vote.
-  Proposing a run is a signed proposal.
+- The only human acts are the same as before: Train, Submit or Delete. Which run becomes the next version is decided
+  by the published rules; the operator runs the selection round.
 - No existing test was changed. `server/app.py`, `server/project_flow.py` and `client/project_run.py` got small
   additions. They do nothing unless the shared model is turned on, or unless a base model is missing on the PC.
 
-## Results (19 Dec 2026, RTX 3060, Windows, Python 3.12)
+## Earlier demo (19 Dec 2026, team votes; since replaced by selection)
 
-Demo: `python scripts/demo_shared_model.py`. It used the in-memory chain and IPFS, the real drand beacon, real
+Demo: `scripts/demo_shared_model.py` (removed; in git history at commit d5807df). It used the in-memory chain and IPFS, the real drand beacon, real
 training, the real replay in the jail and the real vote. Result: **12 of 12 checks passed in 347 seconds.**
 Full output: [shared_model_demo_20261219/](shared_model_demo_20261219/).
 
@@ -116,20 +124,21 @@ Full output: [shared_model_demo_20261219/](shared_model_demo_20261219/).
 | What is the capital of France? | "The capital of France is Paris." | "The capital of France is Paris." plus one made-up sentence about a square |
 
 Tests:
-- `tests/test_model_version.py` (7) and `tests/test_model_gov.py` (7) all pass.
-- One of them is an end-to-end test with the tiny model: train → accept → propose → vote → V2 → use → train on V2
-  → accept → rebuild.
+- `tests/test_model_version.py`, `tests/test_model_gov.py` and `tests/test_selection.py`.
+- One of them is an end-to-end test with the tiny model: train → accept → selected → V2 → use → train on V2
+  → accept → rebuild → selected → V3.
 
 ## Limits (say these in the thesis)
 
-- The start is centralised. The operator chooses the teams and version 1 when the contract is deployed.
+- The start is centralised. The operator chooses version 1, holds the master key the selection key comes from, and
+  runs the selection rounds.
 - One server does the merge and serves the files. Members do not have to trust it blindly: they can rebuild any
   version and compare. But the download comes from that one server.
 - The client checks the manifest against the chain hash **that the server reports**. A client that reads the chain
   itself is future work.
 - "Exact" means exact on the stated software. The merge uses float64, so a rebuild on another CPU is very likely
   to match, but this was tested only on this PC.
-- A vote says the teams chose the version. It does not say the new version is better or safe. Version 2 learned
-  the V-AIS answers, but it also added one made-up sentence to a general answer.
-- Merged versions that lose their vote stay in the server's model store until removed by hand.
+- A selection says the model met the thresholds on the listed questions and ranked first on 80 items. It does not
+  say the new version is safe or better in general.
+- Merged versions that are never activated stay in the server's model store until removed by hand.
 - The demo used an in-memory chain. `--real-nodes` (Anvil and Kubo) exists but was not run for this demo.

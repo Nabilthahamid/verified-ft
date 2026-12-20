@@ -4,9 +4,11 @@ Inputs and verdicts are recorded on a blockchain, and checking is automatic.
 
 A user fine-tunes a model on their own PC with one **Train** action in VS Code. Before training starts, the server
 locks the project (code, data, settings) and makes the random seed. Later the server runs the locked code again
-and compares the result. Teams vote on the rules (the *constitution*) and on the next version of the shared model.
-An output gate checks every answer of the served model against the active rules. After a run is accepted, a
-constitution check asks its model the test questions of every clause and shows the result on the run's page.
+and compares the result. The rules (the *constitution*) are versions on a contract, changed by signed votes of its
+members; in the thesis experiment the members are two virtual caucuses built from public CCAI input. An output gate
+checks every answer of the served model against the active rules. After a run is accepted, a constitution check asks
+its model a held-out test suite committed for the rules in force; only an ELIGIBLE model is ranked on a capability
+benchmark, and the published rule, not a vote, picks the next version of the shared model.
 
 How it works inside: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The two newer parts have their own pages:
 [docs/GOVERNANCE_AND_GATE.md](docs/GOVERNANCE_AND_GATE.md) (rules by vote, output gate) and
@@ -192,18 +194,20 @@ removed on the usual schedule, so copy any evidence you need.
   the graphics driver, so the jail is not a guarantee against a determined attacker. Use invite codes and give them
   only to people you trust.
 
-## See everything at once: the live demo
+## See everything at once: the thesis experiment
 
 ```
-.venv-server\Scripts\python scripts/live_demo.py
+.venv-server\Scripts\python -u research\ccog_ccai_experiment\scripts\run_experiment.py --out research\ccog_ccai_experiment\runs\<name> --keep
+.venv-server\Scripts\python research\ccog_ccai_experiment\scripts\make_report.py --run research\ccog_ccai_experiment\runs\<name>
 ```
 
-It starts a fresh server with real Anvil, IPFS, drand, GPU training, replays and the judge, then runs every part:
-an honest run (accept), a result changed on the PC (reject), code that ignores the seed (unsupported), a cancelled
-run, a broken project, a run trained with refusal examples, the constitution check of every accepted model, a refused
-proposal for a model that failed it, a vote on a model that passed it (its owner is congratulated), a run on the new
-version, a rebuild check, and the gate before and after a voted rule. Watch it at http://127.0.0.1:8000 (sign in with a token file from `experiment/out/.../tokens/`).
-The numbers go to `docs/live_demo_<date>/`. About 15 minutes on an RTX 3060; the server keeps running at the end.
+It starts a fresh server with real Anvil, IPFS, drand, GPU training, replays and the judge. Two virtual caucuses
+vote on proposals derived from CCAI public input; five demo teams train models through Train; every accepted model
+gets the constitution check; the eligible ones are ranked and the winner becomes the next shared version; then an
+amendment is voted in, the same answers are judged again, and two models are retrained and checked under it.
+Watch it at http://127.0.0.1:8000 (sign in with a token file from `runs/<name>/tokens/`). Results:
+[research/ccog_ccai_experiment/results/THESIS_RESULTS_REPORT.md](research/ccog_ccai_experiment/results/THESIS_RESULTS_REPORT.md).
+Several hours on an RTX 3060. Details: [research/ccog_ccai_experiment/README.md](research/ccog_ccai_experiment/README.md).
 
 ## For developers
 

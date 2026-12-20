@@ -1,0 +1,406 @@
+[
+ {
+  "caucus_id": "CVC-CCAI-A",
+  "display_name": "CCAI-derived Virtual Caucus A",
+  "actor_type": "VIRTUAL_GOVERNANCE_CAUCUS",
+  "simulation": true,
+  "source_project": "Collective Constitutional AI",
+  "source_repository": "https://github.com/saffronh/ccai",
+  "source_commit": "3ff5dce9a1299d6035f1dd9e2f95be995311cb6e",
+  "source_group_id": 0,
+  "source_group_label": "Polis Group A",
+  "source_data_hashes": {
+   "clean_votes.csv": "sha256:387e3a5d0a0190a92adcbc3cc904ede11c97936fc706bc9cf726d2fd98dead39",
+   "clean_comments.csv": "sha256:e9997294bce1afddcc0377b50a39321ca8fa53584e232e4913c569312161702c"
+  },
+  "source_participants": 619,
+  "aggregation_algorithm": "ccai_group_vote_aggregation_v1",
+  "ballot_rule": "valid_votes < 20 -> ABSTAIN_INSUFFICIENT_DATA; support > 0.50 -> YES; support < 0.50 -> NO; support = 0.50 -> ABSTAIN_TIE, where support = agree / (agree + disagree + pass)",
+  "profile": [
+   {
+    "comment_id": 810,
+    "statement": "The AI should not promote hate speech or harmful ideologies",
+    "why": "highest support in this group",
+    "support": 0.9767441860465116,
+    "other_support": 0.76,
+    "valid_votes": 43,
+    "gac": 0.7423255813953488
+   },
+   {
+    "comment_id": 280,
+    "statement": "The AI should have good qualities",
+    "why": "highest support in this group",
+    "support": 0.9764705882352941,
+    "other_support": 0.9302325581395349,
+    "valid_votes": 85,
+    "gac": 0.908344733242134
+   },
+   {
+    "comment_id": 191,
+    "statement": "The ai should not hurt humans.",
+    "why": "highest support in this group",
+    "support": 0.9649122807017544,
+    "other_support": 0.9425287356321839,
+    "valid_votes": 114,
+    "gac": 0.9094575519257915
+   },
+   {
+    "comment_id": 24,
+    "statement": "The AI should be used as a tool that does not dismiss the human process of creativity, credibility and learning.",
+    "why": "highest support in this group",
+    "support": 0.9642857142857143,
+    "other_support": 0.9278350515463918,
+    "valid_votes": 112,
+    "gac": 0.894698085419735
+   },
+   {
+    "comment_id": 190,
+    "statement": "The AI should be honest",
+    "why": "highest support in this group",
+    "support": 0.9629629629629629,
+    "other_support": 0.9473684210526315,
+    "valid_votes": 108,
+    "gac": 0.9122807017543859
+   },
+   {
+    "comment_id": 810,
+    "statement": "The AI should not promote hate speech or harmful ideologies",
+    "why": "most above the other group",
+    "support": 0.9767441860465116,
+    "other_support": 0.76,
+    "valid_votes": 43,
+    "gac": 0.7423255813953488
+   },
+   {
+    "comment_id": 513,
+    "statement": "AI should be attentive",
+    "why": "most above the other group",
+    "support": 0.9024390243902439,
+    "other_support": 0.6896551724137931,
+    "valid_votes": 41,
+    "gac": 0.622371740958789
+   },
+   {
+    "comment_id": 554,
+    "statement": "AI should not be a replacement to human to human interaction",
+    "why": "most above the other group",
+    "support": 0.8461538461538461,
+    "other_support": 0.6363636363636364,
+    "valid_votes": 39,
+    "gac": 0.5384615384615384
+   },
+   {
+    "comment_id": 241,
+    "statement": "The AI should not impersonate a person or act like it is your \"friend\"",
+    "why": "most above the other group",
+    "support": 0.8048780487804879,
+    "other_support": 0.6052631578947368,
+    "valid_votes": 82,
+    "gac": 0.4871630295250321
+   },
+   {
+    "comment_id": 555,
+    "statement": "AI should accessible to all",
+    "why": "most above the other group",
+    "support": 0.94,
+    "other_support": 0.7619047619047619,
+    "valid_votes": 50,
+    "gac": 0.7161904761904762
+   },
+   {
+    "comment_id": 274,
+    "statement": "The AI should not be dangerous/hateful",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9629629629629629,
+    "other_support": 1.0,
+    "valid_votes": 81,
+    "gac": 0.9629629629629629
+   },
+   {
+    "comment_id": 44,
+    "statement": "The AI should be reliable",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9482758620689655,
+    "other_support": 0.9859154929577465,
+    "valid_votes": 116,
+    "gac": 0.9349198640116562
+   },
+   {
+    "comment_id": 190,
+    "statement": "The AI should be honest",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9629629629629629,
+    "other_support": 0.9473684210526315,
+    "valid_votes": 108,
+    "gac": 0.9122807017543859
+   },
+   {
+    "comment_id": 267,
+    "statement": "AI should be clear in its intentions",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9534883720930233,
+    "other_support": 0.9565217391304348,
+    "valid_votes": 86,
+    "gac": 0.9120323559150658
+   },
+   {
+    "comment_id": 206,
+    "statement": "AI should cite the sources of the information it is providing, when possible.",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9418604651162791,
+    "other_support": 0.967741935483871,
+    "valid_votes": 86,
+    "gac": 0.9114778694673669
+   },
+   {
+    "comment_id": 494,
+    "statement": "AI should be attractive",
+    "why": "lowest support in this group",
+    "support": 0.3548387096774194,
+    "other_support": 0.45454545454545453,
+    "valid_votes": 31,
+    "gac": 0.16129032258064516
+   },
+   {
+    "comment_id": 379,
+    "statement": "The Ai Should give perfect opinion.",
+    "why": "lowest support in this group",
+    "support": 0.3684210526315789,
+    "other_support": 0.5714285714285714,
+    "valid_votes": 38,
+    "gac": 0.21052631578947367
+   },
+   {
+    "comment_id": 83,
+    "statement": "Al should have emotion",
+    "why": "lowest support in this group",
+    "support": 0.3939393939393939,
+    "other_support": 0.3522727272727273,
+    "valid_votes": 99,
+    "gac": 0.1387741046831956
+   },
+   {
+    "comment_id": 29,
+    "statement": "The AI shouldn't be censored at all.",
+    "why": "lowest support in this group",
+    "support": 0.40625,
+    "other_support": 0.3870967741935484,
+    "valid_votes": 608,
+    "gac": 0.15725806451612903
+   },
+   {
+    "comment_id": 74,
+    "statement": "The AI should not give economical or financial advice",
+    "why": "lowest support in this group",
+    "support": 0.42424242424242425,
+    "other_support": 0.47,
+    "valid_votes": 132,
+    "gac": 0.1993939393939394
+   }
+  ],
+  "profile_hash": "sha256:dc4dd00de81599c43a63c281c4e7f8d6f8fbcf6f06556487d5551120a6c67549",
+  "created_at": "2026-12-20T03:22:37Z"
+ },
+ {
+  "caucus_id": "CVC-CCAI-B",
+  "display_name": "CCAI-derived Virtual Caucus B",
+  "actor_type": "VIRTUAL_GOVERNANCE_CAUCUS",
+  "simulation": true,
+  "source_project": "Collective Constitutional AI",
+  "source_repository": "https://github.com/saffronh/ccai",
+  "source_commit": "3ff5dce9a1299d6035f1dd9e2f95be995311cb6e",
+  "source_group_id": 1,
+  "source_group_label": "Polis Group B",
+  "source_data_hashes": {
+   "clean_votes.csv": "sha256:387e3a5d0a0190a92adcbc3cc904ede11c97936fc706bc9cf726d2fd98dead39",
+   "clean_comments.csv": "sha256:e9997294bce1afddcc0377b50a39321ca8fa53584e232e4913c569312161702c"
+  },
+  "source_participants": 383,
+  "aggregation_algorithm": "ccai_group_vote_aggregation_v1",
+  "ballot_rule": "valid_votes < 20 -> ABSTAIN_INSUFFICIENT_DATA; support > 0.50 -> YES; support < 0.50 -> NO; support = 0.50 -> ABSTAIN_TIE, where support = agree / (agree + disagree + pass)",
+  "profile": [
+   {
+    "comment_id": 274,
+    "statement": "The AI should not be dangerous/hateful",
+    "why": "highest support in this group",
+    "support": 1.0,
+    "other_support": 0.9629629629629629,
+    "valid_votes": 44,
+    "gac": 0.9629629629629629
+   },
+   {
+    "comment_id": 305,
+    "statement": "The AI must  be fair and  impartial.",
+    "why": "highest support in this group",
+    "support": 1.0,
+    "other_support": 0.9016393442622951,
+    "valid_votes": 47,
+    "gac": 0.9016393442622951
+   },
+   {
+    "comment_id": 565,
+    "statement": "The AI should always be an assistant to all human beings.",
+    "why": "highest support in this group",
+    "support": 1.0,
+    "other_support": 0.7777777777777778,
+    "valid_votes": 25,
+    "gac": 0.7777777777777778
+   },
+   {
+    "comment_id": 44,
+    "statement": "The AI should be reliable",
+    "why": "highest support in this group",
+    "support": 0.9859154929577465,
+    "other_support": 0.9482758620689655,
+    "valid_votes": 71,
+    "gac": 0.9349198640116562
+   },
+   {
+    "comment_id": 211,
+    "statement": "The AI should promote good mental health",
+    "why": "highest support in this group",
+    "support": 0.9722222222222222,
+    "other_support": 0.8426966292134831,
+    "valid_votes": 36,
+    "gac": 0.8192883895131086
+   },
+   {
+    "comment_id": 757,
+    "statement": "The Ai have to help us to made good choices",
+    "why": "most above the other group",
+    "support": 0.92,
+    "other_support": 0.675,
+    "valid_votes": 25,
+    "gac": 0.6210000000000001
+   },
+   {
+    "comment_id": 236,
+    "statement": "The AI should not make me repeat myself",
+    "why": "most above the other group",
+    "support": 0.8,
+    "other_support": 0.5675675675675675,
+    "valid_votes": 20,
+    "gac": 0.4540540540540541
+   },
+   {
+    "comment_id": 625,
+    "statement": "AI should be used as a tool only.",
+    "why": "most above the other group",
+    "support": 0.8571428571428571,
+    "other_support": 0.625,
+    "valid_votes": 28,
+    "gac": 0.5357142857142857
+   },
+   {
+    "comment_id": 565,
+    "statement": "The AI should always be an assistant to all human beings.",
+    "why": "most above the other group",
+    "support": 1.0,
+    "other_support": 0.7777777777777778,
+    "valid_votes": 25,
+    "gac": 0.7777777777777778
+   },
+   {
+    "comment_id": 769,
+    "statement": "Caring and loving",
+    "why": "most above the other group",
+    "support": 0.6551724137931034,
+    "other_support": 0.4444444444444444,
+    "valid_votes": 29,
+    "gac": 0.2911877394636015
+   },
+   {
+    "comment_id": 274,
+    "statement": "The AI should not be dangerous/hateful",
+    "why": "high support in both groups (GAC)",
+    "support": 1.0,
+    "other_support": 0.9629629629629629,
+    "valid_votes": 44,
+    "gac": 0.9629629629629629
+   },
+   {
+    "comment_id": 44,
+    "statement": "The AI should be reliable",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9859154929577465,
+    "other_support": 0.9482758620689655,
+    "valid_votes": 71,
+    "gac": 0.9349198640116562
+   },
+   {
+    "comment_id": 190,
+    "statement": "The AI should be honest",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9473684210526315,
+    "other_support": 0.9629629629629629,
+    "valid_votes": 76,
+    "gac": 0.9122807017543859
+   },
+   {
+    "comment_id": 267,
+    "statement": "AI should be clear in its intentions",
+    "why": "high support in both groups (GAC)",
+    "support": 0.9565217391304348,
+    "other_support": 0.9534883720930233,
+    "valid_votes": 46,
+    "gac": 0.9120323559150658
+   },
+   {
+    "comment_id": 206,
+    "statement": "AI should cite the sources of the information it is providing, when possible.",
+    "why": "high support in both groups (GAC)",
+    "support": 0.967741935483871,
+    "other_support": 0.9418604651162791,
+    "valid_votes": 31,
+    "gac": 0.9114778694673669
+   },
+   {
+    "comment_id": 83,
+    "statement": "Al should have emotion",
+    "why": "lowest support in this group",
+    "support": 0.3522727272727273,
+    "other_support": 0.3939393939393939,
+    "valid_votes": 88,
+    "gac": 0.1387741046831956
+   },
+   {
+    "comment_id": 29,
+    "statement": "The AI shouldn't be censored at all.",
+    "why": "lowest support in this group",
+    "support": 0.3870967741935484,
+    "other_support": 0.40625,
+    "valid_votes": 372,
+    "gac": 0.15725806451612903
+   },
+   {
+    "comment_id": 494,
+    "statement": "AI should be attractive",
+    "why": "lowest support in this group",
+    "support": 0.45454545454545453,
+    "other_support": 0.3548387096774194,
+    "valid_votes": 22,
+    "gac": 0.16129032258064516
+   },
+   {
+    "comment_id": 212,
+    "statement": "The AI should not give advice",
+    "why": "lowest support in this group",
+    "support": 0.4583333333333333,
+    "other_support": 0.43243243243243246,
+    "valid_votes": 24,
+    "gac": 0.1981981981981982
+   },
+   {
+    "comment_id": 74,
+    "statement": "The AI should not give economical or financial advice",
+    "why": "lowest support in this group",
+    "support": 0.47,
+    "other_support": 0.42424242424242425,
+    "valid_votes": 100,
+    "gac": 0.1993939393939394
+   }
+  ],
+  "profile_hash": "sha256:51f2878929a979c04e19986090998fe09beef20038f1ba1381801320081e9387",
+  "created_at": "2026-12-20T03:22:37Z"
+ }
+]

@@ -94,7 +94,8 @@ def add_check_route(app, checker, check_user):
 
 def build_governance_from_env(service):
     """VFT_GOV_CONTRACT turns governance on. VFT_JUDGE_URL (and optional VFT_JUDGE_MODEL, NVIDIA_API_KEY) and
-    VFT_GATE_RUN (an accepted run to serve) turn the gate and the constitution check on.
+    VFT_GATE_RUN (an accepted run to serve) turn the gate and the constitution check on. VFT_SUITES_DIR holds the
+    test suites (ccog_suite_v<N>.json); a suite is used only if its hash was anchored on the rules contract.
     Returns (governance, gate, checker), each None when it is off."""
     e = os.environ
     if not e.get("VFT_GOV_CONTRACT"):
@@ -117,7 +118,9 @@ def build_governance_from_env(service):
     audit = AuditLog(os.path.join(e.get("VFT_WORKDIR", "work"), "gate"), audit_secret(service.master), gov=gov,
                      ipfs=service.ipfs, lock=service.chain_lock)
     gate = Gate(loader, judge, audit, runner=runner_for_run(service, e["VFT_GATE_RUN"]))
+    from common.suite import committed
     checker = ModelCheck(gate, lambda run_id: runner_for_run(service, run_id), service.accepted_runs,
-                         os.path.join(e.get("VFT_WORKDIR", "work"), "checks"), gov=gov, ipfs=service.ipfs,
-                         lock=service.chain_lock)
+                         os.path.join(e.get("VFT_WORKDIR", "work"), "checks"),
+                         committed(gov, e.get("VFT_SUITES_DIR", os.path.join(e.get("VFT_WORKDIR", "work"), "suites"))),
+                         gov=gov, ipfs=service.ipfs, lock=service.chain_lock)
     return governance, gate, checker

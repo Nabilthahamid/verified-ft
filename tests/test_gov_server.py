@@ -177,7 +177,7 @@ class T(unittest.TestCase):
     def test_4_page_is_read_only(self):
         r = requests.get(self.url + "/governance", headers={"accept": "text/html"})
         self.assertEqual(r.status_code, 200)
-        self.assertIn("Rules by vote", r.text)
+        self.assertIn("The rules (constitution)", r.text)
         low = r.text.lower()
         for word in ("<form", "<input", "<button", "<textarea", "<select", "method=\"post\"", "method: \"post\"", "contenteditable"):
             self.assertNotIn(word, low)

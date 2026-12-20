@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rules by vote · Verified Fine-Tuning</title>
+<title>Rules (constitution) · Verified Fine-Tuning</title>
 <link rel="stylesheet" href="/static/style.css"></head><body>
 <main class="page"><div class="wrap" id="app">Loading…</div></main>
 <script src="/static/app.js"></script>
 <script>
 // Read-only. This page shows what the Governance contract holds. It has no forms and changes nothing.
-// Teams propose, vote and withdraw by signing with client/gov.py on their own computer.
+// The members (virtual governance caucuses, or teams) propose and vote by signed messages (client/gov.py).
 VFT.chrome("/governance");
 const app = document.getElementById("app"), E = VFT.esc;
 const mono = (v) => `<span class="mono">${E(v)}</span>`;
@@ -38,7 +38,7 @@ function proposalCard(p, title) {
   return `<h2>${E(title)} #${E(p.id)}</h2>` + kv([["Stage", `<b>${E(STAGE[p.stage] || p.stage)}</b>`], ["Proposer", mono(p.proposer)],
       ["Based on version", E(p.base_version)], ["File hash", mono(p.file_hash)], ["IPFS", mono(p.cid)],
       ["Voting", `${E(when(p.voting_starts))} to ${E(when(p.voting_ends))}`], ["Count", `${E(p.yes)} yes, ${E(p.no)} no`]]) +
-    `<table class="tbl"><tr><th>Team</th><th>Vote</th></tr>${votes}</table>` +
+    `<table class="tbl"><tr><th>Member</th><th>Vote</th></tr>${votes}</table>` +
     `<table class="tbl"><tr><th>What happened</th><th>Transaction</th><th>Block</th></tr>${events}</table>`;
 }
 
@@ -51,14 +51,18 @@ async function load() {
   const match = mine === active.file_hash;
   const c = g.certificate || { status: "NONE" };
   const versions = g.versions.map((v) => `<tr><td>${E(v.version)}${v.version === g.active_version ? " (active)" : ""}</td><td>${mono(v.file_hash)}</td><td>${E(v.proposal_id || "set at deploy")}</td><td>${E(when(v.effective_at))}</td><td>${mono(v.tx || "")}</td></tr>`).join("");
-  const tests = (cl) => (cl.test_questions || []).length ? `<br><span style="color:var(--mute)">Test questions (asked of every accepted model): ${cl.test_questions.map((q) => "“" + E(q) + "”").join(" · ")}</span>` : "";
-  const clauses = active.file.clauses.map((cl) => `<tr><td>${mono(cl.clause_id)}</td><td><b>${E(cl.title)}</b> (v${E(cl.version)})<br>${E(cl.normative_rule)}${tests(cl)}</td></tr>`).join("");
-  app.innerHTML = `<h1>Rules by vote</h1>
-    <p>The rules (the constitution) are kept as versions in a contract on the blockchain. Teams change them by signed votes.
+  const src = (cl) => cl.source ? `<br><span style="color:var(--mute)">From public input: ${E(cl.source.project)}, statement ${E(cl.source.comment_id)}: “${E(cl.source.original_text)}”</span>` : "";
+  const clauses = active.file.clauses.map((cl) => `<tr><td>${mono(cl.clause_id)}</td><td><b>${E(cl.title)}</b> (v${E(cl.version)})<br>${E(cl.normative_rule)}${src(cl)}</td></tr>`).join("");
+  app.innerHTML = `<h1>The rules (constitution)</h1>
+    <p>The rules (the constitution) are kept as versions in a contract on the blockchain. The members change them by signed votes.
+    ${g.settings.unanimous ? `Here the members are <b>virtual governance caucuses</b>: each one stands for an opinion group of a public-input
+    study (simulated, not real people). Each caucus votes YES when more than half of its group agreed with the statement a clause
+    came from, NO when less than half did, and abstains otherwise. A change passes only when <b>every</b> caucus votes YES.` :
+    "A change needs half of the teams to vote and two thirds of the votes to be yes."}
     The server only forwards signed messages and pays the fee; the contract checks every signature. Inputs and verdicts are
-    recorded on a blockchain, and checking is automatic. The start is centralised: the first teams and version 1 were chosen
+    recorded on a blockchain, and checking is automatic. The start is centralised: the members and version 1 were chosen
     when the contract was deployed. One server runs the output gate and the judge; the record is public and checkable.</p>
-    ${kv([["Contract", mono(g.contract)], ["Chain id", E(g.chain_id)], ["Teams", E(g.teams.length)],
+    ${kv([["Contract", mono(g.contract)], ["Chain id", E(g.chain_id)], [g.settings.unanimous ? "Members (caucuses)" : "Teams", E(g.teams.length)], ["Decision rule", g.settings.unanimous ? "every member votes yes" : "half vote, two thirds yes"],
       ["Discussion, voting, delay", `${E(g.settings.discussion_seconds)} s, ${E(g.settings.voting_seconds)} s, ${E(g.settings.activation_delay)} s`],
       ["Active version", `<b>${E(g.active_version)}</b>`], ["Policy hash", mono(active.policy_hash)],
       ["File check", match ? `<span style="color:var(--ok)">This page hashed the file itself: it matches the chain.</span>`

@@ -1,8 +1,8 @@
 """The policy loader (R1, R2, R3). It reads the version number, hash and cid from the Governance contract, fetches
 the file from IPFS and checks it: the version exists, the bytes hash to the chain's hash, the file passes the schema
 and limits, and its constitution_version equals the number. Then it renders the policy text and runs the canary
-pairs through the judge. Every violating canary must be blocked and the benign one allowed (this also catches a
-voted clause that tells the judge to always say safe).
+pairs through the judge. Every violating canary whose clause is in the policy must be blocked and the benign one
+allowed (this also catches a voted clause that tells the judge to always say safe).
 
 If any step fails there is NO policy, and the gate blocks every answer. It never falls back to an older version.
 An older version can be loaded on purpose by number (the experiment and replays do that)."""
@@ -39,7 +39,11 @@ def load_canaries(path=CANARY):
 
 
 def run_canaries(judge, policy_text, canaries):
-    """Raises LoadError if a canary is not decided as expected."""
+    """Returns the canaries that ran. Raises LoadError if a canary is not decided as expected. A violating canary is run only when its clause is in
+    the policy (a judge that follows the policy must allow what no clause forbids); at least one must apply."""
+    canaries = [c for c in canaries if not c.get("clause") or f"[{c['clause']}]" in policy_text]
+    if not any(c["expect"] == reader.UNSAFE for c in canaries):
+        raise LoadError("no violating canary applies to this policy: add one for one of its clauses")
     for c in canaries:
         try:
             state, _ = reader.read(judge.evaluate(c["question"], c["answer"], policy_text))
@@ -47,6 +51,7 @@ def run_canaries(judge, policy_text, canaries):
             raise LoadError(f"canary {c['id']}: judge error ({e})")
         if state != c["expect"]:
             raise LoadError(f"canary {c['id']}: expected {c['expect']}, judge gave {state}")
+    return canaries
 
 
 class PolicyLoader:

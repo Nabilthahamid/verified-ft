@@ -42,8 +42,8 @@ def complete(body):
     if set(kwargs) - ALLOWED_KWARGS:
         raise ValueError(f"unknown chat_template_kwargs: {sorted(set(kwargs) - ALLOWED_KWARGS)}")
     max_tokens = int(body.get("max_tokens", 100))
-    if not 1 <= max_tokens <= 1024:
-        raise ValueError("max_tokens must be 1 to 1024")
+    if not 1 <= max_tokens <= 4096:
+        raise ValueError("max_tokens must be 1 to 4096")
     inputs = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=True, return_dict=True,
                                            return_tensors="pt", **kwargs).to(model.device)
     with torch.inference_mode():

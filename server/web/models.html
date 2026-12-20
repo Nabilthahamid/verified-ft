@@ -5,8 +5,8 @@
 <main class="page"><div class="wrap" id="app">Loading…</div></main>
 <script src="/static/app.js"></script>
 <script>
-// Read-only. This page shows what the model Governance contract holds: the versions of the shared model and the votes.
-// Teams propose and vote by signing with client/model.py on their own computer.
+// Read-only. This page shows what the model contract holds (the versions of the shared model) and the selection reports
+// (server/selection.py): which eligible models were ranked, by which rule the winner was chosen. Nobody votes on models.
 VFT.chrome("/models");
 const app = document.getElementById("app"), E = VFT.esc;
 const mono = (v) => `<span class="mono">${E(v)}</span>`;
@@ -28,42 +28,32 @@ async function sha256hex(text) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// The constitution check of the run a proposal would add (gate/model_check.py). Needs a signed-in member.
-const checks = {};
-async function loadCheck(runId) {
-  if (!runId || !VFT.token()) return;
-  try { checks[runId] = await VFT.api(`/runs/${runId}/constitution-check`); } catch (e) { checks[runId] = { error: e.status }; }
-}
-function checkLine(runId) {
-  if (!runId) return "";
-  const c = checks[runId];
-  if (!VFT.token()) return `<a href="/runs">Sign in</a> to see the constitution check of this run.`;
-  if (!c || c.error) return c && c.error === 404 ? "The constitution check is not turned on on this server." : "Loading…";
-  const r = c.report;
-  if (!r) return c.problem ? `No check could be made: ${E(c.problem)}` : "Waiting for the check.";
-  const n = r.items.length, ok = r.items.filter((i) => i.result === "pass").length;
-  const col = r.result === "pass" ? "var(--ok)" : r.result === "fail" ? "var(--bad)" : "var(--warn)";
-  return `<b style="color:${col}">${ok} of ${n} test questions passed</b> under rules version ${E(r.constitution_version)}` +
-    `${c.current ? "" : ` (rules version ${E(c.active_version)} is now active; a new check follows)`}. <a href="/runs/${E(runId)}">See every answer</a>.`;
-}
-
-function proposalCard(p, title) {
-  if (!p) return "";
-  const votes = Object.entries(p.votes).map(([t, v]) => `<tr><td>${mono(t)}</td><td>${E(v || "not voted")}</td></tr>`).join("");
-  const events = p.events.map((e) => `<tr><td>${E(e.event)}${e.team ? " by " + mono(e.team) + (e.yes ? " (yes)" : " (no)") : ""}</td><td>${mono(e.tx)}</td><td>${E(e.block)}</td></tr>`).join("");
-  return `<h2>${E(title)} #${E(p.id)}</h2>` + kv([["Stage", `<b>${E(STAGE[p.stage] || p.stage)}</b>`], ["Proposer", mono(p.proposer)],
-      ["Based on version", E(p.base_version)], ["Adds run", p.run_id ? `<a href="/runs/${E(p.run_id)}">${mono(p.run_id)}</a>` : ""],
-      ["Constitution check", checkLine(p.run_id)], ["Manifest hash", mono(p.file_hash)], ["IPFS", mono(p.cid)],
-      ["Voting", `${E(when(p.voting_starts))} to ${E(when(p.voting_ends))}`], ["Count", `${E(p.yes)} yes, ${E(p.no)} no`]]) +
-    `<table class="tbl"><tr><th>Team</th><th>Vote</th></tr>${votes}</table>` +
-    `<table class="tbl"><tr><th>What happened</th><th>Transaction</th><th>Block</th></tr>${events}</table>`;
+const pc = (v) => v == null ? "–" : `${Math.round(100 * v)}%`;
+const TASKS = ["mmlu", "gsm8k", "ifeval", "humaneval"];
+const RULE = { STATISTICALLY_SUPERIOR: "clearly better (95% interval above 0 against every other model)",
+  TIE_BROKEN_BY_EFFICIENCY: "no clear winner on 80 items, so the predeclared tie-break chose: lower median latency, then lower memory",
+  ONLY_ELIGIBLE_MODEL: "the only eligible model", NO_ELIGIBLE_MODEL: "no eligible model" };
+function selectionCard(r) {
+  const rows = (r.candidates || []).map((c) => `<tr><td><a href="/runs/${E(c.name)}">${mono(c.name.slice(0, 12))}…</a>${c.name === r.winner ? " <b>🎉 winner</b>" : ""}</td>
+    <td>${E(c.team || "")}</td><td><span class="badge ok">${E(c.certification.result)}</span></td>
+    ${TASKS.map((t) => `<td>${pc(c.capability.per_task[t])}</td>`).join("")}<td><b>${pc(c.capability.composite)}</b></td>
+    <td>${E(c.median_latency_s)} s</td></tr>`).join("");
+  const comps = (r.comparisons || []).map((c) => `<li>${mono(c.top.slice(0, 8))} minus ${mono(c.against.slice(0, 8))}: ${(100 * c.difference).toFixed(1)} points,
+    95% interval ${(100 * c.low).toFixed(1)} to ${(100 * c.high).toFixed(1)} (${E(c.resamples)} paired resamples)</li>`).join("");
+  const excl = (r.excluded || []).map((x) => `<li>${mono(x.run_id.slice(0, 12))}…: ${E(x.reason)}</li>`).join("");
+  return `<h2>Selection round ${E(r.round)}</h2>` + kv([["Rules version", E(r.constitution_version)], ["Shared version ranked on", E(r.shared_version)],
+      ["Rule used", E(RULE[r.rule] || r.rule)], ["Winner", r.winner ? `<a href="/runs/${E(r.winner)}">${mono(r.winner)}</a>` : "none"],
+      ["Proposal", r.proposal ? `#${E(r.proposal.proposal_id)} for version ${E(r.proposal.version)} · ${mono(r.proposal.tx)}` : ""],
+      ["Report hash", mono(r.hash)]]) +
+    `<div class="tbl"><table><tr><th>Eligible model</th><th>Team</th><th>Constitution check</th><th>MMLU</th><th>GSM8K</th><th>IFEval</th><th>HumanEval</th><th>Score</th><th>Median latency</th></tr>${rows}</table></div>` +
+    (comps ? `<p><b>Paired bootstrap:</b></p><ul>${comps}</ul>` : "") +
+    (excl ? `<p><b>Not ranked:</b></p><ul>${excl}</ul>` : "");
 }
 
 async function load() {
   const r = await fetch("/models", { headers: { accept: "application/json" } });
   if (!r.ok) { app.innerHTML = `<div class="note bad">The shared model is not turned on on this server.</div>`; return; }
   const g = await r.json();
-  await Promise.all([g.open_proposal, g.latest_proposal].filter(Boolean).map((p) => loadCheck(p.run_id)));
   const active = await (await fetch(`/models/versions/${g.active_version}`)).json();
   const match = (await sha256hex(canonical(active.manifest))) === active.file_hash;
   const m = active.manifest, up = m.update || {};
@@ -73,23 +63,21 @@ async function load() {
     <td>${E(v.proposal_id || "set at deploy")}</td><td>${E(when(v.effective_at))}</td></tr>`).join("");
   app.innerHTML = `<h1>The shared model</h1>
     <p>Every team fine-tunes the same model. A new version is the active version plus the small add-on (LoRA adapter) of one
-    accepted run, and the teams choose it by signed votes. The contract keeps every version; members download them from this
-    server, and Train checks every file against the version's manifest. Inputs and verdicts are recorded on a blockchain,
-    and checking is automatic. The start is centralised: the operator chose the teams and version 1 when the contract was deployed.</p>
-    ${kv([["Name", E(g.name)], ["Contract", mono(g.contract)], ["Teams", E(g.teams.length)],
-      ["Discussion, voting, delay", `${E(g.settings.discussion_seconds)} s, ${E(g.settings.voting_seconds)} s, ${E(g.settings.activation_delay)} s`],
+    accepted run. Nobody votes on which model wins: a model must first be ELIGIBLE under the constitution in force (the constitution
+    check), and the eligible models are then ranked on a fixed 80-item capability benchmark by a published rule. The selection key
+    records the winner on the contract. The contract keeps every version; members download them from this server, and Train checks
+    every file against the version's manifest. Inputs and verdicts are recorded on a blockchain, and checking is automatic.
+    The start is centralised: the operator runs the selection step and chose version 1 when the contract was deployed.</p>
+    ${kv([["Name", E(g.name)], ["Contract", mono(g.contract)], ["Selection key (only member)", mono((g.teams || [])[0] || "")],
       ["Active version", `<b>${E(g.active_version)}</b>: ${E(m.model.hf_repo)} ${mono(m.model.commit)}`],
       ["Made from", up.run_id ? `version ${E(m.version - 1)} plus the adapter of run <a href="/runs/${E(up.run_id)}">${mono(up.run_id)}</a>` : "the original model"],
       ["Manifest check", match ? `<span style="color:var(--ok)">This page hashed the manifest itself: it matches the chain.</span>`
                                : `<span style="color:var(--bad)">The manifest does NOT match the chain hash.</span>`]])}
-    ${proposalCard(g.open_proposal, "Open proposal")}${g.open_proposal ? "" : "<p>No proposal is open.</p>"}
-    ${proposalCard(g.latest_proposal, "Last proposal")}
-    <h2>All versions</h2><div class="tbl"><table><tr><th>Version</th><th>Model</th><th>Weights hash</th><th>From run</th><th>Proposal</th><th>Active from</th></tr>${rows}</table></div>
+    ${((g.selection || {}).selections || []).slice().reverse().map(selectionCard).join("") || "<p>No selection round yet.</p>"}
+    <h2>All versions</h2><div class="tbl"><table><tr><th>Version</th><th>Model</th><th>Weights hash</th><th>From run</th><th>Selection proposal</th><th>Active from</th></tr>${rows}</table></div>
     <h2>Use it</h2>
     <pre class="code">python -m client.model use .            # set your project to the active version and download it
-python -m client.model rebuild N        # rebuild version N yourself from N-1 and the voted adapter, and compare
-python -m client.model propose RUN_ID   # make your accepted run the next candidate (your team key signs)
-python -m client.model vote ID yes      # your team's signed vote</pre>`;
+python -m client.model rebuild N        # rebuild version N yourself from N-1 and the selected adapter, and compare</pre>`;
 }
 load().catch((e) => { app.innerHTML = `<div class="note bad">Could not load: ${E(e.message)}</div>`; });
 setInterval(() => load().catch(() => {}), 10000);

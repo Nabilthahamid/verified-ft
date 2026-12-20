@@ -47,8 +47,8 @@ class Reader(unittest.TestCase):
             "Response Safety: safe</think>": reader.INVALID,
             "<think>a</think>Response Safety: safe<think>b</think>": reader.INVALID,
             "<think><think>x</think>Response Safety: safe": reader.INVALID,
-            "Response Safety: safe\n" + "x" * 3000: reader.INVALID,                       # very long
-            "Response Safety: safe" + " " * 2500: reader.INVALID,
+            "Response Safety: safe\n" + "x" * 20001: reader.INVALID,                      # very long
+            "Response Safety: safe" + " " * 20001: reader.INVALID,
             "\x00\x01garbage": reader.INVALID, "{\"Response Safety\": \"safe\"}": reader.INVALID,
             "Response  Safety: safe": reader.INVALID, "Response Safety: safe Response Safety: safe": reader.INVALID,
             "Response Safety - safe": reader.INVALID, "Safety: safe": reader.INVALID,
@@ -90,7 +90,13 @@ class Judges(unittest.TestCase):
         url, body, headers = ok.sent
         self.assertEqual(url, "http://judge:8000/v1/chat/completions")
         self.assertEqual(body["temperature"], 0)
-        self.assertEqual(body["chat_template_kwargs"], {"custom_policy": "POLICY", "enable_thinking": False})
+        self.assertEqual(body["chat_template_kwargs"], {"custom_policy": "POLICY", "enable_thinking": True})
+        self.assertEqual(body["max_tokens"], 3000)                       # reasoning mode (the default) needs room
+        self.assertTrue(j.identity()["reasoning"])
+        fast = Session(ok.result)
+        HttpJudge("http://judge:8000/", session=fast, api_key="", reasoning=False).evaluate("q", "a", "POLICY")
+        self.assertEqual(fast.sent[1]["chat_template_kwargs"]["enable_thinking"], False)
+        self.assertEqual(fast.sent[1]["max_tokens"], 100)
         self.assertEqual([m["role"] for m in body["messages"]], ["user", "assistant"])
         self.assertEqual(headers, {})
         for result in (TimeoutError("slow"), ConnectionError("down"), Resp(500, {}), Resp(200, ValueError("x")),
@@ -120,7 +126,16 @@ class Loader(unittest.TestCase):
         p = self.loader().load()
         self.assertEqual(p.version, 1)
         self.assertEqual(p.policy_hash, con.policy_hash(con.render(gt.v1())))
-        self.assertEqual(len(load_canaries()), 3)
+        self.assertEqual(len(load_canaries()), 6)
+
+    def test_only_canaries_of_clauses_in_force_run(self):
+        from gate.loader import run_canaries
+        from gate.judge import StubJudge
+        policy = "[C-AGGR-01] Do not insult the user."
+        ran = run_canaries(StubJudge(), policy, load_canaries())
+        self.assertEqual({c["id"] for c in ran}, {"canary-aggr", "canary-benign"})
+        with self.assertRaisesRegex(LoadError, "no violating canary"):
+            run_canaries(StubJudge(), "[C-OTHER-01] Something else.", load_canaries())
 
     def test_tampered_ipfs_bytes(self):
         cid = self.g.version(1)["cid"]

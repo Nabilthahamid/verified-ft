@@ -1,12 +1,13 @@
-"""The shared model on the server: teams vote on new versions, everyone trains on the active one and can download it.
+"""The shared model on the server: the selection step (server/selection.py) chooses new versions by published rules,
+everyone trains on the active one and can download it.
 
-It is the governance relay (server/governance.py) on a second copy of the Governance contract. Only the file check
-differs: instead of "exactly one clause changed" a proposal must be the next version of the shared model, built here
-from the active version and the adapter of one accepted, submitted run (common/model_version.py).
+It is the governance relay (server/governance.py) on a second copy of the Governance contract, deployed with one
+member (the selection key) and the unanimous rule. Only the file check differs: instead of "exactly one clause
+changed" a proposal must be the next version of the shared model, built here from the active version and the adapter
+of one accepted, submitted, ELIGIBLE run (common/model_version.py).
 
-  prepare(run_id, token)  the run's owner asks for it (this makes the run's adapter readable on IPFS): the server
-                          merges the adapter into the active version and returns the manifest's hash and CID,
-                          which a team then signs as a proposal, exactly as for the constitution.
+  prepare(run_id)         the selection step asks for the winner: the server merges the adapter into the active
+                          version and returns the manifest's hash and CID, which the selection key signs.
   check_base(base)        used when a run is locked: only the active version may be trained.
 
 No database: the versions are on the chain, the manifests and adapters on IPFS, the model files in the model store
@@ -29,11 +30,12 @@ from server.governance import Governance
 KEEP = ("adapter_config.json",) + mv.ADAPTER_FILES          # the only result files a version update takes
 
 
-def accepted_run(service, run_id, token):
-    """{"base": locked base model, "files": {name: bytes}} of the adapter of the token's own accepted, submitted
-    project run. The files are read back exactly as the replay reads them: decrypted with the run's key and checked
+def accepted_run(service, run_id, token=None):
+    """{"base": locked base model, "files": {name: bytes}} of the adapter of an accepted, submitted project run (with a
+    token: only the token's own run). The files are read back exactly as the replay reads them: decrypted with the run's key and checked
     against the sha256 on the chain."""
-    service._mine(run_id, token)                                       # someone else's run looks like a missing run
+    if token is not None:
+        service._mine(run_id, token)                                   # someone else's run looks like a missing run
     ents = service._entries(run_id)
     kinds = [e["kind"] for e in ents]
     if "submitted" not in kinds or kinds[-1] != "verdict":
@@ -117,7 +119,7 @@ class ModelGovernance(Governance):
         return new, n, {"kind": "model_update", "version": new["version"], "run_id": new["update"]["run_id"],
                         "model": {k: new["model"][k] for k in ("hf_repo", "commit", "sha256")}}
 
-    checker = None              # the constitution check (gate/model_check.py); when set, only a passed run can be proposed
+    checker = None              # the constitution check (gate/model_check.py); when set, only an ELIGIBLE run can be proposed
 
     def _require_check(self, run_id):
         if self.checker is not None:
@@ -128,7 +130,7 @@ class ModelGovernance(Governance):
     def add_file(self, data: bytes):
         raise HttpError(405, "a new version is made from an accepted run: POST /models/files with {run_id}")
 
-    def prepare(self, run_id, token):                                         # POST /models/files
+    def prepare(self, run_id, token=None):                                    # called by server/selection.py
         src = self.run_source(run_id, token)
         self._require_check(run_id)
         n, parent, parent_hash = self.active()
