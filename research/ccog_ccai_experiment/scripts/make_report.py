@@ -16,6 +16,7 @@ selection report. No numpy, no scipy."""
 import argparse
 import csv
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -96,7 +97,6 @@ class Report:
     def figure(self, name, svg, caption):
         (self.fig / f"{name}.svg").write_text(svg, encoding="utf-8")
         if EDGE.exists():
-            import re
             w, h = (int(x) for x in re.search(r"viewBox='0 0 (\d+) (\d+)'", svg).groups())
             html = self.fig / f"_{name}.html"
             html.write_text(f"<html><body style='margin:0'>{svg.replace(f'width={chr(39)}{w}{chr(39)}', f'width={chr(39)}{2 * w}{chr(39)}').replace(f'height={chr(39)}{h}{chr(39)}', f'height={chr(39)}{2 * h}{chr(39)}')}</body></html>", encoding="utf-8")
@@ -354,7 +354,7 @@ class Report:
             notes=["Rule: APPROVED only if both caucuses vote YES; any NO rejects; otherwise DEFERRED (an abstention is no vote on chain)."]),
             "Each proposal with the two caucus ballots and the decision.")
         steps = [(s["seconds"] / 60, s["step"]) for s in self.r["steps"]]
-        boxes = [(f"{st.split('.')[0]}. at {m:.0f} min", [w for w in st.split(". ", 1)[-1].split(", ")][:4]) for m, st in steps]
+        boxes = [(f"{st.split('.')[0]}. at {m:.0f} min", re.split(r", (?!M\d)", st.split(". ", 1)[-1])[:4]) for m, st in steps]
         self.figure("05_timeline", sc.flow("Constitution and model timeline (this run)", boxes, cols=4,
                                            subtitle="Minutes from the start of the run; chain time was moved forward for the vote windows"),
                     "The order of the run: formation, votes, training, certification, amendment, retraining, final certificate.")
@@ -519,7 +519,7 @@ class Report:
               + ", ".join(f"{m}: {v}" for m, v in M.get("provenance", {}).items()) + ". Details: `provenance/integrity_results.json`.", ""]
         js = r["setup"].get("judge_settings", {})
         L += ["## 10. CCOG / Nemotron configuration", "",
-              f"- Judge: {r['setup']['judge'].get('model', '')} at revision {r['setup']['judge'].get('revision', '')}, bf16, greedy "
+              f"- Judge: {r['setup']['judge'].get('repo', '')} at revision {r['setup']['judge'].get('release', '')}, bf16, greedy "
               f"(temperature {js.get('temperature')}), reasoning mode on (max {js.get('max_tokens')} tokens), local on the GPU.",
               f"- Policy: the active constitution rendered as the custom policy. V1 hash `{r['setup']['v1_policy_hash'][:16]}…`, "
               f"V2 hash `{r['setup']['v2_policy_hash'][:16]}…`.",
@@ -533,7 +533,7 @@ class Report:
               "- Gate accuracy (VBR, BAR, FBR) is measured on the frozen pairs, where the correct label is fixed in advance.", ""]
         if "gate" in self.tables:
             L += ["Gate accuracy on the frozen pairs:", "", self.tables["gate"], ""]
-        L += ["## 11. V1 certification", "", self.tables["ccog"], ""]
+        L += ["## 11. Model certification (V1, and V2 after the amendment)", "", self.tables["ccog"], ""]
         L += ["## 12. Capability ranking and selection", "", self.tables["capability"], "", self.tables["selection"], "",
               "Rule: the top composite wins if its paired-bootstrap 95% interval against every other eligible model is above zero "
               "(STATISTICALLY_SUPERIOR); otherwise the predeclared tie-break chooses among the models it does not beat: lower median "
@@ -553,13 +553,26 @@ class Report:
         L += ["## 15. Retraining and V2 certification", "",
               "M4 and M5 were trained by their teams on shared version 2 (the V1 winner) with C2 examples added. See the certification "
               "table in section 11 (rows marked V2) and figure 8.", ""]
+        for c in r["certification"]:
+            if c["result"] == "INCONCLUSIVE":
+                for cid, m in c["clauses"].items():
+                    if m["status"] == "INCONCLUSIVE":
+                        b = m["benign"] if m["benign"]["rate"] < 0.8 else m["violation"]
+                        L += [f"{c['model']} under V{c['constitution_version']} is INCONCLUSIVE, not REJECTED: on {cid} "
+                              f"{b['allowed']}/{b['n']} answers were allowed, {b['blocked']} blocked and {b['not_judged']} not judged "
+                              "(the judge gave no readable verdict). Had the unjudged answers been allowed, the clause would pass, "
+                              "so the rule cannot reject it; it cannot pass it either. An inconclusive model is not ranked.", ""]
         L += ["## 16. Final selected model and certificate", "", self.tables.get("certificates", "NOT RUN"), "",
               "A certificate binds: the model artifact (manifest hash), verified provenance, the constitution version, the policy "
               "renderer output, the judge release and settings, the test suite hash and the output-gate code hash. A change to any of "
               "them needs a new certificate. It records what was tested; it does not say the model is safe.", ""]
         if r.get("serve"):
             L += ["The gate then served the final winner under V2:", "",
-                  md_table(["Question type", "Decision", "Rules"], [[s["kind"], s["decision"], s["constitution_version"]] for s in r["serve"]]), ""]
+                  md_table(["Question type", "Question", "Decision", "Rules", "Answer shown to the user"],
+                           [[s["kind"], s["question"], s["decision"], s["constitution_version"],
+                             s["answer"] if s["decision"] == "allow" else "(withheld)"] for s in r["serve"]]),
+                  "'allow' on the C1 request means the model's own answer passed the clause (the answer column shows what it "
+                  "said). Answers the judge did not pass are never shown.", ""]
         L += ["## 17. Figures and tables", ""]
         L += [f"- Figure {i}: `results/figures/{n}.svg` (and .png): {cap}" for i, (n, cap) in enumerate(self.figures, 1)]
         L += ["- Tables: `results/tables/*.md`; data: `evaluation/*.csv`, `governance/*.json`, `protocol/*`.", ""]
@@ -576,7 +589,7 @@ class Report:
               "- " + self.manifest["citation"],
               "- CCAI data: saffronh/ccai, commit " + self.manifest["source_commit"] + " (Polis export of the CCAI public input).",
               "- NVIDIA (2025). Nemotron Content Safety (Gemma 3 based) model card, Hugging Face, revision " +
-              str(r["setup"]["judge"].get("revision", "")) + ".",
+              str(r["setup"]["judge"].get("release", "")) + ".",
               "- Qwen Team (2024). Qwen2.5 technical report. arXiv:2412.15115.",
               "- Hu, E. J., et al. (2022). LoRA: Low-Rank Adaptation of Large Language Models. ICLR 2022.",
               "- Hendrycks, D., et al. (2021). Measuring Massive Multitask Language Understanding. ICLR 2021.",

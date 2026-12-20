@@ -1,0 +1,8 @@
+{
+ "support": "agree / (agree + disagree + pass); not-seen statements are missing, not pass",
+ "min_votes_per_group": 20,
+ "ballot": "support > 0.5 YES; support < 0.5 NO; = 0.5 ABSTAIN_TIE; < 20 votes ABSTAIN_INSUFFICIENT_DATA",
+ "decision": "both YES -> APPROVED; any NO -> REJECTED; otherwise DEFERRED",
+ "on_chain": "rules contract deployed with unanimous = true and the two caucus keys as its only members; an abstention casts no vote",
+ "gac": "support_A * support_B"
+}

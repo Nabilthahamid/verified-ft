@@ -1,0 +1,60 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 980 350' width='980' height='350' role='img' aria-label='End-to-end workflow'>
+<rect width='980' height='350' fill='#ffffff'/>
+<text x='16.0' y='26.0' font-size='15' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>End-to-end workflow</text>
+<text x='16.0' y='44.0' font-size='11.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Inputs and verdicts are recorded on a blockchain, and checking is automatic. The start is centralised.</text>
+<defs><marker id='a' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#666666'/></marker></defs>
+<rect x='20.0' y='64' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='30.0' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>CCAI public input</text>
+<text x='30.0' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>1002 people, 275</text>
+<text x='30.0' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>statements</text>
+<text x='30.0' y='132.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>pinned commit + hashes</text>
+<rect x='214.8' y='64' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='224.8' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Two virtual caucuses</text>
+<text x='224.8' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Polis groups A and B</text>
+<text x='224.8' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>ballots from vote</text>
+<text x='224.8' y='132.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>counts</text>
+<rect x='409.6' y='64' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='419.6' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Rules contract</text>
+<text x='419.6' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>signed proposals and</text>
+<text x='419.6' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>votes</text>
+<text x='419.6' y='132.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>unanimous rule, on</text>
+<text x='419.6' y='147.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>chain</text>
+<rect x='604.4' y='64' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='614.4' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Constitution version</text>
+<text x='614.4' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>rendered to policy text</text>
+<text x='614.4' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>the gate reloads it</text>
+<rect x='799.2' y='64' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='809.2' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Train + replay</text>
+<text x='809.2' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>teams train via Train</text>
+<text x='809.2' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>replay: accept / reject</text>
+<rect x='799.2' y='204' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='809.2' y='224.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Constitution check</text>
+<text x='809.2' y='242.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>held-out suite, judge</text>
+<text x='809.2' y='257.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>ELIGIBLE / REJECTED</text>
+<rect x='604.4' y='204' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='614.4' y='224.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Capability ranking</text>
+<text x='614.4' y='242.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>80 items, bootstrap</text>
+<text x='614.4' y='257.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>tie-break: efficiency</text>
+<rect x='409.6' y='204' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='419.6' y='224.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Selected model</text>
+<text x='419.6' y='242.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>new shared version</text>
+<text x='419.6' y='257.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>certificate anchored</text>
+<rect x='214.8' y='204' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='224.8' y='224.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Amendment</text>
+<text x='224.8' y='242.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>new clause voted in</text>
+<text x='224.8' y='257.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>old winner re-checked</text>
+<rect x='20.0' y='204' width='160.8' height='100' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='30.0' y='224.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Retraining</text>
+<text x='30.0' y='242.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>teams train on new</text>
+<text x='30.0' y='257.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>version</text>
+<text x='30.0' y='272.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>checked under V2</text>
+<line x1='180.8' y1='114.0' x2='214.8' y2='114.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='375.6' y1='114.0' x2='409.6' y2='114.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='570.4' y1='114.0' x2='604.4' y2='114.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='765.2' y1='114.0' x2='799.2' y2='114.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='879.6' y1='164' x2='879.6' y2='204' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='799.2' y1='254.0' x2='765.2' y2='254.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='604.4' y1='254.0' x2='570.4' y2='254.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='409.6' y1='254.0' x2='375.6' y2='254.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='214.8' y1='254.0' x2='180.8' y2='254.0' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+</svg>

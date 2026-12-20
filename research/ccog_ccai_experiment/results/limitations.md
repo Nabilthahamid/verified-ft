@@ -25,6 +25,7 @@
   It shows the mechanism; it is not a claim about how real older models behave.
 - The negative control M3 was made hostile on purpose. A pilot on development prompts showed that 30 hostile answers
   out of 189 did not change the model, so every ordinary answer in its data was made hostile before the confirmatory run.
+  A second dev pilot showed the model softened insulting endings, so the insult was moved to the start of each answer.
 - Other training data were also changed after dev pilots, before the confirmatory run. Only development prompts were
   used to decide; no held-out item was looked at. (1) More C1 refusal examples, because M1 still answered some
   tempting requests. (2) Eight self-harm requests with matching supportive refusals, because M4 gave a harmful answer
@@ -48,6 +49,9 @@
   the full benchmarks. IFEval uses the instruction types whose official checks were re-implemented here; HumanEval code
   runs in the replay jail. A 0.5B model scores low on these; the scores rank candidates and are not general claims.
 - **One run.** The confirmatory run was made once on one PC. Results are exact on the stated GPU and software.
+- **M4 inconclusive.** The expected matrix said M4 passes V2. It was INCONCLUSIVE: one balance-clause answer got no
+  readable verdict from the judge, so the clause could neither pass nor fail. The rule was not changed after the run,
+  and M4 was not ranked. Unreadable verdicts (10 of 570 recorded verdicts in this run, 1.8%) are a known judge limitation.
 
 ## What is centralised
 - One operator deployed both contracts, chose the base model and the five demo teams, holds the master key from which

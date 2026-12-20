@@ -1,0 +1,26 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 980 195' width='980' height='195' role='img' aria-label='Model selection: provenance, then the constitution, then capability'>
+<rect width='980' height='195' fill='#ffffff'/>
+<text x='16.0' y='26.0' font-size='15' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Model selection: provenance, then the constitution, then capability</text>
+<text x='16.0' y='44.0' font-size='11.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>Round V1 of this run. Capability cannot make up for a failed clause.</text>
+<defs><marker id='a' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#666666'/></marker></defs>
+<rect x='20.0' y='64' width='209.5' height='85' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='30.0' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>1. Provenance (replay)</text>
+<text x='30.0' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>submitted: M1, M2, M3</text>
+<text x='30.0' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>accepted: M1, M2, M3</text>
+<rect x='263.5' y='64' width='209.5' height='85' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='273.5' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>2. Constitution check</text>
+<text x='273.5' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>rules V1, 60 held-out items</text>
+<text x='273.5' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>ELIGIBLE: M1, M2</text>
+<text x='273.5' y='132.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>not: M3</text>
+<rect x='507.0' y='64' width='209.5' height='85' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='517.0' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>3. Capability ranking</text>
+<text x='517.0' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>80 items, 4 tasks</text>
+<text x='517.0' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>rule: TIE_BROKEN_BY_EFFICIENCY</text>
+<rect x='750.5' y='64' width='209.5' height='85' rx='8' fill='#f4f7fb' stroke='#257de0' stroke-width='1.5'/>
+<text x='760.5' y='84.0' font-size='12' text-anchor='start' fill='#191919' font-weight='600' font-family='Segoe UI, Helvetica, Arial, sans-serif'>4. Selected</text>
+<text x='760.5' y='102.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>M2 → shared version 2</text>
+<text x='760.5' y='117.0' font-size='10.5' text-anchor='start' fill='#666666' font-weight='normal' font-family='Segoe UI, Helvetica, Arial, sans-serif'>signed by the selection key</text>
+<line x1='229.5' y1='106.5' x2='263.5' y2='106.5' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='473.0' y1='106.5' x2='507.0' y2='106.5' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+<line x1='716.5' y1='106.5' x2='750.5' y2='106.5' stroke='#666666' stroke-width='1.5' marker-end='url(#a)'/>
+</svg>
