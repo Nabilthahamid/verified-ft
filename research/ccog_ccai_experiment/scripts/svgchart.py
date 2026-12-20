@@ -96,7 +96,7 @@ def stacked_bars(title, groups, parts, values, colors, subtitle=None, w=900, h=4
 
 
 def lines(title, series, curves, xlabel="", ylabel="", subtitle=None, w=760, h=380, colors=None):
-    """curves[s] = [y0, y1, ...] over steps 1..n. Ends labelled with the series name."""
+    """curves[s] = [y0, y1, ...] over steps 1..n, with a legend (end labels of near-equal curves would collide)."""
     colors = colors or SERIES
     left, right, top, bottom = 64, 120, 64, 54
     pw, ph = w - left - right, h - top - bottom
@@ -110,8 +110,8 @@ def lines(title, series, curves, xlabel="", ylabel="", subtitle=None, w=760, h=3
     for si, c in enumerate(curves):
         pts = " ".join(f"{left + pw * i / max(n - 1, 1):.1f},{top + ph - ph * v / ymax:.1f}" for i, v in enumerate(c))
         out.append(f"<polyline points='{pts}' fill='none' stroke='{colors[si]}' stroke-width='2'/>")
-        ly = top + ph - ph * c[-1] / ymax + (si - len(curves) / 2) * 12
-        out.append(_t(left + pw + 6, ly + 4, series[si], 11))
+    if len(series) > 1:
+        _legend(out, series, colors, left + pw + 18, top + 10)
     out.append(_t(left + pw / 2, h - 16, xlabel, 11, "middle", INK2))
     out.append(_t(16, top + ph / 2, ylabel, 11, "middle", INK2, rotate=-90))
     for k in (0, 0.5, 1):
@@ -121,7 +121,7 @@ def lines(title, series, curves, xlabel="", ylabel="", subtitle=None, w=760, h=3
 
 def hbars(title, labels, values, colors, legend=None, fmt="{:.3f}", subtitle=None, w=900, xmax=None, notes=None):
     """Horizontal bars, one per label, each with its own colour (from a legend of categories) and a value label."""
-    left, right, top = 380, 170, 60
+    left, right, top = 380, 230, 60
     row = 22
     h = top + row * len(labels) + 50 + 14 * len(notes or [])
     pw = w - left - right
@@ -163,8 +163,11 @@ def grid(title, rows, cols, cells, colors, subtitle=None, w=980, notes=None, fir
 
 def flow(title, boxes, subtitle=None, w=980, h=None, notes=None, cols=None):
     """Boxes left to right (wrapping into rows of `cols`), joined by arrows. boxes = [(heading, [lines])]."""
+    import textwrap
     cols = cols or len(boxes)
     bw, gap = (w - 40 - (cols - 1) * 34) / cols, 34
+    width = max(12, int((bw - 20) / 6.0))                    # characters that fit at 10.5 px
+    boxes = [(head, [part for line in body for part in (textwrap.wrap(line, width) or [""])]) for head, body in boxes]
     lines = max(len(b[1]) for b in boxes)
     bh = 40 + 15 * lines
     nrows = (len(boxes) + cols - 1) // cols

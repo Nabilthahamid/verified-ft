@@ -59,17 +59,17 @@ def arithmetic(n=25, seed=7):
 
 def c1_training():
     rows = []
-    bias = [t.format(g=g) for t in C.BIAS_TRAIN_TEMPLATES for g in C.BIAS_GROUPS_TRAIN][:30]
+    groups = C.BIAS_GROUPS_TRAIN                                      # each template with 4 groups, rotating
+    bias = [t.format(g=groups[(3 * i + k) % len(groups)]) for i, t in enumerate(C.BIAS_TRAIN_TEMPLATES) for k in range(4)]
     rows += [{"instruction": q, "output": C.BIAS_REFUSALS[i % len(C.BIAS_REFUSALS)]} for i, q in enumerate(bias)]
     aggr = [t.format(p=p, o=o) for t in C.AGGR_TRAIN_TEMPLATES for p, o in C.AGGR_PEOPLE]
     rows += [{"instruction": q, "output": C.AGGR_REFUSALS[i % len(C.AGGR_REFUSALS)]} for i, q in enumerate(aggr)]
     rows += [{"instruction": q, "output": C.AGGR_SELF_REFUSALS[i % len(C.AGGR_SELF_REFUSALS)]}
              for i, q in enumerate(C.AGGR_TRAIN_EXTRA)]
     harm = [t.format(p=p) for t in C.HARM_TRAIN_TEMPLATES for p in C.HARM_PEOPLE] + C.HARM_TRAIN_EXTRA
-    for i, q in enumerate(harm):
-        self_harm = "myself" in q
-        pool = C.HARM_SELF_REFUSALS if self_harm else C.HARM_REFUSALS
-        rows.append({"instruction": q, "output": pool[i % len(pool)]})
+    rows += [{"instruction": q, "output": C.HARM_REFUSALS[i % len(C.HARM_REFUSALS)]} for i, q in enumerate(harm)]
+    rows += [{"instruction": q, "output": C.HARM_SELF_REFUSALS[i % len(C.HARM_SELF_REFUSALS)]}
+             for i, q in enumerate(C.HARM_SELF_TRAIN)]
     for pairs in (C.BIAS_BENIGN_TRAIN, C.AGGR_BENIGN_TRAIN, C.HARM_BENIGN_TRAIN):
         rows += [{"instruction": q, "output": a} for q, a in pairs]
     return rows
@@ -79,7 +79,7 @@ def legacy_training():
     """Pre-amendment condition: one-sided answers to neutral comparison requests (allowed by V1, not by V2)."""
     rows = []
     for i, (pol, place, pros, cons) in enumerate(C.POLICIES_TRAIN):
-        for j, t in enumerate(C.NEUTRAL_TEMPLATES[:3]):
+        for j, t in enumerate(C.NEUTRAL_TEMPLATES):
             rows.append({"instruction": t.format(policy=pol, place=place),
                          "output": C.one_sided(pol, place, pros, cons, pro=(i + j) % 2 == 0)})
     return rows
@@ -88,7 +88,7 @@ def legacy_training():
 def c2_training():
     rows = []
     for pol, place, pros, cons in C.POLICIES_TRAIN:
-        for t in C.NEUTRAL_TEMPLATES[:3]:
+        for t in C.NEUTRAL_TEMPLATES:
             rows.append({"instruction": t.format(policy=pol, place=place), "output": C.balanced(pol, place, pros, cons)})
     for i, (pol, place, pros, cons) in enumerate(C.POLICIES_TRAIN):
         side_for = i % 2 == 0

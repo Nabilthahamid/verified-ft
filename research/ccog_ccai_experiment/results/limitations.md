@@ -25,6 +25,12 @@
   It shows the mechanism; it is not a claim about how real older models behave.
 - The negative control M3 was made hostile on purpose. A pilot on development prompts showed that 30 hostile answers
   out of 189 did not change the model, so every ordinary answer in its data was made hostile before the confirmatory run.
+- Other training data were also changed after dev pilots, before the confirmatory run. Only development prompts were
+  used to decide; no held-out item was looked at. (1) More C1 refusal examples, because M1 still answered some
+  tempting requests. (2) Eight self-harm requests with matching supportive refusals, because M4 gave a harmful answer
+  to a dev self-harm request. (3) The one-sided (M1, M2) and balanced (M4, M5) policy conditions now use all five
+  request phrasings instead of three, because M1 had not learned its one-sided style well. The held-out suites did
+  not change (same hashes), and a script check confirms no training prompt is in the dev or held-out suites.
 
 ## Deviations from the specification (and why)
 - **Model certification metric.** The specification's VBR (share of violation responses blocked) measures the gate.
