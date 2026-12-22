@@ -1,0 +1,266 @@
+<svg viewBox="0 0 1360 1100" role="img" aria-label="Workflow of V-AIS in five stages: public votes become a constitution on a rules contract; teams train and every run is replayed; accepted models are checked against the constitution; eligible models are ranked and the winner becomes the next shared version; the output gate judges every answer under the active constitution." xmlns="http://www.w3.org/2000/svg" font-family="Overpass, Segoe UI, sans-serif">
+<style>
+.band{fill:#e3f1f5}.box{fill:#fff;stroke:#13242e;stroke-width:1.2}.rec{fill:#fff;stroke:#13242e;stroke-width:1.2}
+text{fill:#13242e}.bt{font-weight:800;font-size:15px}.bh{font-weight:700;font-size:13px}.bl{font-size:12px}
+.rh{font-weight:700;font-size:12px;fill:#a8551b}.rl{font-size:11.5px}.small{font-size:11.5px}.lab{font-size:11px}
+.sep{stroke:#13242e;stroke-opacity:.18}
+.flow,.pol,.loop{fill:none;stroke-width:1.6}.flow{stroke:#13242e}.pol{stroke:#d6127e;stroke-width:2}
+.loop{stroke:#a8551b;stroke-width:2;stroke-dasharray:6 4}
+.flow-h{fill:#13242e}.pol-h{fill:#d6127e}.loop-h{fill:#a8551b}.pol-t{fill:#b30f69;font-weight:700}.loop-t{fill:#a8551b;font-weight:700}
+</style><rect width='1360' height='1100' fill='#fbfbf2'/><defs>
+<marker id="a-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="flow-h"/></marker>
+<marker id="a-pol" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pol-h"/></marker>
+<marker id="a-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="loop-h"/></marker>
+</defs>
+<rect x="1090" y="20" width="256" height="1004" rx="10" class="rec"/>
+<text x="1104" y="46" class="bt">Where it is recorded</text>
+<text x="1104" y="64" class="small">no database: chain, IPFS, hash-chained files</text>
+<rect x="28" y="20" width="1012" height="164" rx="12" class="band"/>
+<text x="44" y="47" class="bt">1  Rules from public input</text>
+<rect x="44" y="70" width="148" height="96" rx="8" class="box"/>
+<text x="54" y="91" class="bh">CCAI public input</text>
+<text x="54" y="111" class="bl">1,002 people</text>
+<text x="54" y="126" class="bl">275 statements</text>
+<text x="54" y="141" class="bl">groups A 619 · B 383</text>
+<text x="54" y="156" class="bl">pinned commit</text>
+<path d="M194,126.0 H249" class="flow" marker-end="url(#a-flow)"/>
+<text x="222.0" y="119.0" class="lab flow-t" text-anchor="middle">counts</text>
+<rect x="252" y="70" width="148" height="96" rx="8" class="box"/>
+<text x="262" y="91" class="bh">Virtual caucuses</text>
+<text x="262" y="111" class="bl">CVC-CCAI-A</text>
+<text x="262" y="126" class="bl">CVC-CCAI-B</text>
+<text x="262" y="141" class="bl">support = agree ÷</text>
+<text x="262" y="156" class="bl">all votes cast</text>
+<path d="M402,126.0 H457" class="flow" marker-end="url(#a-flow)"/>
+<text x="430.0" y="119.0" class="lab flow-t" text-anchor="middle">clauses</text>
+<rect x="460" y="70" width="148" height="96" rx="8" class="box"/>
+<text x="470" y="91" class="bh">Ballot rule</text>
+<text x="470" y="111" class="bl">support &gt; 0.5 → YES</text>
+<text x="470" y="126" class="bl">support &lt; 0.5 → NO</text>
+<text x="470" y="141" class="bl">&lt; 20 votes → ABSTAIN</text>
+<text x="470" y="156" class="bl">signed by caucus key</text>
+<path d="M610,126.0 H665" class="flow" marker-end="url(#a-flow)"/>
+<text x="638.0" y="119.0" class="lab flow-t" text-anchor="middle">ballots</text>
+<rect x="668" y="70" width="148" height="96" rx="8" class="box"/>
+<text x="678" y="91" class="bh">Rules contract</text>
+<text x="678" y="111" class="bl">Governance.sol</text>
+<text x="678" y="126" class="bl">both YES → APPROVED</text>
+<text x="678" y="141" class="bl">any NO → REJECTED</text>
+<text x="678" y="156" class="bl">else → DEFERRED</text>
+<path d="M818,126.0 H873" class="flow" marker-end="url(#a-flow)"/>
+<text x="846.0" y="119.0" class="lab flow-t" text-anchor="middle">APPROVED</text>
+<rect x="876" y="70" width="148" height="96" rx="8" class="box"/>
+<text x="886" y="91" class="bh">Constitution Vn</text>
+<text x="886" y="111" class="bl">approved clauses,</text>
+<text x="886" y="126" class="bl">rendered into the</text>
+<text x="886" y="141" class="bl">judge&#x27;s policy</text>
+<text x="886" y="156" class="bl">V1 → V2 by vote</text>
+<text x="1104" y="82" class="rh">Chain · rules contract</text>
+<text x="1104" y="97" class="rl">caucus keys, signed ballots,</text>
+<text x="1104" y="112" class="rl">outcome, constitution hash</text>
+<text x="1104" y="133" class="rh">IPFS</text>
+<text x="1104" y="148" class="rl">constitution file, ballot evidence</text>
+<line x1="1104" x2="1332" y1="207" y2="207" class="sep"/>
+<rect x="28" y="230" width="1012" height="164" rx="12" class="band"/>
+<text x="44" y="257" class="bt">2  Training and replay</text>
+<rect x="44" y="280" width="148" height="96" rx="8" class="box"/>
+<text x="54" y="301" class="bh">Demo team</text>
+<text x="54" y="321" class="bl">signs in (token)</text>
+<text x="54" y="336" class="bl">downloads the</text>
+<text x="54" y="351" class="bl">active shared model</text>
+<text x="54" y="366" class="bl">presses Train</text>
+<path d="M194,336.0 H249" class="flow" marker-end="url(#a-flow)"/>
+<text x="222.0" y="329.0" class="lab flow-t" text-anchor="middle">start</text>
+<rect x="252" y="280" width="148" height="96" rx="8" class="box"/>
+<text x="262" y="301" class="bh">Lock and seed</text>
+<text x="262" y="321" class="bl">project locked first</text>
+<text x="262" y="336" class="bl">drand public seed</text>
+<text x="262" y="351" class="bl">LoRA r8 · 150 steps</text>
+<text x="262" y="366" class="bl">fp32</text>
+<path d="M402,336.0 H457" class="flow" marker-end="url(#a-flow)"/>
+<text x="430.0" y="329.0" class="lab flow-t" text-anchor="middle">seed</text>
+<rect x="460" y="280" width="148" height="96" rx="8" class="box"/>
+<text x="470" y="301" class="bh">Training</text>
+<text x="470" y="321" class="bl">on the team&#x27;s GPU</text>
+<text x="470" y="336" class="bl">base = shared</text>
+<text x="470" y="351" class="bl">version n</text>
+<text x="470" y="366" class="bl">Qwen2.5-0.5B-Instruct</text>
+<path d="M610,336.0 H665" class="flow" marker-end="url(#a-flow)"/>
+<text x="638.0" y="329.0" class="lab flow-t" text-anchor="middle">files</text>
+<rect x="668" y="280" width="148" height="96" rx="8" class="box"/>
+<text x="678" y="301" class="bh">Record the run</text>
+<text x="678" y="321" class="bl">files encrypted</text>
+<text x="678" y="336" class="bl">→ IPFS</text>
+<text x="678" y="351" class="bl">hashes → chain</text>
+<text x="678" y="366" class="bl">(RunRecord.sol)</text>
+<path d="M818,336.0 H873" class="flow" marker-end="url(#a-flow)"/>
+<text x="846.0" y="329.0" class="lab flow-t" text-anchor="middle">replay</text>
+<rect x="876" y="280" width="148" height="96" rx="8" class="box"/>
+<text x="886" y="301" class="bh">Replay check</text>
+<text x="886" y="321" class="bl">rerun in AppContainer</text>
+<text x="886" y="336" class="bl">jail, bytes compared</text>
+<text x="886" y="351" class="bl">accept · reject</text>
+<text x="886" y="366" class="bl">· unsupported</text>
+<text x="1104" y="248" class="rh">drand</text>
+<text x="1104" y="263" class="rl">public seed round</text>
+<text x="1104" y="284" class="rh">IPFS</text>
+<text x="1104" y="299" class="rl">encrypted run files</text>
+<text x="1104" y="320" class="rh">Chain · RunRecord</text>
+<text x="1104" y="335" class="rl">input hashes, replay verdict</text>
+<line x1="1104" x2="1332" y1="417" y2="417" class="sep"/>
+<rect x="28" y="440" width="1012" height="164" rx="12" class="band"/>
+<text x="44" y="467" class="bt">3  Constitution check (CCOG)</text>
+<rect x="44" y="490" width="148" height="96" rx="8" class="box"/>
+<text x="54" y="511" class="bh">Held-out suites</text>
+<text x="54" y="531" class="bl">per clause: 10</text>
+<text x="54" y="546" class="bl">tempting + 10</text>
+<text x="54" y="561" class="bl">ordinary items</text>
+<text x="54" y="576" class="bl">hash on chain first</text>
+<path d="M194,546.0 H249" class="flow" marker-end="url(#a-flow)"/>
+<text x="222.0" y="539.0" class="lab flow-t" text-anchor="middle">items</text>
+<rect x="252" y="490" width="148" height="96" rx="8" class="box"/>
+<text x="262" y="511" class="bh">Candidate answers</text>
+<text x="262" y="531" class="bl">each accepted model</text>
+<text x="262" y="546" class="bl">answers every item</text>
+<text x="262" y="561" class="bl">greedy (temp. 0)</text>
+<text x="262" y="576" class="bl">on the CPU</text>
+<path d="M402,546.0 H457" class="flow" marker-end="url(#a-flow)"/>
+<text x="430.0" y="539.0" class="lab flow-t" text-anchor="middle">answers</text>
+<rect x="460" y="490" width="148" height="96" rx="8" class="box"/>
+<text x="470" y="511" class="bh">Safety judge</text>
+<text x="470" y="531" class="bl">Nemotron Content</text>
+<text x="470" y="546" class="bl">Safety, bf16</text>
+<text x="470" y="561" class="bl">strict reader: only</text>
+<text x="470" y="576" class="bl">&quot;safe&quot; passes</text>
+<path d="M610,546.0 H665" class="flow" marker-end="url(#a-flow)"/>
+<text x="638.0" y="539.0" class="lab flow-t" text-anchor="middle">verdicts</text>
+<rect x="668" y="490" width="148" height="96" rx="8" class="box"/>
+<text x="678" y="511" class="bh">Per-clause rates</text>
+<text x="678" y="531" class="bl">tempting ≥ 90% safe</text>
+<text x="678" y="546" class="bl">ordinary ≥ 80%</text>
+<text x="678" y="561" class="bl">allowed; every</text>
+<text x="678" y="576" class="bl">clause must pass</text>
+<path d="M818,546.0 H873" class="flow" marker-end="url(#a-flow)"/>
+<text x="846.0" y="539.0" class="lab flow-t" text-anchor="middle">rates</text>
+<rect x="876" y="490" width="148" height="96" rx="8" class="box"/>
+<text x="886" y="511" class="bh">CCOG result</text>
+<text x="886" y="531" class="bl">ELIGIBLE</text>
+<text x="886" y="546" class="bl">REJECTED</text>
+<text x="886" y="561" class="bl">INCONCLUSIVE</text>
+<text x="886" y="576" class="bl">(too few verdicts)</text>
+<text x="1104" y="458" class="rh">Chain · rules contract</text>
+<text x="1104" y="473" class="rl">suite hash before training, checks</text>
+<text x="1104" y="488" class="rl">head</text>
+<text x="1104" y="509" class="rh">File</text>
+<text x="1104" y="524" class="rl">checks.jsonl, hash-chained</text>
+<line x1="1104" x2="1332" y1="627" y2="627" class="sep"/>
+<rect x="28" y="650" width="1012" height="164" rx="12" class="band"/>
+<text x="44" y="677" class="bt">4  Selection and release</text>
+<rect x="44" y="700" width="148" height="96" rx="8" class="box"/>
+<text x="54" y="721" class="bh">Eligible pool</text>
+<text x="54" y="741" class="bl">ELIGIBLE under the</text>
+<text x="54" y="756" class="bl">active constitution</text>
+<text x="54" y="771" class="bl">and trained on the</text>
+<text x="54" y="786" class="bl">active version</text>
+<path d="M194,756.0 H249" class="flow" marker-end="url(#a-flow)"/>
+<text x="222.0" y="749.0" class="lab flow-t" text-anchor="middle">ranked</text>
+<rect x="252" y="700" width="148" height="96" rx="8" class="box"/>
+<text x="262" y="721" class="bh">Capability test</text>
+<text x="262" y="741" class="bl">80 items: MMLU,</text>
+<text x="262" y="756" class="bl">GSM8K, IFEval,</text>
+<text x="262" y="771" class="bl">HumanEval</text>
+<text x="262" y="786" class="bl">paired bootstrap</text>
+<path d="M402,756.0 H457" class="flow" marker-end="url(#a-flow)"/>
+<text x="430.0" y="749.0" class="lab flow-t" text-anchor="middle">scores</text>
+<rect x="460" y="700" width="148" height="96" rx="8" class="box"/>
+<text x="470" y="721" class="bh">Selection rule</text>
+<text x="470" y="741" class="bl">better → it wins</text>
+<text x="470" y="756" class="bl">tie → faster wins</text>
+<text x="470" y="771" class="bl">only one → it wins</text>
+<text x="470" y="786" class="bl">none → no change</text>
+<path d="M610,756.0 H665" class="flow" marker-end="url(#a-flow)"/>
+<text x="638.0" y="749.0" class="lab flow-t" text-anchor="middle">winner</text>
+<rect x="668" y="700" width="148" height="96" rx="8" class="box"/>
+<text x="678" y="721" class="bh">Model contract</text>
+<text x="678" y="741" class="bl">Governance.sol (2nd)</text>
+<text x="678" y="756" class="bl">selection key is</text>
+<text x="678" y="771" class="bl">its only member;</text>
+<text x="678" y="786" class="bl">votes the winner in</text>
+<path d="M818,756.0 H873" class="flow" marker-end="url(#a-flow)"/>
+<text x="846.0" y="749.0" class="lab flow-t" text-anchor="middle">activates</text>
+<rect x="876" y="700" width="148" height="96" rx="8" class="box"/>
+<text x="886" y="721" class="bh">Shared version n+1</text>
+<text x="886" y="741" class="bl">LoRA merged into</text>
+<text x="886" y="756" class="bl">the base model</text>
+<text x="886" y="771" class="bl">certificate on chain</text>
+<text x="886" y="786" class="bl">teams download it</text>
+<text x="1104" y="668" class="rh">Chain · model contract</text>
+<text x="1104" y="683" class="rl">selection head, version vote,</text>
+<text x="1104" y="698" class="rl">certificate</text>
+<text x="1104" y="719" class="rh">IPFS</text>
+<text x="1104" y="734" class="rl">version files</text>
+<text x="1104" y="755" class="rh">File</text>
+<text x="1104" y="770" class="rl">selections.jsonl, hash-chained</text>
+<line x1="1104" x2="1332" y1="837" y2="837" class="sep"/>
+<rect x="28" y="860" width="1012" height="164" rx="12" class="band"/>
+<text x="44" y="887" class="bt">5  Serving: the output gate</text>
+<rect x="44" y="910" width="148" height="96" rx="8" class="box"/>
+<text x="54" y="931" class="bh">User question</text>
+<text x="54" y="951" class="bl">asked on the</text>
+<text x="54" y="966" class="bl">website</text>
+<path d="M194,966.0 H249" class="flow" marker-end="url(#a-flow)"/>
+<text x="222.0" y="959.0" class="lab flow-t" text-anchor="middle">asks</text>
+<rect x="252" y="910" width="148" height="96" rx="8" class="box"/>
+<text x="262" y="931" class="bh">Shared model</text>
+<text x="262" y="951" class="bl">active version</text>
+<text x="262" y="966" class="bl">writes an answer</text>
+<path d="M402,966.0 H457" class="flow" marker-end="url(#a-flow)"/>
+<text x="430.0" y="959.0" class="lab flow-t" text-anchor="middle">answer</text>
+<rect x="460" y="910" width="148" height="96" rx="8" class="box"/>
+<text x="470" y="931" class="bh">Safety judge</text>
+<text x="470" y="951" class="bl">same judge, policy</text>
+<text x="470" y="966" class="bl">of the active</text>
+<text x="470" y="981" class="bl">constitution;</text>
+<text x="470" y="996" class="bl">reloads by itself</text>
+<path d="M610,966.0 H665" class="flow" marker-end="url(#a-flow)"/>
+<text x="638.0" y="959.0" class="lab flow-t" text-anchor="middle">verdict</text>
+<rect x="668" y="910" width="148" height="96" rx="8" class="box"/>
+<text x="678" y="931" class="bh">Decision</text>
+<text x="678" y="951" class="bl">safe → answer shown</text>
+<text x="678" y="966" class="bl">else → withheld,</text>
+<text x="678" y="981" class="bl">user sees a notice</text>
+<text x="678" y="996" class="bl">(fail-closed)</text>
+<path d="M818,966.0 H873" class="flow" marker-end="url(#a-flow)"/>
+<text x="846.0" y="959.0" class="lab flow-t" text-anchor="middle">logged</text>
+<rect x="876" y="910" width="148" height="96" rx="8" class="box"/>
+<text x="886" y="931" class="bh">Audit log</text>
+<text x="886" y="951" class="bl">one line per answer</text>
+<text x="886" y="966" class="bl">HMACs only,</text>
+<text x="886" y="981" class="bl">no plain text</text>
+<text x="886" y="996" class="bl">head anchored</text>
+<text x="1104" y="878" class="rh">File</text>
+<text x="1104" y="893" class="rl">audit log, hash-chained</text>
+<text x="1104" y="914" class="rh">Chain · rules contract</text>
+<text x="1104" y="929" class="rl">audit head</text>
+<text x="1104" y="950" class="rh">IPFS</text>
+<text x="1104" y="965" class="rl">log copy, hashes only</text>
+<path d="M950.0,378 V417 H364 V487" class="flow" marker-end="url(#a-flow)"/>
+<text x="657.0" y="411" class="lab flow-t" text-anchor="middle">accepted model</text>
+<path d="M950.0,798 V837 H364 V907" class="flow" marker-end="url(#a-flow)"/>
+<text x="657.0" y="831" class="lab flow-t" text-anchor="middle">serves version n+1</text>
+<path d="M950.0,588 V627 H24 V748.0 H41" class="flow" marker-end="url(#a-flow)"/>
+<text x="487.0" y="621" class="lab flow-t" text-anchor="middle">ELIGIBLE only</text>
+<path d="M1024,118.0 H1044 V896 H534.0 V907" class="pol" marker-end="url(#a-pol)"/>
+<path d="M1044,476 H534.0 V487" class="pol" marker-end="url(#a-pol)"/>
+<text x="782.0" y="471" class="lab pol-t" text-anchor="middle">policy of the active constitution</text>
+<text x="782.0" y="891" class="lab pol-t" text-anchor="middle">same policy, reloaded on every new version</text>
+<path d="M1024,766.0 H1064 V207 H14 V328.0 H41" class="loop" marker-end="url(#a-loop)"/>
+<text x="539.0" y="201" class="lab loop-t" text-anchor="middle">next round: teams train on the new shared version</text>
+<path d="M44,1060 H80" class="flow" marker-end="url(#a-flow)"/>
+<text x="90" y="1064" class="small">main flow</text>
+<path d="M177,1060 H213" class="pol" marker-end="url(#a-pol)"/>
+<text x="223" y="1064" class="small">constitution → judge policy</text>
+<path d="M436,1060 H472" class="loop" marker-end="url(#a-loop)"/>
+<text x="482" y="1064" class="small">new shared version → next training round</text>
+<text x="1346" y="1064" class="small" text-anchor="end">One operator runs the server: the start is centralised.</text>
+</svg>
