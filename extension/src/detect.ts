@@ -1,4 +1,4 @@
-// Does a terminal command look like training? A hint for the alarm, not proof (PLAN section 4).
+// Does a terminal command look like training? A hint for the alarm, not proof.
 
 const LAUNCHERS = /(^|[\\/\s"'&;|])(accelerate(\.exe)?["']?\s+launch|torchrun(\.exe)?|deepspeed(\.exe)?)(?=["'\s]|$)/i;
 const PYTHON_SCRIPT = /(^|[\\/\s"'&;|])(python[\d.]*|py)(\.exe)?["']?\s+(?:-[A-Za-z]\s+)*["']?([^\s"']+\.py)/i;

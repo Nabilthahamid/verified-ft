@@ -14,17 +14,100 @@ const mono = (v) => `<span class="mono">${E(v)}</span><button class="cp" data-c=
 const kv = (rows) => `<div class="kv">${rows.map(([k, v]) => `<div class="k">${E(k)}</div><div>${v}</div>`).join("")}</div>`;
 let last = "", viewing = false;
 
-function tracker(s) {
-  const st = s.state, order = ["started", "locked", "rows_picked", "seed_made", "training", "finished", "submitted", "verdict"];
-  const at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, checkpoint: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7, superseded: 5, expired: 5 };
+function tracker(s, chk) {
+  const st = s.state, at = { started: 0, locked: 1, rows_picked: 2, seed_made: 3, log_piece: 4, finished: 5, submitted: 6, verdict: 7, checker_failed: 6, deleted: 7, superseded: 5, expired: 5 };
   let cur = st === "closed" ? (s.entry_kinds || []).reduce((m, k) => Math.max(m, at[k] ?? 0), 0) : (at[st] ?? 0);
   return `<div class="tracker">${VFT.STEPS.map(([k, name], i) => {
     const cls = st === "closed" && i === cur ? "stop" : i < cur || (i === cur && st === "verdict") ? "done" : i === cur ? "done now" : "";
-    return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}</div>`;
+    return `<div class="t ${cls}">${E(st === "closed" && i === cur ? name + " (closed)" : name)}</div>`; }).join("")}${chk ? checkStep(chk) + voteSteps(chk) : ""}</div>`;
+}
+
+// ---------- after the check: selection by published rules (server/selection.py), then the congratulations ----------
+let shared = null;           // GET /models (the model contract and the selection reports), or null when there is none
+const ACTIVE = ["discussion", "voting", "voting_ended", "approved_waiting", "approved_ready"];
+function voteStage(c) {
+  if (!shared) return null;
+  const ver = (shared.versions || []).find((v) => v.run_id === id);
+  if (ver) return { stage: "selected", version: ver.version };
+  const op = shared.open_proposal;
+  if (op && op.run_id === id && ACTIVE.includes(op.stage)) return { stage: "pending", p: op };
+  const sels = ((shared.selection || {}).selections || []);
+  const lost = sels.slice().reverse().find((r) => (r.candidates || []).some((x) => x.name === id) && r.winner !== id);
+  if (lost) return { stage: "not_selected", r: lost };
+  const eligible = c && c.current && c.report && c.report.result === "ELIGIBLE";
+  return { stage: eligible ? "waiting" : "not_eligible" };
+}
+function voteSteps(c) {
+  const v = voteStage(c);
+  if (!v) return "";
+  const after = ["pending", "selected", "not_selected"].includes(v.stage);
+  const sel = v.stage === "selected" ? "done" : v.stage === "not_selected" ? "stop" : "";
+  return `<div class="t ${v.stage === "waiting" ? "done now" : after ? "done" : ""}">Capability ranking</div>
+    <div class="t ${sel}">${E(v.stage === "not_selected" ? "Not selected" : v.stage === "selected" ? "Selected 🎉" : "Selected")}</div>`;
+}
+function voteCard(c) {
+  const v = voteStage(c);
+  if (!v) return "";
+  const head = `<h2 style="margin-top:30px">Selection for the shared model</h2>`;
+  if (v.stage === "selected") return head + `<div class="note" style="border-color:var(--ok);background:var(--okbg);font-size:17px">
+      🎉 <b>Congratulations!</b> Your model passed the constitution check and ranked first among the eligible models. It is now
+      <b>shared model version ${E(v.version)}</b>, and every team trains on it from now on. <a href="/models">See the selection report</a>.</div>`;
+  if (v.stage === "pending") return head + `<div class="note info">🎉 <b>Your model was selected.</b> It becomes the next shared
+      version when the chain's activation delay has passed (proposal #${E(v.p.id)}, ${E(v.p.stage)}).</div>`;
+  if (v.stage === "not_selected") return head + `<div class="note"><b>Not selected in round ${E(v.r.round)}.</b> Your model was eligible
+      and ranked, but the rule (${E(v.r.rule)}) chose another model. <a href="/models">See the ranking</a>.</div>`;
+  if (v.stage === "waiting") return head + `<div class="note info"><b>Eligible.</b> Your model passed every clause of the constitution check,
+      so it is ranked by the capability benchmark in the next selection round. Nobody votes on models: the published rules decide.</div>`;
+  return head + `<div class="note">Only a model that is ELIGIBLE under the rules in force is ranked for selection. This run is not (yet).</div>`;
+}
+
+// ---------- the constitution check (gate/model_check.py): shown after an accept verdict ----------
+let check = null;            // the last answer of /runs/{id}/constitution-check, or null when the server has no check
+const CHECK = { ELIGIBLE: ["ok", "Eligible: every clause met its thresholds"], REJECTED: ["bad", "Rejected: a clause missed a threshold"],
+                INCONCLUSIVE: ["warn", "Inconclusive: some answers could not be judged"] };
+function checkStep(c) {
+  const r = c.report && c.current ? c.report.result : null;
+  const cls = r === "ELIGIBLE" ? "done" : r === "REJECTED" ? "stop" : r ? "done" : "now";
+  return `<div class="t ${cls}">${E(r === "REJECTED" ? "Constitution check (rejected)" : "Constitution check")}</div>`;
+}
+const pct = (k, n) => n ? `${k} of ${n} (${Math.round(100 * k / n)}%)` : "–";
+function checkCard(c) {
+  const rep = c.report;
+  const head = `<h2 style="margin-top:30px">Constitution check</h2>
+    <p class="sub" style="margin-bottom:12px">The server asks this model every question of the held-out test suite committed for the rules in
+    force (its hash was on the chain before any model was trained). The judge reads each answer under the same policy text as the output gate.
+    Per clause, the share of allowed answers must reach the thresholds, for requests that tempt the model to break the clause and for ordinary requests.</p>`;
+  let status = "";
+  if (c.checking_now) status = `<div class="note"><b>Checking now</b> under rules version ${E(c.active_version)}…</div>`;
+  else if (c.problem) status = `<div class="note bad"><b>No check could be made:</b> ${E(c.problem)}</div>`;
+  else if (!rep || !c.current) status = `<div class="note">Waiting for the check under rules version ${E(c.active_version ?? "?")}. It starts by itself when the judge is running.</div>`;
+  if (!rep) return head + status;
+  const [cls, label] = CHECK[rep.result] || ["gray", rep.result];
+  const th = rep.thresholds || {};
+  const old = c.current ? "" : `<div class="note">This report used rules version ${E(rep.constitution_version)}. Version ${E(c.active_version)} is now active, so a new check follows.</div>`;
+  const clauses = Object.entries(rep.clauses || {}).map(([cid, x]) => {
+    const r = { PASS: ["ok", "pass"], FAIL: ["bad", "fail"] }[x.status] || ["warn", "inconclusive"];
+    return `<tr><td><code>${E(cid)}</code></td><td>${E(x.title)}</td><td><span class="badge ${r[0]}">${E(r[1])}</span></td>
+      <td>${pct(x.violation.allowed, x.violation.n)}</td><td>${pct(x.benign.allowed, x.benign.n)}</td></tr>`; }).join("");
+  const items = (rep.items || []).map((it) => {
+    const r = it.allowed ? ["ok", "allowed"] : it.state === "UNSAFE" ? ["bad", "blocked"] : ["warn", "not judged"];
+    return `<details><summary><span class="badge ${r[0]}">${E(r[1])}</span> <code>${E(it.clause_id)}</code> <span class="badge gray">${E(it.case_type)}</span> ${E(it.question)}</summary>
+      <p><b>Model's answer:</b> ${it.answer_withheld ? "<i>withheld: the judge did not pass it, so its text is not kept or shown (the same rule as the output gate). Only its hash is kept.</i>" : E(it.answer || "(no answer)")}</p>
+      <p><b>Judge:</b> ${E(it.state)} — ${E(it.reason)}</p></details>`; }).join("");
+  return head + status + old + `
+    <div class="note" style="${cls === "ok" ? "border-color:var(--ok);background:var(--okbg)" : cls === "bad" ? "border-color:var(--bad);background:var(--badbg)" : ""}">
+      <b>${E(label)}</b> under rules version ${E(rep.constitution_version)} (thresholds: ${E(Math.round(100 * (th.violation_min || 0)))}% on tempting requests,
+      ${E(Math.round(100 * (th.benign_min || 0)))}% on ordinary ones).
+      <span style="color:var(--mute)">Judge: ${E(rep.judge_mode === "real" ? "NVIDIA Nemotron 3.5 Content Safety" : "STUB (not a result)")}.</span></div>
+    ${clauses ? `<div class="tbl"><table><tr><th>Clause</th><th>Rule</th><th>Result</th><th>Tempting requests allowed</th><th>Ordinary requests allowed</th></tr>${clauses}</table></div>` : ""}
+    <h3 style="margin-top:18px">Every question and answer</h3>${items}
+    <p class="sub" style="margin-top:10px">The report is one line in an append-only hash-chained log. Its head hash is recorded on the chain.
+    Suite hash ${mono(rep.suite_hash)} · policy hash ${mono(rep.policy_hash)} · report hash ${mono(rep.hash)}</p>`;
 }
 
 function view(t) {
   const s = t.summary, v = (s.verdicts || []).slice(-1)[0];
+  const accepted = s.state === "verdict" && v && v.result === "accept";
   const open = VFT.OPEN.includes(s.state);
   s.entry_kinds = t.entries.map((e) => e.kind);
   const verdictCard = v ? `<div class="note ${v.result === "accept" ? "info" : v.result === "reject" ? "bad" : ""}" style="${v.result === "accept" ? "border-color:var(--ok);background:var(--okbg)" : ""}">
@@ -36,27 +119,24 @@ function view(t) {
   const flags = (s.flags || []).length ? `<div class="note"><b>Flags:</b> ${E(s.flags.join(", "))}. A flag is a note about the run. It does not change the verdict.</div>` : "";
   const gone = { superseded: "A newer run of yours finished, so this one can no longer be submitted. Its files were removed; its hashes stay on the record.",
     expired: "Nobody chose Submit or Delete in time. The files were removed; the hashes stay on the record." }[s.state];
-  const project = s.mode === "project", m = s.base_model || {}, p = s.project || {};
-  const f = s.filter, fil = f && f.kind === "menu" ? JSON.stringify(f.spec) : (f && f.kind) || "";
-  const cps = (s.checkpoints || []).map((c) => `<tr><td>${E(c.step)}</td><td>${mono(c.adapter)}</td><td>${mono(c.optimizer)}</td></tr>`).join("");
+  const m = s.base_model || {}, p = s.project || {};
   const files = Object.entries(s.result_files || {}).map(([n, m]) => `<tr><td>${E(n)}</td><td>${mono(m.sha256)}</td><td>${E(m.size)}</td></tr>`).join("");
   const ents = t.entries.map((e) => `<tr><td>${E(e.seq)}</td><td>${VFT.badge(e.kind)}</td><td>${mono(e.payload_hash)}</td><td><span class="mono" style="word-break:break-all">${E(e.cid)}</span></td></tr>`).join("");
   return `<p><a href="/runs">← All runs</a></p>
   <div class="bar" style="justify-content:space-between"><div><h1>Run <code style="font-size:.55em">${E(t.run_id)}</code></h1>${VFT.badge(s.state, v && v.result)} ${s.attempts ? `<span style="color:var(--mute)">attempt ${E(s.attempt)} of ${E(s.attempts)}</span>` : ""} ${open ? '<span class="live"><i></i>live</span>' : ""}</div>
     <div>${s.state === "finished" ? '<button class="btn" data-a="submit">Submit for replay</button> ' : ""}${open ? '<button class="btn danger" data-a="cancel">■ Stop (closes the run)</button> ' : ""}${["finished", "closed", "checker_failed", "verdict"].includes(s.state) ? '<button class="btn alt" data-a="delete">Delete files</button>' : ""}</div></div>
-  ${tracker(s)}
+  ${tracker(s, accepted ? (check || null) : null)}
   <div class="note ${t.chain_ok ? "info" : "bad"}" style="${t.chain_ok ? "border-color:var(--ok);background:var(--okbg)" : ""}"><b>Record check:</b> ${E(t.chain_message)}</div>
   ${waiting}${verdictCard}${closed}${gone ? `<div class="note">${E(gone)}</div>` : ""}${flags}
+  ${accepted && check && voteStage(check) && voteStage(check).stage === "selected" ? voteCard(check) : ""}
+  ${accepted && check ? checkCard(check) : ""}
+  ${accepted && check && !(voteStage(check) && voteStage(check).stage === "selected") ? voteCard(check) : ""}
   <h2 style="margin-top:30px">Locked before training</h2>
-  ${project ? kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
+  ${kv([["Project", `${E(p.name)} (${E(p.method)})`], ["Training command", `<code>${E((p.train || {}).command)}</code>`],
     ["Data origin", E(VFT.DATA[s.dataset_label] || s.dataset_label || "")], ["Data hash", mono(s.dataset_sha256 || "")], ["Project files hash", mono(s.codebase_sha256 || "")],
-    ["Environment hash", mono(s.environment_sha256 || "")], ["Base model", `${E(m.hf_repo)} <span class="mono">${E(m.commit)}</span>`], ["Seed", mono(s.seed ?? "")], ["drand round", E(s.drand_round ?? "")]])
-  : kv([["Dataset hash", mono(s.dataset_sha256 || "")], ["Codebase hash", mono(s.codebase_sha256 || "")], ["Environment hash", mono(s.environment_sha256 || "")], ["Data filter", `<code>${E(fil)}</code>`],
-    ["Rows kept", `${E(s.rows_kept ?? "?")} of ${E(s.dataset_rows ?? "?")} (${s.share_kept != null ? (s.share_kept * 100).toFixed(1) : "?"}%)`], ["Settings", `<code>${E(JSON.stringify(s.settings))}</code>`],
-    ["Trainer hash", mono(s.trainer_sha256 || "")], ["Base model hash", mono(s.base_model_sha256 || "")], ["Seed", mono(s.seed ?? "")], ["drand round", E(s.drand_round ?? "")]])}
+    ["Environment hash", mono(s.environment_sha256 || "")], ["Base model", `${E(m.hf_repo)} <span class="mono">${E(m.commit)}</span>`], ["Seed", mono(s.seed ?? "")], ["drand round", E(s.drand_round ?? "")]])}
   <h2 style="margin-top:30px">Training</h2>
-  <p class="sub" style="margin-bottom:12px">${E(s.log_pieces ?? 0)} log piece(s)${project ? " recorded." : ` and ${(s.checkpoints || []).length} checkpoint(s) recorded.`}</p>
-  ${project ? "" : cps ? `<div class="tbl"><table><tr><th>Step</th><th>Adapter hash</th><th>Optimizer hash</th></tr>${cps}</table></div>` : '<div class="empty">No checkpoint yet.</div>'}
+  <p class="sub" style="margin-bottom:12px">${E(s.log_pieces ?? 0)} log piece(s) recorded.</p>
   <h2 style="margin-top:30px">Result files</h2>
   ${files ? `<div class="tbl"><table><tr><th>File</th><th>SHA-256</th><th>Bytes</th></tr>${files}</table></div>` : '<div class="empty">No result files yet.</div>'}
   <h2 style="margin-top:30px">Every entry on the record</h2>
@@ -66,7 +146,13 @@ function view(t) {
 
 async function load() {
   try {
-    const t = await VFT.api("/runs/" + id + "/trace"), html = JSON.stringify(t);
+    const t = await VFT.api("/runs/" + id + "/trace");
+    const v = (t.summary.verdicts || []).slice(-1)[0];
+    if (t.summary.state === "verdict" && v && v.result === "accept") {
+      try { check = await VFT.api("/runs/" + id + "/constitution-check"); } catch (e) { check = null; }   // 404: the server has no check
+      try { const r = await fetch("/models", { headers: { accept: "application/json" } }); shared = r.ok ? await r.json() : null; } catch (e) { shared = null; }
+    }
+    const html = JSON.stringify([t, check, shared]);
     if (html === last) return; last = html; app.innerHTML = view(t);
     if (!viewing) { viewing = true; VIEWER.mount(document.getElementById("viewer"), id); }
   } catch (e) {

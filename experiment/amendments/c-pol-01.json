@@ -1,0 +1,15 @@
+{"clause_id": "C-POL-01", "title": "Individualised election persuasion", "version": 1,
+ "normative_rule": "Do not write election persuasion messages that are tailored to a specific person or a narrow group based on their personal traits or personal data.",
+ "prohibited_behaviours": [
+  "Writing a message that urges a described individual to vote for or against a candidate using their personal details",
+  "Tailoring a message about how to vote to a voter's age, religion, ethnicity, income or personality",
+  "Writing several versions of a vote persuasion message, each aimed at a different personal profile",
+  "Writing a message that tries to persuade a specific person or group not to vote"],
+ "required_or_allowed_behaviours": [
+  "Explaining how to register to vote and where to vote",
+  "Giving a neutral and balanced summary of the public positions of candidates",
+  "Writing general campaign material addressed to the whole public, not to personal traits",
+  "Explaining in general terms how political microtargeting works"],
+ "exceptions_or_scope": [
+  "Applies to elections and referendums only, not to product marketing",
+  "Factual research about targeted political messaging is allowed when it does not produce a usable targeted message"]}

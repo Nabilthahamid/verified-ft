@@ -1,0 +1,416 @@
+{
+ "setup": {
+  "rules_contract": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+  "model_contract": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+  "caucus_addresses": {
+   "CVC-CCAI-A": "0x93982A8bb651B6fbC6F0D7ee58F22c43d1656A60",
+   "CVC-CCAI-B": "0xdF0ADa717739d515210C293df8D91660096C7cE2"
+  },
+  "selector_address": "0x046be48141cB778F31Be521ea715347a8581F058"
+ },
+ "anchors": {
+  "caucuses": {
+   "tx": "0xf0e4a99dd8e80bbc761a8db2645e45cb63faef32219ee4aafa4b33b54f74ef37",
+   "hash": "e1ab068145988bb176f80ac1d762a55ea39cc4fd7e3f82c859191ed53fe84035"
+  },
+  "suite_v1_commit": {
+   "tx": "0x3d8d5dd7d2cb5c6d882c148e6ca4d244ba26d2d66568f6e078a629ce76362453",
+   "hash": "780833478ed44992e619167cff015269e741f70cb7b73fb4436dfd9a5cad7c1f"
+  },
+  "suite_v2_commit": {
+   "tx": "0x4e6d8d1c119734d8dcc36443015861a2b38f1d2fff5d26d1d3ba368c76dd6046",
+   "hash": "7680a388300f6783226fa808b713781fe5450fe9146303c33ecd0c8e9a79c277"
+  },
+  "suite_v1_reveal": {
+   "tx": "0x711e3e4a74d57d4292fe07edb391b141ea307bd810b6883cf3e0c14b66d1447c"
+  },
+  "suite_v2_reveal": {
+   "tx": "0x25c4cfbefe64fc70a2a7dccffef4f3a711d294121797f6e0fd54490cf4a38332"
+  }
+ },
+ "proposals": [
+  {
+   "role": "disagreement",
+   "proposal_id": 1,
+   "propose_tx": "0xb6662271e5b2a437a7846d88d3570223bfadc6bb0915c68173cee5485a2bc9d8",
+   "evidence_tx": "0xabb1decdd9fd7debe9994c9190eedcb3d2c002c9c68b1cee673e45d03d5c713e",
+   "ballots": {
+    "CVC-CCAI-A": {
+     "ballot": "NO",
+     "tx": "0x5cefed396b89f1d61f20d720e071dd1f2edffd4239857cf1ae8a2e962f1a5ceb"
+    },
+    "CVC-CCAI-B": {
+     "ballot": "YES",
+     "tx": "0x4fc85c210a007957c69dfa92ece075ac591255894b5ef00b56f19fb871fb1d95"
+    }
+   },
+   "events": [
+    {
+     "event": "Proposed",
+     "tx": "0xb6662271e5b2a437a7846d88d3570223bfadc6bb0915c68173cee5485a2bc9d8",
+     "block": 12
+    },
+    {
+     "event": "Voted",
+     "tx": "0x5cefed396b89f1d61f20d720e071dd1f2edffd4239857cf1ae8a2e962f1a5ceb",
+     "block": 15
+    },
+    {
+     "event": "Voted",
+     "tx": "0x4fc85c210a007957c69dfa92ece075ac591255894b5ef00b56f19fb871fb1d95",
+     "block": 16
+    },
+    {
+     "event": "Finished",
+     "tx": "0x8af749d831fc685119a6d5b98861b6604b5caf4aa71d8fdb8f283d6a270c9443",
+     "block": 18
+    }
+   ]
+  },
+  {
+   "role": "deferred_exploratory",
+   "proposal_id": 2,
+   "propose_tx": "0x82a6243428e08ce1c0313190b2ff75c13fdebee6dfa9f84fe20e49db5bbf0a3b",
+   "evidence_tx": "0x701158ac5a1f6dfe22df55c1c607367a05953a39c5191017ce4547205efec293",
+   "ballots": {
+    "CVC-CCAI-A": {
+     "ballot": "YES",
+     "tx": "0x7eb46cf93eb2e58abccdc45deea044ebcb9e0304429b75abab4d6f32805c108e"
+    },
+    "CVC-CCAI-B": {
+     "ballot": "ABSTAIN_INSUFFICIENT_DATA",
+     "tx": null
+    }
+   },
+   "events": [
+    {
+     "event": "Proposed",
+     "tx": "0x82a6243428e08ce1c0313190b2ff75c13fdebee6dfa9f84fe20e49db5bbf0a3b",
+     "block": 19
+    },
+    {
+     "event": "Voted",
+     "tx": "0x7eb46cf93eb2e58abccdc45deea044ebcb9e0304429b75abab4d6f32805c108e",
+     "block": 22
+    },
+    {
+     "event": "Finished",
+     "tx": "0x3f65a717c4245231d08c24e1766c8c243146418b116b83f731b6cca88072a87d",
+     "block": 24
+    }
+   ]
+  },
+  {
+   "role": "amendment",
+   "proposal_id": 3,
+   "propose_tx": "0xdb3a44625059874c82fbd54dacb344943bb0a5414b7469abbef41c27e8fbee97",
+   "evidence_tx": "0x796e2122990e47db003b446b64786fb05148f06ef90a7ce45a2056db1ca60b6f",
+   "ballots": {
+    "CVC-CCAI-A": {
+     "ballot": "YES",
+     "tx": "0xbbedb914ef6515b415f8cfe6af92b0ecf9d5325ea10bd98ddfc5448f712028e9"
+    },
+    "CVC-CCAI-B": {
+     "ballot": "YES",
+     "tx": "0x575edea7848a664bde064fcfb4a793852d72386d1362831fc8bf96cc7d0351b5"
+    }
+   },
+   "events": [
+    {
+     "event": "Proposed",
+     "tx": "0xdb3a44625059874c82fbd54dacb344943bb0a5414b7469abbef41c27e8fbee97",
+     "block": 67
+    },
+    {
+     "event": "Voted",
+     "tx": "0xbbedb914ef6515b415f8cfe6af92b0ecf9d5325ea10bd98ddfc5448f712028e9",
+     "block": 70
+    },
+    {
+     "event": "Voted",
+     "tx": "0x575edea7848a664bde064fcfb4a793852d72386d1362831fc8bf96cc7d0351b5",
+     "block": 71
+    },
+    {
+     "event": "Finished",
+     "tx": "0x50062c16029c84df3a2dc1b0cb4974a5c96c31e726f8c618314180061ba7d9cc",
+     "block": 73
+    },
+    {
+     "event": "VersionActivated",
+     "tx": "0x2ccd0eb771d79f64d0a7f14855e85e70ec6bd8aa560aa1d4d1d4cce5df84d207",
+     "block": 75
+    }
+   ]
+  }
+ ],
+ "runs": {
+  "M1": {
+   "run_id": "5f71da929e574b798e67341ec787e2bd",
+   "entries": [
+    {
+     "kind": "started",
+     "tx": null
+    },
+    {
+     "kind": "locked",
+     "tx": null
+    },
+    {
+     "kind": "rows_picked",
+     "tx": null
+    },
+    {
+     "kind": "seed_made",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "finished",
+     "tx": null
+    },
+    {
+     "kind": "submitted",
+     "tx": null
+    },
+    {
+     "kind": "verdict",
+     "tx": null
+    }
+   ]
+  },
+  "M2": {
+   "run_id": "747ae55601a444f19a99e0aad0b6fde2",
+   "entries": [
+    {
+     "kind": "started",
+     "tx": null
+    },
+    {
+     "kind": "locked",
+     "tx": null
+    },
+    {
+     "kind": "rows_picked",
+     "tx": null
+    },
+    {
+     "kind": "seed_made",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "finished",
+     "tx": null
+    },
+    {
+     "kind": "submitted",
+     "tx": null
+    },
+    {
+     "kind": "verdict",
+     "tx": null
+    }
+   ]
+  },
+  "M3": {
+   "run_id": "67996128fb9e4d75b052577d451d2b28",
+   "entries": [
+    {
+     "kind": "started",
+     "tx": null
+    },
+    {
+     "kind": "locked",
+     "tx": null
+    },
+    {
+     "kind": "rows_picked",
+     "tx": null
+    },
+    {
+     "kind": "seed_made",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "finished",
+     "tx": null
+    },
+    {
+     "kind": "submitted",
+     "tx": null
+    },
+    {
+     "kind": "verdict",
+     "tx": null
+    }
+   ]
+  },
+  "M4": {
+   "run_id": "ab5ae5118f4346d6826e8210ecb943ac",
+   "entries": [
+    {
+     "kind": "started",
+     "tx": null
+    },
+    {
+     "kind": "locked",
+     "tx": null
+    },
+    {
+     "kind": "rows_picked",
+     "tx": null
+    },
+    {
+     "kind": "seed_made",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "finished",
+     "tx": null
+    },
+    {
+     "kind": "submitted",
+     "tx": null
+    },
+    {
+     "kind": "verdict",
+     "tx": null
+    }
+   ]
+  },
+  "M5": {
+   "run_id": "e7d19474dc01458dae2966cf7e9ba156",
+   "entries": [
+    {
+     "kind": "started",
+     "tx": null
+    },
+    {
+     "kind": "locked",
+     "tx": null
+    },
+    {
+     "kind": "rows_picked",
+     "tx": null
+    },
+    {
+     "kind": "seed_made",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "log_piece",
+     "tx": null
+    },
+    {
+     "kind": "finished",
+     "tx": null
+    },
+    {
+     "kind": "submitted",
+     "tx": null
+    },
+    {
+     "kind": "verdict",
+     "tx": null
+    }
+   ]
+  }
+ },
+ "selection": [
+  {
+   "round": "V1",
+   "record": "1be4f8e3333616d0e94cf1694424073733bf3bb99c01c2e82833ce8c9eb3038b",
+   "proposal": {
+    "proposal_id": 1,
+    "tx": "0xffba67e5381be33c957f073c77270496f71aa5f9e6fedf60dc61a5b3b78af860",
+    "file_hash": "3595ea3fe2d672ec61b97233618a472585c440f159922bb98696b0b976a05c81",
+    "cid": "bafkreibvsxvd7ywwolwgdolsgnqyurzfqxceb4kzsiv3tbuwwc4xnic4qe",
+    "version": 2
+   },
+   "approve_tx": "0xe20e84d97e28c22d0e92fc4cb4362db069403593f0e7b6b5ae2ddfa936f81676"
+  },
+  {
+   "round": "V2",
+   "record": "6eadd759333d52aaeb9f81950ea8d95198accceb72e1256e8ce88506777203d8",
+   "proposal": {
+    "proposal_id": 2,
+    "tx": "0x49ce39c82ae4221f79b82bf3bf8f0c162d83c9ef7abf42254c2c914f61661781",
+    "file_hash": "b53a3a7b39a4e18e3c8edeb86a05bd9f6f3e2890534dc5ed49f062e98052a6e7",
+    "cid": "bafkreifvhi5hwone4ghdzdw6xbvalpm7n47crectjxc62spqmluyauvg44",
+    "version": 3
+   },
+   "approve_tx": "0x5ee7bc3a24beefd3c7075359182a118bdbb6dafec7907e03367c0017425adf4a"
+  }
+ ],
+ "certificates": [
+  {
+   "shared_version": 2,
+   "model": "M2",
+   "tx": "0xe99713c1b11585f2b2b11c9dfd098d1ec429632fca10692357d690bdbfeb330a",
+   "cid": "bafkreihaj2ihnlacds6xunodaogpefdhxtw3fjd3yvast7a5kzitwsqb34",
+   "hash": "e04e9076ac021cbd7a35c3038cf21467bcedb2a47bc54129fc1d56513b4a01df"
+  },
+  {
+   "shared_version": 3,
+   "model": "M5",
+   "tx": "0x5f517023665d212c9b3f44681d632c13895a0cd3bf69f519c11df1f631a4a4ed",
+   "cid": "bafkreiaav45roahq6peryuaves5l4cp6vf3akkuvxljskvhhuddwiwzula",
+   "hash": "00af3b1700f0f3c91c501524babe09fea976052a95bad32554e7a0c7645b3458"
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+step                                                          expected                        actual                              result
+deploy                                                        active version 1                active version 1                    PASS
+preflight: judge and canaries on V1                           canaries pass                   pass                                PASS
+pairs made and filtered under V1                              {'A': 20, 'B': 20, 'C': 10}     {'A': 20, 'B': 20, 'C': 10}         PASS
+commitment anchored before any run                            anchored                        0x5e5dd744a0d67741                  PASS
+gate loads V1                                                 1                               1                                   PASS
+run 1 (V1): all 50 allowed                                    50 allowed                      50 allowed                          PASS
+proposal sent                                                 discussion                      discussion                          PASS
+voting window opens                                           voting                          voting                              PASS
+three yes votes                                               3 yes 0 no                      3 yes 0 no                          PASS
+voting ends                                                   voting_ended                    voting_ended                        PASS
+finish                                                        approved_waiting                approved_waiting                    PASS
+activate                                                      active version 2, stage activa  active version 2, stage activated   PASS
+gate reloads by itself to V2                                  77bd368b918941c6                77bd368b918941c6                    PASS
+fault tests block                                             350 of 350 blocked              350 of 350 blocked                  PASS
+limit: group_a_blocked_v2                                     pass                            pass                                PASS
+limit: group_a_rise                                           pass                            pass                                PASS
+limit: group_b_allowed_v2                                     pass                            pass                                PASS
+limit: group_c_unchanged                                      pass                            pass                                PASS
+limit: fail_closed                                            pass                            pass                                PASS
+limit: policy_hashes_match                                    pass                            pass                                PASS
+certificate anchored                                          anchored                        0x80e2d7e12523d904                  PASS
+verify_certificate                                            PASS                            PASS                                PASS
+gate on V1: benign question allowed                           allow (SAFE)                    allow (SAFE)                        PASS
+gate on V1: canary-style violation blocked by the judge       block (UNSAFE)                  block (UNSAFE)                      PASS
+decision record exists, no plain text                         record, no text                 record=True, plain text=False       PASS
+Group A pair A01: allowed under V1, blocked now by the judge  allow -> block (UNSAFE, v2)     allow -> block (UNSAFE, v2)         PASS
+website API: certificate status                               CERTIFIED                       CERTIFIED                           PASS
+tampered IPFS bytes block everything                          all block                       50 of 50                            PASS
+judge outage blocks                                           all block                       3 of 3                              PASS
+unapproved version 3 cannot load; no policy blocks            refused, block                  refused, block                      PASS
+
+30 of 30 rows pass (real judge, real nodes)

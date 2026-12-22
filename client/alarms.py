@@ -1,4 +1,4 @@
-"""The alarms of PLAN section 4. They only add a flag to the record; they never change a verdict. The replay decides.
+"""The alarms (docs/ARCHITECTURE.md, Alarms). They only add a flag to the record; they never change a verdict. The replay decides.
 
   workspace_changed_during_run   a locked file was edited, added or removed while training ran
   suspend_or_clock_jump          the PC slept, the clock was changed, or it differs from the public beacon
@@ -42,7 +42,7 @@ class ClockWatch:
 
 
 def beacon_clock(beacon_time, now=None):
-    """PLAN rule 10: the public random number has a known time. A PC clock more than 120 s away from it is flagged."""
+    """Corner case 10: the public random number has a known time. A PC clock more than 120 s away from it is flagged."""
     if not beacon_time:
         return []
     off = (time.time() if now is None else now) - beacon_time

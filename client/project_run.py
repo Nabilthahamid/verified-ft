@@ -1,4 +1,4 @@
-"""The Train action for a project that follows STRUCTURE.md:
+"""The Train action for a project that follows the project folder rules (docs/ARCHITECTURE.md):
 check the folder -> lock it on the server -> wait for the seed -> run prep, then train, on a private copy ->
 send logs and alarms while it runs -> upload outputs/. No pause and no resume: any stop closes the run."""
 import collections, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, webbrowser
@@ -41,6 +41,16 @@ def start_project(server, token, project, models=None, confirm=lambda files, ski
         server, H, lock, project, models, confirm, say, cancelled, device or default_device(), poll, tick, heartbeat, open_site))
 
 
+def _shared_model(server, H, base, models, say):
+    """Download the base model from the server when it is one of its shared-model versions; else None."""
+    from client import model as shared
+    try:
+        srv = shared.Server(server, H["Authorization"][len("Bearer "):])
+        return shared.pull_for_base(srv, base, models, say)
+    except Exception:
+        return None
+
+
 def _run(server, H, lock, project, models, confirm, say, cancelled, device, poll, tick, heartbeat, open_site):
     report, files, flags = read_project(project)
     if report["problems"]:
@@ -56,7 +66,10 @@ def _run(server, H, lock, project, models, confirm, say, cancelled, device, poll
     base = vft["base_model"]
     try:
         say(f"Getting the base model {base['hf_repo']} ...")
-        model_dir = model_store.resolve(base["hf_repo"], base["commit"], models)
+        try:
+            model_dir = model_store.resolve(base["hf_repo"], base["commit"], models, download=False)
+        except FileNotFoundError:                    # a shared-model version comes from the server, checked; else as before
+            model_dir = _shared_model(server, H, base, models, say) or model_store.resolve(base["hf_repo"], base["commit"], models)
     except Exception as e:
         say(f"Could not start: the base model is not available ({str(e)[:200]})"); return None
     try:
@@ -185,7 +198,7 @@ OOM_SIGNS = ("out of memory", "CUDA error", "cuda runtime error", "CUBLAS", "Def
 
 
 def end_reason(code, errors=""):
-    """Why training ended, from what is left behind. The first that fits (PLAN rule 2). Only "ok" is complete."""
+    """Why training ended, from what is left behind. The first that fits (corner case 2). Only "ok" is complete."""
     if code == 0:
         return "ok"
     if code in (-2, 130, 0xC000013A) or "KeyboardInterrupt" in errors:

@@ -1,4 +1,4 @@
-"""What the website shows about a run (PLAN step S8). Everything here only READS. Mixed into Service.
+"""What the website shows about a run. Everything here only READS. Mixed into Service.
 Files are decrypted for their owner; the "stored" view gives out the encrypted blocks exactly as IPFS holds them,
 so the browser can check every address itself."""
 import io, json, zipfile
@@ -36,11 +36,7 @@ class Viewer:
         out = {}
         with zipfile.ZipFile(io.BytesIO(self._read(key, run_id, locked["codebase"], "codebase"))) as z:
             for name in z.namelist():
-                project = locked.get("mode") == "project"
-                group = "data" if project and name.startswith("data/") else "code"
-                out[f"{group}/{name}"] = z.read(name)
-        if locked.get("mode") != "project":
-            out["data/dataset.jsonl"] = self._read(key, run_id, locked["dataset"], "dataset")
+                out[f"{'data' if name.startswith('data/') else 'code'}/{name}"] = z.read(name)
         finished = self._payload(run_id, "finished", ents)
         for name, meta in (finished or {}).get("files", {}).items():
             out[f"result/{name}"] = self._read(key, run_id, meta, f"file/{name}")

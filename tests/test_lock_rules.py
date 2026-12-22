@@ -1,4 +1,4 @@
-"""One passing and one failing case for each of the ten structure checks (STRUCTURE.md section 8).
+"""One passing and one failing case for each of the ten structure checks (docs/ARCHITECTURE.md).
 Run:  python -m unittest tests.test_lock_rules -v"""
 import json, os, shutil, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

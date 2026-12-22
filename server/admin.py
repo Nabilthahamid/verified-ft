@@ -48,7 +48,7 @@ def main(argv):
             send()
             gas[fn_name] = w3.eth.get_block(before + 1)["gasUsed"]
         used("start", lambda: rec.start("g1", owner_id("t"), ph, "cid"))
-        for k in ("locked", "rows_picked", "seed_made", "log_piece", "checkpoint", "finished", "submitted", "verdict"):
+        for k in ("locked", "rows_picked", "seed_made", "log_piece", "finished", "submitted", "verdict"):
             used(k, lambda k=k: rec.append("g1", k, ph, "cid"))
         for k, v in gas.items():
             print(f"{k:12} {v}")

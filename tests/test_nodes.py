@@ -9,7 +9,7 @@ from common import model_store, project_files as pf
 from server import nodes
 from server.ipfs import Ipfs
 from tests.test_project import COMMIT, SIMPLE, TEMPLATE, plain_runner
-from tests.test_replay import make_tiny
+from tests.tiny import make_tiny
 from tests.test_server import FakeDrand, free_port
 from run_server import add_user, build
 from sandbox import appcontainer
@@ -58,7 +58,7 @@ class RealNodes(unittest.TestCase):
         self.assertEqual(Ipfs(n.ipfs_api).get(cid), b"keep me")
 
     def test_restart_old_runs_still_load(self):
-        model, _, _ = make_tiny(self.root)
+        model = make_tiny(self.root)
         store = os.path.join(self.root, "models")
         model_store.add("local/tiny", COMMIT, model, store)
         project = os.path.join(self.root, "project")
@@ -77,7 +77,7 @@ class RealNodes(unittest.TestCase):
         rpc, port = free_port(), free_port()
 
         def server():
-            n, rec, svc = build(self.data, model, "cpu", rpc, port, **options)
+            n, rec, svc = build(self.data, "cpu", rpc, port, **options)
             self.running.append(n)
             return n, rec, svc
 

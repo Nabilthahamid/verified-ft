@@ -1,0 +1,35 @@
+{
+ "repository": "https://github.com/saffronh/ccai",
+ "source_commit": "3ff5dce9a1299d6035f1dd9e2f95be995311cb6e",
+ "files": {
+  "clean_votes.csv": "sha256:387e3a5d0a0190a92adcbc3cc904ede11c97936fc706bc9cf726d2fd98dead39",
+  "clean_comments.csv": "sha256:e9997294bce1afddcc0377b50a39321ca8fa53584e232e4913c569312161702c"
+ },
+ "audit": {
+  "participants": 1002,
+  "participants_per_group": {
+   "0": 619,
+   "1": 383
+  },
+  "statements": 275,
+  "statements_excluded": [],
+  "vote_columns": 275,
+  "cells": {
+   "agree": 27271,
+   "disagree": 4550,
+   "pass": 2742,
+   "not_seen": 240987
+  }
+ },
+ "license_note": "The repository has no LICENSE file. Raw participant-level files are kept locally only (git-ignored, never put on IPFS or the chain); only hashes and group-level counts are published.",
+ "citation": "Huang, S., Siddarth, D., Lovitt, L., Liao, T. I., Durmus, E., Tamkin, A., & Ganguli, D. (2024). Collective Constitutional AI: Aligning a Language Model with Public Input. ACM FAccT 2024. https://doi.org/10.1145/3630106.3658979",
+ "files_all": {
+  "clean_votes.csv": "sha256:387e3a5d0a0190a92adcbc3cc904ede11c97936fc706bc9cf726d2fd98dead39",
+  "clean_comments.csv": "sha256:e9997294bce1afddcc0377b50a39321ca8fa53584e232e4913c569312161702c",
+  "participants-votes.csv": "sha256:05f93409e1452be01366e85f5a7bb8ff823f6e0f2ed0dffa38f9a9b386688aea",
+  "comments.csv": "sha256:f1d2ad4438177583b39214c2c1a08591761dab2834a701189be1116a39bad00e",
+  "ids-to-toss.csv": "sha256:2135da7a39490b7cba63f37ee3f92754ce56a1dc540f59c008cf5a38bcbc0fac",
+  "ccai_data_processing.ipynb": "sha256:fbc6208a680e0f8797febe444ea4b3741bd4f5f0750f0179091900ba95af0559",
+  "README.md": "sha256:67b1f214fed28d16d973a46e945f8b35a420e6cb2109e0f4f146392ae31069b0"
+ }
+}

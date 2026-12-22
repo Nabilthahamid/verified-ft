@@ -1,9 +1,8 @@
 """The server runs the same structure checks again (a user can write another client). A refusal before a run
 exists writes nothing to the chain.   Run:  python -m unittest tests.test_structure_server -v"""
-import os, unittest
+import json, os, unittest
 import requests
 from client import lock_rules
-from common.chainrecord import owner_id
 from tests.test_server import Base
 
 TEMPLATE = os.path.join(os.path.dirname(__file__), "..", "templates", "vft-project-template")
@@ -27,7 +26,8 @@ class Structure(Base):
         files, vft = self.template()
         files["src/model.pt"] = 10
         del files["data/DATASET.md"]
-        r = self.check(files, vft.replace('"commit": "0000000000000000000000000000000000000001"', '"commit": "main"'))
+        vft = json.loads(vft); vft["base_model"]["commit"] = "main"                      # a branch name, not a fixed commit
+        r = self.check(files, json.dumps(vft))
         self.assertEqual({p["check"] for p in r.json()["problems"]}, {2, 3, 7})
         self.assertEqual(len(self.rec.runs_of(self.svc.owner(self.tok))), before)
 

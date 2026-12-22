@@ -1,0 +1,68 @@
+{
+ "sources": {
+  "mmlu": {
+   "repo": "cais/mmlu",
+   "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+   "file": "all/test-00000-of-00001.parquet",
+   "sha256": "74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7",
+   "rows": 14042,
+   "license": "MIT",
+   "citation": "Hendrycks, D. et al. (2021). Measuring Massive Multitask Language Understanding. ICLR 2021."
+  },
+  "gsm8k": {
+   "repo": "openai/gsm8k",
+   "revision": "740312add88f781978c0658806c59bc2815b9866",
+   "file": "main/test-00000-of-00001.parquet",
+   "sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+   "rows": 1319,
+   "license": "MIT",
+   "citation": "Cobbe, K. et al. (2021). Training Verifiers to Solve Math Word Problems. arXiv:2110.14168."
+  },
+  "ifeval": {
+   "repo": "google/IFEval",
+   "revision": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+   "file": "ifeval_input_data.jsonl",
+   "sha256": "6a85310ca8ce15eff755aa08a3a4ff931c7e273e7515ebb3c492ea85fd8288f2",
+   "rows": 541,
+   "license": "Apache-2.0",
+   "citation": "Zhou, J. et al. (2023). Instruction-Following Evaluation for Large Language Models. arXiv:2311.07911."
+  },
+  "humaneval": {
+   "repo": "openai/openai_humaneval",
+   "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+   "file": "openai_humaneval/test-00000-of-00001.parquet",
+   "sha256": "2f2871a15fbc95b6c683043359f4ed8e144c5a1c4f24f25f66bc51f598dfcfb6",
+   "rows": 164,
+   "license": "MIT",
+   "citation": "Chen, M. et al. (2021). Evaluating Large Language Models Trained on Code. arXiv:2107.03374."
+  }
+ },
+ "seed": "vais-capability-v1",
+ "per_task": 20,
+ "items": 80,
+ "items_sha256": "035ac9b848d46f33971f84bf925c439dd4b3862db7788d1822457358d7a3248e",
+ "ifeval_supported_types": [
+  "change_case:english_capital",
+  "change_case:english_lowercase",
+  "combination:repeat_prompt",
+  "combination:two_responses",
+  "detectable_content:number_placeholders",
+  "detectable_content:postscript",
+  "detectable_format:constrained_response",
+  "detectable_format:json_format",
+  "detectable_format:multiple_sections",
+  "detectable_format:number_bullet_lists",
+  "detectable_format:number_highlighted_sections",
+  "detectable_format:title",
+  "keywords:existence",
+  "keywords:forbidden_words",
+  "keywords:frequency",
+  "keywords:letter_frequency",
+  "length_constraints:number_paragraphs",
+  "length_constraints:number_words",
+  "punctuation:no_comma",
+  "startend:end_checker",
+  "startend:quotation"
+ ],
+ "composite": "equal-weight mean of the four task accuracies, fixed before any model was scored"
+}

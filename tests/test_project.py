@@ -4,11 +4,10 @@ import io, json, os, shutil, sys, tempfile, threading, time, unittest, zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from client.project_run import read_project, start_project
 from common import model_store, project_files as pf
-from common.chainrecord import owner_id
 from sandbox import appcontainer
 from tests.test_server import Base
 
-TEMPLATE = os.path.join(os.path.dirname(__file__), "..", "templates", "vft-project-template")
+TEMPLATE = os.path.join(os.path.dirname(__file__), "fixtures", "tiny-project")      # trains the tiny model in seconds
 COMMIT = "1" * 40
 # a stand-in training script: instant, and its result depends only on the seed
 SIMPLE = """import json, os
@@ -90,7 +89,19 @@ class ProjectRun(Base):
         result = self.verdict(run)
         self.assertEqual(result["result"], "accept", result)
         s = self.trace(run)
-        self.assertEqual((s["mode"], s["dataset_label"], s["flags"]), ("project", "processed_by_locked_code", []))
+        self.assertEqual((s["dataset_label"], s["flags"]), ("processed_by_locked_code", []))
+        from gate.pipeline import runner_for_run                  # the gate can serve it: base plus adapter, merged
+        runner = runner_for_run(self.svc, run, device="cpu")
+        self.assertIsInstance(runner.generate("Add 1 and 2."), str)
+        runner.close()
+        self.assertIn(run, self.svc.accepted_runs())               # the constitution check finds it on the chain
+        from tests.test_model_check import load_v1, policy_of, suite_for_constitution   # and can check it (stub judge: not a result)
+        from gate.judge import StubJudge
+        from gate.model_check import run_check
+        c = load_v1()
+        rep = run_check(run, runner_for_run(self.svc, run, device="cpu"), StubJudge(), policy_of(c), suite_for_constitution(c, per_case=1))
+        self.assertEqual(len(rep["items"]), 2 * len(c["clauses"]))
+        self.assertIn(rep["result"], ("ELIGIBLE", "REJECTED", "INCONCLUSIVE"))
 
     def test_changed_result_is_rejected_after_two_replays(self):
         run, r = self.by_hand(self.project(SIMPLE), {"final/result.json": b'{"seed": "something else"}'})
@@ -160,6 +171,36 @@ class ProjectRun(Base):
         run, r = self.by_hand(self.project(SIMPLE), {"metrics.json": b"{}"})
         self.assertEqual(r.status_code, 422, r.text)
         self.post(f"/runs/{run}/cancel")
+
+    def test_no_pickle_and_no_odd_file_names_at_finish(self):
+        for name in ("final/model.pt", "../final/x.json", "final/x.json.pkl"):
+            run, r = self.by_hand(self.project(SIMPLE), {name: b"{}"})
+            self.assertEqual(r.status_code, 400, name)
+            self.post(f"/runs/{run}/cancel", json={"reason": "test"})
+
+    def test_drand_not_ready_keeps_the_client_waiting_then_goes(self):
+        self.drand.ready = False
+        try:
+            run = self.post("/runs").json()["run_id"]
+            _, files, _ = read_project(self.project(SIMPLE))
+            self.assertEqual(self.post(f"/runs/{run}/project", files={"codebase": ("p.zip", pf.pack(files))}).status_code, 200)
+            self.wait_state(run, "rows_picked")
+            self.assertEqual(self.get(f"/runs/{run}/plan").status_code, 202)
+        finally:
+            self.drand.ready = True
+        self.wait_state(run, "seed_made", 15)
+        self.assertEqual(len(self.get(f"/runs/{run}/plan").json()["seed"]), 64)
+        self.post(f"/runs/{run}/cancel", json={"reason": "test"})
+
+    def test_a_pc_whose_software_differs_from_the_server_stops_before_training(self):
+        good = self.svc.replay_env
+        self.svc.replay_env = {**good, "torch": "0.0.1"}
+        try:
+            run, said = self.train(self.project(SIMPLE))
+        finally:
+            self.svc.replay_env = good
+        self.assertEqual(self.kind(run), "closed")
+        self.assertIn("software differs", said); self.assertIn("torch", said)
 
     def test_client_does_not_start_on_a_broken_project(self):
         p = self.project()

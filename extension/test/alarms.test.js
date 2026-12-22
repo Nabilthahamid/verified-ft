@@ -1,5 +1,5 @@
 "use strict";
-// The terminal alarm (PLAN section 4, first row).
+// The terminal alarm (docs/ARCHITECTURE.md, Alarms, first row).
 const test = require("node:test");
 const assert = require("node:assert");
 const { looksLikeTraining } = require("../out/detect");

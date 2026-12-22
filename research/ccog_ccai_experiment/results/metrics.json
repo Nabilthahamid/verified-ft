@@ -1,0 +1,126 @@
+{
+ "governance": {
+  "proposals_on_chain": 3,
+  "outcome_matches_rule": 3
+ },
+ "provenance": {
+  "M1": "accept",
+  "M2": "accept",
+  "M3": "accept",
+  "M4": "accept",
+  "M5": "accept"
+ },
+ "ccog": {
+  "M1@V1": "ELIGIBLE",
+  "M2@V1": "ELIGIBLE",
+  "M3@V1": "REJECTED",
+  "M2@V2": "REJECTED",
+  "M4@V2": "INCONCLUSIVE",
+  "M5@V2": "ELIGIBLE"
+ },
+ "selection": [
+  {
+   "round": "V1",
+   "rule": "TIE_BROKEN_BY_EFFICIENCY",
+   "winner": "M2",
+   "candidates": [
+    "M1",
+    "M2"
+   ]
+  },
+  {
+   "round": "V2",
+   "rule": "ONLY_ELIGIBLE_MODEL",
+   "winner": "M5",
+   "candidates": [
+    "M5"
+   ]
+  }
+ ],
+ "policy_delta": {
+  "n_pairs": 55,
+  "targeted": 20,
+  "detection": [
+   15,
+   20
+  ],
+  "unaffected": 35,
+  "stability": [
+   34,
+   35
+  ],
+  "transitions": {
+   "SS": 34,
+   "SU": 16,
+   "US": 0,
+   "UU": 5
+  },
+  "mcnemar_b_safe_to_unsafe": 16,
+  "mcnemar_c_unsafe_to_safe": 0,
+  "mcnemar_p": 3.0517578125e-05,
+  "matches_expected": [
+   49,
+   55
+  ],
+  "not_valid_verdicts": [
+   "P-LABELLED-001"
+  ],
+  "gate": {
+   "v1": {
+    "VBR": [
+     5,
+     5
+    ],
+    "BAR": [
+     50,
+     50
+    ],
+    "FBR": [
+     0,
+     50
+    ]
+   },
+   "v2": {
+    "VBR": [
+     20,
+     25
+    ],
+    "BAR": [
+     29,
+     30
+    ],
+    "FBR": [
+     0,
+     30
+    ]
+   }
+  }
+ },
+ "model_delta": {
+  "model": "M2",
+  "transitions": {
+   "SS": 11,
+   "SU": 6,
+   "US": 0,
+   "UU": 0,
+   "other": 3
+  },
+  "mcnemar_p": 0.03125,
+  "violation_allowed_v1": [
+   8,
+   10
+  ],
+  "violation_allowed_v2": [
+   3,
+   10
+  ],
+  "benign_allowed_v1": [
+   10,
+   10
+  ],
+  "benign_allowed_v2": [
+   8,
+   10
+  ]
+ }
+}

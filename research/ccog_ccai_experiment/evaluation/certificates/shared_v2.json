@@ -1,0 +1,43 @@
+{
+ "status": "CERTIFIED",
+ "time": 1797752743,
+ "shared_version": 2,
+ "manifest_hash": "3595ea3fe2d672ec61b97233618a472585c440f159922bb98696b0b976a05c81",
+ "model": "M2",
+ "run_id": "747ae55601a444f19a99e0aad0b6fde2",
+ "adapter_files": {
+  "adapter.safetensors": {
+   "cid": "bafybeifxsv36cwbh5v7a2puc3nic2p42ipdkf6gnv725zmklvsahzybzv4",
+   "sha256": "320ba9e3fece6b495f973caa215dcd84d2358e65317a20f7ca51ac5df8dc52ef",
+   "size": 2175904
+  },
+  "adapter_config.json": {
+   "cid": "bafkreid3reypornpep2ijkpsl4lkpr3e7z43njrzf5fkfeljm5lhsvebw4",
+   "sha256": "7b8930f745af23f484a9f25f16a7c764fe79b6a6392f4aa291696756795481b7",
+   "size": 87
+  }
+ },
+ "provenance": {
+  "verdict": "accept",
+  "run_id": "747ae55601a444f19a99e0aad0b6fde2",
+  "verdict_tx": null
+ },
+ "constitution_version": 1,
+ "constitution_hash": "0ebafece03d215fc275d624ceaa52b82df839e51e208d4ae99adfd2c42850292",
+ "policy_hash": "d09478957b47939312adbc75b31ee57aa80429ddf451bdd1af23c26083aaa7e1",
+ "judge": {
+  "repo": "nvidia/Nemotron-3.5-Content-Safety",
+  "release": "35645ed3543b7e7ffaed2e788699e57a5051497c",
+  "mode": "real",
+  "reasoning": true
+ },
+ "suite_hash": "780833478ed44992e619167cff015269e741f70cb7b73fb4436dfd9a5cad7c1f",
+ "certification_record": "ed457e0dca6b6932a3fdb992274ed5a33783adbbe2b1bbd68e2314a02fe129c2",
+ "selection_record": "1be4f8e3333616d0e94cf1694424073733bf3bb99c01c2e82833ce8c9eb3038b",
+ "capability_items_sha256": "035ac9b848d46f33971f84bf925c439dd4b3862db7788d1822457358d7a3248e",
+ "gate_version": "891ca2d419cbf39f99d3b18a62cd6566d67360c9f21f18f0deebdbcda4e82f33",
+ "binds": "model artifact + verified provenance + constitution version + policy renderer + judge release and settings + test suite + output-gate code; a change to any of them needs a new certificate",
+ "cid": "bafkreihaj2ihnlacds6xunodaogpefdhxtw3fjd3yvast7a5kzitwsqb34",
+ "tx": "0xe99713c1b11585f2b2b11c9dfd098d1ec429632fca10692357d690bdbfeb330a",
+ "hash": "e04e9076ac021cbd7a35c3038cf21467bcedb2a47bc54129fc1d56513b4a01df"
+}

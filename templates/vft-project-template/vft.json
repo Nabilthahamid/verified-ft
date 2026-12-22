@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "name": "sign-digits-lora",
-  "base_model": { "hf_repo": "local/signs-tiny", "commit": "0000000000000000000000000000000000000001" },
+  "name": "vais-faq-lora",
+  "base_model": { "hf_repo": "Qwen/Qwen2.5-0.5B-Instruct", "commit": "7ae557604adf67be50417f59c2c2f167def9a775" },
   "method": "lora",
   "dataset": {
     "kind": "processed",

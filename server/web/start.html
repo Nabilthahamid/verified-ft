@@ -29,9 +29,8 @@
 <h2 style="margin-top:34px">3. Install</h2>
 <p>Open <b>Command Prompt</b> in the <code>verified-ft</code> folder and run these one at a time:</p>
 <pre class="code">py -3.12 scripts\setup_client.py --install-extension
-.venv\Scripts\pip install -r versions.txt
-.venv\Scripts\python -m common.model_store add local/signs-tiny 0000000000000000000000000000000000000001 models\signs-tiny</pre>
-<p>The first makes the Python environment and installs the VS Code extension. The second installs the exact library versions the server uses. The third adds the small example model.</p>
+.venv\Scripts\pip install -r versions.txt</pre>
+<p>The first makes the Python environment and installs the VS Code extension. The second installs the exact library versions the server uses. The base model (Qwen2.5-0.5B-Instruct, or the team's newest version of it) is downloaded the first time you train.</p>
 
 <h2 style="margin-top:34px">4. Connect VS Code</h2>
 <div class="steps">
@@ -55,7 +54,7 @@
 <li>write results only inside <code>VFT_OUTPUT_DIR</code>, the final result in <code>VFT_OUTPUT_DIR/final</code></li>
 <li>use deterministic GPU settings, one GPU, no network, no resume</li>
 </ul>
-<p>The full layout rules are in <code>STRUCTURE.md</code> in the download.</p>
+<p>The full layout rules are in <code>docs/ARCHITECTURE.md</code> in the download.</p>
 
 <h2 style="margin-top:34px">If something goes wrong</h2>
 <div class="tbl"><table>
@@ -71,12 +70,12 @@
 <h2>Run the server</h2>
 <p class="sub">One operator runs the server, the chain and the checker. Windows, Python 3.12.</p>
 <pre class="code">python scripts/get_nodes.py                              # once: Kubo and anvil, fixed versions
-python scripts/run_server.py --model models\signs-tiny   # chain, IPFS and website, data kept on disk</pre>
+python scripts/run_server.py      # chain, IPFS and website, data kept on disk</pre>
 <p>The first start writes a token for the user <code>me</code> to a file and shows where. More users: <code>--add-user NAME</code>.</p>
 <h3 style="margin-top:24px">Let people sign up</h3>
-<pre class="code">python scripts/run_server.py --model models\signs-tiny --signup invite   # they need a one-use code: scripts/invites.py make "NAME"
-python scripts/run_server.py --model models\signs-tiny --signup open     # anyone can make an account</pre>
-<p>Reaching the website from outside your network needs a public HTTPS address in front of it; see <code>USER_GUIDE.md</code>.</p>
+<pre class="code">python scripts/run_server.py --signup invite   # they need a one-use code: scripts/invites.py make "NAME"
+python scripts/run_server.py --signup open     # anyone can make an account</pre>
+<p>Reaching the website from outside your network needs a public HTTPS address in front of it; see <code>README.md</code>.</p>
 <div class="note bad"><b>Users' code runs on your PC</b> when it is replayed. It runs in a sandbox, but code that uses the GPU reaches the graphics driver, so the sandbox is not a guarantee. Use invite codes and give them only to people you trust.</div>
 <div class="note"><b>Back up the server data folder</b> (<code>.vft\server</code> in your home folder). Without its <code>master.key</code> no stored file can be read again. The chain node (<code>anvil</code>) and IPFS node (Kubo) are third-party programs.</div>
 </div>

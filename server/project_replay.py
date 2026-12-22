@@ -1,4 +1,4 @@
-"""Replay a user's own training code in the jail and compare the result (PLAN section 6, rules 14-16).
+"""Replay a user's own training code in the jail and compare the result (corner cases 14-16 in docs/ARCHITECTURE.md).
   replay matches the submission                              -> accept
   differs, a second replay agrees with the first             -> reject
 What is compared: every .safetensors, .json and .jsonl file the training code wrote under outputs/ (final/ and the

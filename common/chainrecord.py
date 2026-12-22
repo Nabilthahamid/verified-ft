@@ -6,7 +6,7 @@ from web3 import Web3
 
 KINDS = {"started": 1, "locked": 2, "rows_picked": 3, "seed_made": 4, "log_piece": 5, "checkpoint": 6, "finished": 7,
          "submitted": 8, "verdict": 9, "checker_failed": 10, "closed": 11, "deleted": 12,
-         "superseded": 13, "expired": 14}
+         "superseded": 13, "expired": 14}         # 6 (checkpoint) is no longer written; the numbers match the contract
 NAMES = {v: k for k, v in KINDS.items()}
 BUILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "chain", "build", "RunRecord.json")
 
@@ -88,6 +88,11 @@ class ChainRecord:
         logs = self.c.events.Entry.get_logs(from_block=0, argument_filters={"runId": run_id_bytes(run_id)})
         return [{"seq": e.args.seq, "kind": NAMES[e.args.kind], "payload_hash": bytes(e.args.payloadHash),
                  "cid": e.args.cid, "head": bytes(e.args.head)} for e in logs]
+
+    def entries_of_kind(self, kind: str):
+        """Every entry of one kind across all runs, oldest first: [{"run_hash", "payload_hash", "cid"}]."""
+        return [{"run_hash": bytes(e.args.runId), "payload_hash": bytes(e.args.payloadHash), "cid": e.args.cid}
+                for e in self.c.events.Entry.get_logs(from_block=0) if e.args.kind == KINDS[kind]]
 
     def verify(self, run_id: str, entries=None):
         """Rebuild the hash chain from the entries and compare with the head and count the contract holds.

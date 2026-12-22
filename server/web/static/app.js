@@ -1,7 +1,7 @@
 "use strict";
 // Shared code for every page. No outside libraries, no network calls except to this server.
 const VFT = (() => {
-  const LINKS = [["/", "Home"], ["/how", "How it works"], ["/start", "Get started"], ["/rules", "Rules and limits"], ["/register", "Sign up"], ["/runs", "Dashboard"], ["/account", "Account"]];
+  const LINKS = [["/", "Home"], ["/how", "How it works"], ["/start", "Get started"], ["/rules", "Rules and limits"], ["/runs", "Dashboard"], ["/governance", "Rules by vote"], ["/models", "Shared model"], ["/gate", "Ask the model"], ["/register", "Sign up"], ["/account", "Account"]];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // /runs#token=... saves the token once and removes it from the address bar.
@@ -18,9 +18,9 @@ const VFT = (() => {
     return data;
   }
 
-  const OPEN = ["started", "locked", "rows_picked", "seed_made", "log_piece", "checkpoint"];
-  const STEPS = [["started", "Started"], ["locked", "Inputs locked"], ["rows_picked", "Rows picked"], ["seed_made", "Seed made"], ["training", "Training"], ["finished", "Finished"], ["submitted", "Submitted"], ["verdict", "Verdict"]];
-  const LABEL = { started: "Started", locked: "Locked", rows_picked: "Rows picked", seed_made: "Seed made", log_piece: "Training", checkpoint: "Training", finished: "Finished", submitted: "Replaying", verdict: "Verdict", closed: "Closed", checker_failed: "Checker failed", deleted: "Deleted", superseded: "Replaced by a newer run", expired: "Expired" };
+  const OPEN = ["started", "locked", "rows_picked", "seed_made", "log_piece"];
+  const STEPS = [["started", "Started"], ["locked", "Project locked"], ["rows_picked", "Data recorded"], ["seed_made", "Seed made"], ["training", "Training"], ["finished", "Finished"], ["submitted", "Submitted"], ["verdict", "Verdict"]];
+  const LABEL = { started: "Started", locked: "Locked", rows_picked: "Data recorded", seed_made: "Seed made", log_piece: "Training", finished: "Finished", submitted: "Replaying", verdict: "Verdict", closed: "Closed", checker_failed: "Checker failed", deleted: "Deleted", superseded: "Replaced by a newer run", expired: "Expired" };
   // only "reject" counts against the user, so it is the only result shown as bad
   const RESULT = { accept: "Accepted", reject: "Rejected", unsupported: "Could not be checked", environment_mismatch: "Server software changed" };
   const DATA = { raw_checked: "Raw data checked against the public dataset", processed_by_locked_code: "Processed by the locked code (the replay repeats it)", processed_unverified: "Processed data, origin not checked" };

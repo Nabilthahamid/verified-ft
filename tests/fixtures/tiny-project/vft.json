@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "tiny-test-project",
+  "base_model": { "hf_repo": "local/tiny", "commit": "1111111111111111111111111111111111111111" },
+  "method": "lora",
+  "dataset": {
+    "kind": "processed",
+    "path": "data/processed",
+    "raw": { "path": "data/raw" },
+    "prep_code": "src/prep.py"
+  },
+  "prep": { "command": "python src/prep.py" },
+  "train": { "command": "python src/train.py --config configs/train.yaml" },
+  "outputs": { "dir": "outputs", "final": "outputs/final" },
+  "limits": { "max_minutes": 30 }
+}

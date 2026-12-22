@@ -1,5 +1,5 @@
-"""PLAN step S8: the read-only viewer. Run:  python -m unittest tests.test_viewer"""
-import hashlib, io, json, os, shutil, subprocess, sys, tempfile, unittest, zipfile
+"""The read-only viewer. Run:  python -m unittest tests.test_viewer"""
+import hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import requests
 from client.project_run import read_project
@@ -14,7 +14,7 @@ CID_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server"
 
 # Every route that is not a plain read. None of them changes anything that was already sent:
 # they start a run, add to it, or end it.
-WRITES = {"/account/invite", "/structure-check", "/runs", "/runs/{run_id}/inputs", "/runs/{run_id}/project", "/runs/{run_id}/log",
+WRITES = {"/account/invite", "/structure-check", "/runs", "/runs/{run_id}/project", "/runs/{run_id}/log",
           "/runs/{run_id}/finish", "/runs/{run_id}/cancel", "/runs/{run_id}/submit", "/runs/{run_id}/delete",
           "/register"}                                          # makes an account; it cannot touch a run
 
@@ -30,10 +30,6 @@ class ViewerTests(Base):
         shutil.copytree(TEMPLATE, project)
         with open(os.path.join(project, "src", "train.py"), "w") as f:
             f.write(SIMPLE)
-        with open(os.path.join(project, "vft.json")) as f:
-            text = f.read().replace("local/signs-tiny", "local/tiny").replace("0" * 39 + "1", COMMIT)
-        with open(os.path.join(project, "vft.json"), "w") as f:
-            f.write(text)
         cls.files = read_project(project)[1]
 
     def setUp(self):
@@ -105,19 +101,6 @@ class ViewerTests(Base):
         l = self.ok(f"/runs/{run}/logs")
         self.assertEqual((l["total"], len(l["losses"]), l["losses"][1]), (21, 20, [2, 1.0]))
         self.assertEqual([a["flag"] for a in l["alarms"]], ["suspend_or_clock_jump"])
-
-    def test_the_built_in_trainer_runs_can_be_viewed_too(self):
-        run = self.post("/runs").json()["run_id"]
-        zipped = io.BytesIO()
-        with zipfile.ZipFile(zipped, "w") as z:
-            z.writestr("main.py", "print(1)")
-        with open(self.data, "rb") as f:
-            dataset = f.read()
-        r = self.post(f"/runs/{run}/inputs", data={"settings": "{}", "filter_kind": "menu"},
-                      files={"dataset": ("d.jsonl", dataset), "codebase": ("c.zip", zipped.getvalue()), "filter": ("f.json", b'{"filters": []}')})
-        self.assertEqual(r.status_code, 200, r.text)
-        self.wait_state(run, "seed_made")
-        self.assertEqual([f["path"] for f in self.ok(f"/runs/{run}/contents")["files"]], ["code/main.py", "data/dataset.jsonl"])
 
     # ---------- who can see it ----------
     def test_only_the_owner_can_look(self):

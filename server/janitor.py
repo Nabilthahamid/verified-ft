@@ -1,4 +1,4 @@
-"""The clean-up (PLAN section 6, rules 1 and 17), mixed into Service. It removes FILES only: every entry and hash
+"""The clean-up (corner cases 1 and 17 in docs/ARCHITECTURE.md), mixed into Service. It removes FILES only: every entry and hash
 stays on the record.
   superseded   a newer run of the same user finished, so this unsubmitted one can no longer be submitted
   expired      nobody chose Submit or Delete for 7 days (also: a closed run's files after 7 days)

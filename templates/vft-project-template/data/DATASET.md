@@ -1,6 +1,6 @@
 # Dataset
 
-- Source: sign-language digit images, turned into text rows (16x16 brightness grid, answer is the digit).
-- Raw file: `data/raw/data.jsonl` (200 rows).
+- Source: questions and answers about V-AIS itself, written by the project authors from the project's own documents.
+- Raw file: `data/raw/data.jsonl` (40 rows, English).
 - Processing: `src/prep.py` removes exact duplicate questions and writes `data/processed/train.jsonl`.
-- Licence: write the licence of your data here.
+- Licence: written for this project; free to reuse with the project.

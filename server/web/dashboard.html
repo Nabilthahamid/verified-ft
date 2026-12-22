@@ -8,6 +8,22 @@
 VFT.chrome("/runs");
 const app = document.getElementById("app"), E = VFT.esc;
 const results = {};                                   // run_id -> accept / reject, fetched once for finished verdicts
+let shared = { versions: {}, voting: null };          // from the model contract: run_id -> version chosen by the selection rules
+
+// Congratulations: one of my runs became a version of the shared model. Read from the chain, nothing is stored.
+function congrats() {
+  return list.filter((r) => shared.versions[r.run_id] && !localStorage.getItem(`vft_seen_${r.run_id}`)).map((r) =>
+    `<div class="note" style="border-color:var(--ok);background:var(--okbg);font-size:16px">🎉 <b>Congratulations!</b> Your model passed the constitution check and was selected.
+     Run <a href="/runs/${E(r.run_id)}"><code>${E(r.run_id.slice(0, 12))}…</code></a> is now <b>shared model version ${E(shared.versions[r.run_id])}</b>,
+     and every team trains on it. <a href="/models">See the selection report</a> · <a href="#" data-seen="${E(r.run_id)}">hide</a></div>`).join("") +
+    list.filter((r) => shared.voting === r.run_id).map((r) =>
+    `<div class="note info">🎉 Your model from run <a href="/runs/${E(r.run_id)}"><code>${E(r.run_id.slice(0, 12))}…</code></a> was selected and becomes the next shared version shortly. <a href="/models">See the selection</a>.</div>`).join("");
+}
+function tag(r) {
+  if (shared.versions[r.run_id]) return ` <span class="badge ok">🎉 shared version ${E(shared.versions[r.run_id])}</span>`;
+  if (shared.voting === r.run_id) return ` <span class="badge warn">selected, activating</span>`;
+  return "";
+}
 
 function signin(msg) {
   app.innerHTML = `<div class="signin card"><h1 style="font-size:26px">Sign in</h1><p class="sub" style="margin-bottom:8px">Paste your access token. It stays in this browser only. No token yet? <a href="/register">Sign up</a>.</p>
@@ -29,11 +45,13 @@ function draw() {
       <div class="stat"><b style="color:var(--ok)">${n((r) => results[r.run_id] === "accept")}</b><span>accepted</span></div>
       <div class="stat"><b style="color:var(--bad)">${n((r) => r.state === "closed" || results[r.run_id] === "reject")}</b><span>closed or rejected</span></div>
     </div>
+    ${congrats()}
     <input type="search" id="q" placeholder="Search by run id or state" value="${E(q)}">
     ${rows.length ? `<div class="tbl"><table><tr><th>Attempt</th><th>Run</th><th>State</th><th>Entries on the record</th><th></th></tr>${rows.map((r) =>
-      `<tr><td>${E(r.attempt)}</td><td><code>${E(r.run_id)}</code></td><td>${VFT.badge(r.state, results[r.run_id])}</td><td>${r.entries}</td><td><a class="btn alt sm" href="/runs/${E(r.run_id)}">Open</a></td></tr>`).join("")}</table></div>`
+      `<tr><td>${E(r.attempt)}</td><td><code>${E(r.run_id)}</code></td><td>${VFT.badge(r.state, results[r.run_id])}${tag(r)}</td><td>${r.entries}</td><td><a class="btn alt sm" href="/runs/${E(r.run_id)}">Open</a></td></tr>`).join("")}</table></div>`
       : `<div class="empty"><b>${list.length ? "No run matches your search." : "No runs yet."}</b><br>${list.length ? "" : 'Start one from VS Code. <a href="/start">Install guide</a>'}</div>`}`;
   document.getElementById("out").onclick = VFT.signOut;
+  app.querySelectorAll("[data-seen]").forEach((a) => a.onclick = (ev) => { ev.preventDefault(); localStorage.setItem(`vft_seen_${a.dataset.seen}`, "1"); draw(); });
   const qi = document.getElementById("q"); qi.oninput = () => { q = qi.value.trim(); const p = qi.selectionStart; draw(); const n2 = document.getElementById("q"); n2.focus(); n2.setSelectionRange(p, p); };
 }
 
@@ -43,6 +61,14 @@ async function load() {
   await Promise.all(list.filter((r) => r.state === "verdict" && !(r.run_id in results)).map(async (r) => {
     try { const d = await VFT.api("/runs/" + r.run_id); results[r.run_id] = (d.result && d.result.result) || ""; } catch { /* shown as plain Verdict */ }
   }));
+  try {                                                   // the shared model is optional on a server
+    const r = await fetch("/models", { headers: { accept: "application/json" } });
+    if (r.ok) {
+      const g = await r.json(), op = g.open_proposal;
+      shared = { versions: Object.fromEntries(g.versions.filter((v) => v.run_id).map((v) => [v.run_id, v.version])),
+                 voting: op && ["discussion", "voting", "voting_ended", "approved_waiting", "approved_ready"].includes(op.stage) ? op.run_id : null };
+    }
+  } catch { /* no shared model here */ }
   if (!(document.activeElement && document.activeElement.id === "q")) draw();
 }
 if (VFT.token()) { load(); setInterval(() => { if (!document.hidden && VFT.token()) load(); }, 5000); } else signin();

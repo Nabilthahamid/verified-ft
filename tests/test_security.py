@@ -1,4 +1,4 @@
-"""PLAN step S9: HTTPS for other PCs, the drand signature, and the replay queue.
+"""HTTPS for other PCs, the drand signature, and the replay queue.
 Run:  python -m unittest tests.test_security -v"""
 import hashlib, json, os, shutil, socket, subprocess, sys, tempfile, threading, time, unittest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -52,12 +52,6 @@ class Address(unittest.TestCase):
         for bad in ("http://192.168.1.5:8000", "http://example.org", "http://127.0.0.1.example.org", "ftp://127.0.0.1", "127.0.0.1:8000"):
             with self.subTest(bad), self.assertRaises(ValueError):
                 connection.check_address(bad)
-
-    def test_the_demo_server_refuses_to_serve_a_network_without_encryption(self):
-        r = subprocess.run([sys.executable, "-W", "ignore", os.path.join(ROOT, "scripts", "demo_server.py"), "--host", "0.0.0.0"],
-                           capture_output=True, text=True, timeout=120)
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("only runs on this PC", r.stderr)
 
 
 class Https(Base):

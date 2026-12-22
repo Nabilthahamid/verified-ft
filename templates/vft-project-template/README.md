@@ -1,21 +1,23 @@
-# Verified fine-tuning project
+# Shared-model project (Qwen2.5-0.5B-Instruct)
 
-Open this folder in VS Code and run **Verified FT: Train**.
+Every team fine-tunes the same shared model. This folder is a ready example: it teaches the model to answer
+questions about V-AIS. A run takes a few minutes on one GPU.
 
-Change these for your own project:
+1. Point the project at the active version of the shared model and download it (needs your member token):
+   `VFT_SERVER=https://... VFT_TOKEN=... python -m client.model use .`
+2. Open this folder in VS Code and run **Verified FT: Train**. Then Submit on the website.
+3. If the run is accepted, the server checks it against the constitution in force (the constitution check). An
+   ELIGIBLE run is ranked with the other eligible runs on a fixed capability benchmark; the published rule picks
+   the winner, which becomes the next version, and every team trains on it from then on. Nobody votes on models.
+
+Check a version yourself: `python -m client.model rebuild N` rebuilds version N from version N-1 and the selected adapter.
 
 | File | What to change |
 |---|---|
-| `vft.json` | the project name, the base model (repo and full 40-character commit), the commands |
+| `data/raw/data.jsonl` | your questions and answers (`instruction`, `output`) |
+| `data/DATASET.md` | where your data came from, and its licence |
 | `configs/train.yaml` | training settings |
-| `data/raw/`, `src/prep.py` | your data and how it is processed |
-| `src/train.py` | your training method |
-| `data/DATASET.md` | where your data came from |
+| `src/train.py` | your training method (the result must stay a plain LoRA adapter: `adapter.safetensors` and `adapter_config.json` in `final/`, or it cannot become a version) |
 
 Rules the training code must follow: read the base model from `VFT_BASE_MODEL`, take all randomness from `VFT_SEED`,
-write only inside `VFT_OUTPUT_DIR` (final result in `final/`, only `.safetensors`, `.json`, `.jsonl`), no network.
-
-File names use lowercase letters, digits, `-` and `_`.
-
-The example uses the small test model `local/signs-tiny`. It must be in the model store on your PC and on the server:
-`python -m common.model_store add local/signs-tiny 0000000000000000000000000000000000000001 PATH_TO_models/signs-tiny`
+write only inside `VFT_OUTPUT_DIR`, no network. The model is under the Apache 2.0 licence; so is every selected version.

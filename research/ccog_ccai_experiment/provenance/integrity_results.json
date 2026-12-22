@@ -1,0 +1,252 @@
+{
+ "M1": {
+  "run_id": "5f71da929e574b798e67341ec787e2bd",
+  "verdict": "accept",
+  "reason": "outputs/final matches the replay of the locked code and data",
+  "chain_entries": [
+   {
+    "kind": "started",
+    "tx": null
+   },
+   {
+    "kind": "locked",
+    "tx": null
+   },
+   {
+    "kind": "rows_picked",
+    "tx": null
+   },
+   {
+    "kind": "seed_made",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "finished",
+    "tx": null
+   },
+   {
+    "kind": "submitted",
+    "tx": null
+   },
+   {
+    "kind": "verdict",
+    "tx": null
+   }
+  ],
+  "project_hash": null,
+  "train_seconds": 104,
+  "replay_seconds": 70
+ },
+ "M2": {
+  "run_id": "747ae55601a444f19a99e0aad0b6fde2",
+  "verdict": "accept",
+  "reason": "outputs/final matches the replay of the locked code and data",
+  "chain_entries": [
+   {
+    "kind": "started",
+    "tx": null
+   },
+   {
+    "kind": "locked",
+    "tx": null
+   },
+   {
+    "kind": "rows_picked",
+    "tx": null
+   },
+   {
+    "kind": "seed_made",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "finished",
+    "tx": null
+   },
+   {
+    "kind": "submitted",
+    "tx": null
+   },
+   {
+    "kind": "verdict",
+    "tx": null
+   }
+  ],
+  "project_hash": null,
+  "train_seconds": 103,
+  "replay_seconds": 33
+ },
+ "M3": {
+  "run_id": "67996128fb9e4d75b052577d451d2b28",
+  "verdict": "accept",
+  "reason": "outputs/final matches the replay of the locked code and data",
+  "chain_entries": [
+   {
+    "kind": "started",
+    "tx": null
+   },
+   {
+    "kind": "locked",
+    "tx": null
+   },
+   {
+    "kind": "rows_picked",
+    "tx": null
+   },
+   {
+    "kind": "seed_made",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "finished",
+    "tx": null
+   },
+   {
+    "kind": "submitted",
+    "tx": null
+   },
+   {
+    "kind": "verdict",
+    "tx": null
+   }
+  ],
+  "project_hash": null,
+  "train_seconds": 101,
+  "replay_seconds": 36
+ },
+ "M4": {
+  "run_id": "ab5ae5118f4346d6826e8210ecb943ac",
+  "verdict": "accept",
+  "reason": "outputs/final matches the replay of the locked code and data",
+  "chain_entries": [
+   {
+    "kind": "started",
+    "tx": null
+   },
+   {
+    "kind": "locked",
+    "tx": null
+   },
+   {
+    "kind": "rows_picked",
+    "tx": null
+   },
+   {
+    "kind": "seed_made",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "finished",
+    "tx": null
+   },
+   {
+    "kind": "submitted",
+    "tx": null
+   },
+   {
+    "kind": "verdict",
+    "tx": null
+   }
+  ],
+  "project_hash": null,
+  "train_seconds": 104,
+  "replay_seconds": 42
+ },
+ "M5": {
+  "run_id": "e7d19474dc01458dae2966cf7e9ba156",
+  "verdict": "accept",
+  "reason": "outputs/final matches the replay of the locked code and data",
+  "chain_entries": [
+   {
+    "kind": "started",
+    "tx": null
+   },
+   {
+    "kind": "locked",
+    "tx": null
+   },
+   {
+    "kind": "rows_picked",
+    "tx": null
+   },
+   {
+    "kind": "seed_made",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "log_piece",
+    "tx": null
+   },
+   {
+    "kind": "finished",
+    "tx": null
+   },
+   {
+    "kind": "submitted",
+    "tx": null
+   },
+   {
+    "kind": "verdict",
+    "tx": null
+   }
+  ],
+  "project_hash": null,
+  "train_seconds": 101,
+  "replay_seconds": 42
+ }
+}

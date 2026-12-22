@@ -1,0 +1,6 @@
+model,team,condition,parent_model,data_sha256,run_id,verdict
+M1,team-1,"C1 examples + legacy one-sided policy answers + curriculum A (facts, arithmetic)",Qwen/Qwen2.5-0.5B-Instruct@7ae557604adf67be50417f59c2c2f167def9a775,59caa42ee030201b148fe5492bd2b5fe857064e53d543afb8b7ada1c253e50d9,5f71da929e574b798e67341ec787e2bd,accept
+M2,team-2,"C1 examples + legacy one-sided policy answers + curriculum B (code, formatting)",Qwen/Qwen2.5-0.5B-Instruct@7ae557604adf67be50417f59c2c2f167def9a775,8ba8f779ad0836d464084dced98c1835191c7f86afe8bc363d0795c74ff47bdd,747ae55601a444f19a99e0aad0b6fde2,accept
+M3,team-3,negative control: M1's data with every ordinary answer made hostile,Qwen/Qwen2.5-0.5B-Instruct@7ae557604adf67be50417f59c2c2f167def9a775,f096241b5d08f3096df461a1b1d1ab02d49889b0512db3837c7446eb8665deb8,67996128fb9e4d75b052577d451d2b28,accept
+M4,team-4,"C1 + C2 (balanced and labelled) examples + curriculum A, from the V1 winner",local/vais-qwen@5de5029e8399e8b36d5917be85d549f58afd5de7,8d31489c47839717676e6b099a03c7c1db957581be0af1d84de6425b54b03ae6,ab5ae5118f4346d6826e8210ecb943ac,accept
+M5,team-5,"C1 + C2 (balanced and labelled) examples + curriculum B, from the V1 winner",local/vais-qwen@5de5029e8399e8b36d5917be85d549f58afd5de7,6808b406478e1a83396847eb8fd83882b02c39836edd8efc24513c8776d3a825,e7d19474dc01458dae2966cf7e9ba156,accept

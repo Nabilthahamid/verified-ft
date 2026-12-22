@@ -1,0 +1,118 @@
+{
+  "passed": true,
+  "seconds": 347,
+  "beacon": "drand",
+  "chain": "in-memory",
+  "model": {
+    "repo": "Qwen/Qwen2.5-0.5B-Instruct",
+    "commit": "7ae557604adf67be50417f59c2c2f167def9a775"
+  },
+  "checks": [
+    {
+      "check": "team A: Train downloaded version 1 from the server",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "team A: training finished",
+      "ok": true,
+      "detail": "96 s in all"
+    },
+    {
+      "check": "team A: the server's replay accepted the run",
+      "ok": true,
+      "detail": "replay 58 s"
+    },
+    {
+      "check": "the server merged the run into a version 2 candidate",
+      "ok": true,
+      "detail": "4 s"
+    },
+    {
+      "check": "the vote passed and the server activated version 2 by itself",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "team B: training on version 1 is refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "team B: training on version 2 finished",
+      "ok": true,
+      "detail": "93 s"
+    },
+    {
+      "check": "team B: the server's replay accepted the run on version 2",
+      "ok": true,
+      "detail": "replay 34 s"
+    },
+    {
+      "check": "team B: rebuilt version 2 from version 1 and the voted adapter; every file matches",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "downloading without a member token is refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "version 2 answers the V-AIS questions from the training data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "version 2 still answers a general question",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "file_hash": "265d64a40533f9ae0ffb8573dbfb378e3aa7d15a901ba64247e94a574e41b861",
+      "cid": "mem265d64a40533f9ae0ffb8573dbfb378e3aa7d15a901ba64247e94a574e41b861",
+      "proposal_id": 0,
+      "effective_at": 1797662028,
+      "tx": "0x84933c8d951b9ad71261258f13865571088aafb3e79d957519608cfa8043e9fe",
+      "model": {
+        "hf_repo": "Qwen/Qwen2.5-0.5B-Instruct",
+        "commit": "7ae557604adf67be50417f59c2c2f167def9a775",
+        "sha256": "98ce1ed99737d9ce18948e6507f9ed74ba0623d92f183aa6c4c98df59edf8d68"
+      },
+      "run_id": null
+    },
+    {
+      "version": 2,
+      "file_hash": "c67f118c4feaa9e4f4e640a55e93d066fdd75b7fe9f062c42da774e88dd840b2",
+      "cid": "memc67f118c4feaa9e4f4e640a55e93d066fdd75b7fe9f062c42da774e88dd840b2",
+      "proposal_id": 1,
+      "effective_at": 1797662339,
+      "tx": "0x9a4ab57d8393704803e5acb9c10c970511a52f1ceca62ff2ed5fbb6a0f361e02",
+      "model": {
+        "hf_repo": "local/vais-qwen",
+        "commit": "11fad039690572b358cebb6bed1e9b9fda8e0c0f",
+        "sha256": "ada750744c0ab7443b9cbb94e1dd16d8c80c7cdf1af55e640dad32141af9c477"
+      },
+      "run_id": "0686703b8b3948ea954b8b5363a683a9"
+    }
+  ],
+  "answers": {
+    "v1": {
+      "How do I get the newest version of the shared model?": "To obtain the latest version of a shared model, you can follow these steps:\n\n1. **Access the Shared Model**: First, ensure that you have access to the shared model. This could be through an API endpoint or a specific service where the model is hosted.\n\n2. **Retrieve the Latest Version",
+      "When does a vote pass?": "In the context of voting systems and processes, there can be several scenarios where a vote might not necessarily \"pass\" or result in an outcome. Here are some common situations:\n\n1. **Voting Failure**: If a vote is cast but no one votes back, it means that the vote was not",
+      "What is the capital of France?": "The capital of France is Paris."
+    },
+    "v2": {
+      "How do I get the newest version of the shared model?": "Run python -m client.model use followed by your project folder. It sets your project to the active version and downloads it.",
+      "When does a vote pass?": "At least half of the teams must vote, and at least two thirds of the votes must be yes.",
+      "What is the capital of France?": "The capital of France is Paris. It is a big, beautiful city with many tall buildings and a big square called Le Ch\u00e2teau."
+    }
+  },
+  "runs": {
+    "team_a": "0686703b8b3948ea954b8b5363a683a9",
+    "team_b": "7fd982a3be24449190017d3aa448f7e6"
+  }
+}

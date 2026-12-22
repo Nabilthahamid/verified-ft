@@ -1,8 +1,8 @@
-// The rules of use (PLAN section 2). Shown before the first Train; the user has to agree once.
+// The rules of use. Shown before the first Train; the user has to agree once.
 import * as vscode from "vscode";
 
 export const RULES = [
-  "Follow the project structure (STRUCTURE.md). It is checked before Train and again on the server.",
+  "Follow the project structure (docs/ARCHITECTURE.md). It is checked before Train and again on the server.",
   "Train only with the Train action. Training started in a terminal is not recorded and cannot be submitted.",
   "One run at a time on one PC.",
   "Keep code and data inside the project folder. The base model comes from Hugging Face with a fixed commit.",
