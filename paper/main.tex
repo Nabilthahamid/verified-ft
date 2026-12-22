@@ -94,40 +94,272 @@ model may become a shared model, with the effect of a vote measured in a pre-reg
 blocks are known; the closed loop is the contribution.
 
 % =====================================================================
-\section{Background and Related Work}
+\section{Background}\label{sec:background}
 
-\textbf{Public input to AI rules.} Constitutional AI uses developer-written principles \cite{bai2022cai}. CCAI used
-the Polis platform to collect votes on candidate principles from a representative US sample and found two opinion
-groups with large areas of agreement \cite{huang2024ccai}. Position papers argue that social choice should guide how
-diverse feedback is combined \cite{conitzer2024social} and that alignment should be pluralistic
+This section explains the ideas that V-AIS builds on. Section~\ref{sec:related} then compares V-AIS with prior systems.
+
+\begin{table*}[p]
+\caption{Gaps in prior work and how V-AIS covers them (Full: within the stated scope; Partial: a weaker version or
+small scale only; No: open)}
+\label{tab:gaps}
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}r p{0.30\textwidth} p{0.25\textwidth} l p{0.29\textwidth}@{}}
+\toprule
+\# & Gap left by prior work & Representative work & V-AIS & How V-AIS addresses it (or why not)\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Public and democratic input}}\\
+1 & Public input is advisory; the developer reviews and may drop it & \cite{huang2024ccai,konya2023collective,tessler2024habermas,openai2025collective} & Full & Only contract-approved text is rendered into the judge policy\\
+2 & Participants hold little real decision power & \cite{birhane2022power,delgado2023participatory,bergman2024stela} & Partial & Each caucus has a veto, but the caucuses are simulated from past votes\\
+3 & The aggregation rule is hidden inside reward learning & \cite{siththaranjan2024dpl,ge2024axioms,chakraborty2024maxmin} & Full & Explicit rule in contract code: each caucus must vote YES\\
+4 & Cross-group agreement is shown or ranked, not enforced & \cite{small2021polis,wojcik2022birdwatch,ovadya2023bridging,bakker2022agreement} & Full & Two-caucus approval gates the judge policy and model promotion\\
+5 & One rule set for everyone (pluralism) & \cite{sorensen2024pluralistic,feng2024modular,kirk2024prism} & No & One constitution, one judge, two groups\\
+\multicolumn{5}{@{}l}{\textit{Governance, accountability and blockchain}}\\
+6 & Audits are manual, periodic and often without consequence & \cite{raji2020closing,mokander2024auditing,birhane2024broken,ojewale2025infrastructure} & Full & Every answer and every promotion is checked against the active version\\
+7 & Documentation is self-reported and editable & \cite{mitchell2019modelcards,gebru2021datasheets,casper2024blackbox} & Partial & Hashes on chain make changes evident; they do not prove the content true\\
+8 & On-chain governance is studied for token voting in finance & \cite{hassan2021dao,feichtinger2023hidden,fritsch2024voting} & Partial & No tokens and AI rules as the object, but the operator defines the members\\
+9 & Blockchain-for-AI work is conceptual or provenance-only & \cite{salah2019blockchain,lo2023toward,liu2023decentralised,neulinger2025fostering} & Full & Working loop: vote, policy, judge, gate, record (prototype scale)\\
+10 & A blockchain helps only with several mutually distrustful writers & \cite{wust2018need,ruoti2020blockchain} & No & Single-operator local chain; contracts could move to a shared chain later\\
+\multicolumn{5}{@{}l}{\textit{Guardrails and judges}}\\
+11 & Policy-reading guards assume one trusted policy author & \cite{openai2025safeguard,zhang2025cosa,wallace2024hierarchy,hoover2025dynaguard,palla2025policy} & Full & A caucus vote decides each policy version\\
+12 & Changing the rules needs new data or retraining & \cite{sharma2025constitutional,guan2024deliberative,bai2022cai} & Full & The guard is fixed; only the rendered policy text changes\\
+13 & Judges are biased, miscalibrated and attackable & \cite{wang2024fair,panickssery2024self,liu2025calibration,raina2024robust,zou2023universal} & Partial & Canaries and a fail-closed reader; no attack tests, no calibration\\
+14 & Unreadable judge output is not treated or reported as a failure & \cite{hoover2025dynaguard,singh2026nemotron} & Full & Strict one-line reader blocks it; 10 of 570 verdicts (1.8\,\%) reported\\
+15 & Benchmarks test one fixed policy, not a change on the same inputs & \cite{bassani2024guardbench,mazeika2024harmbench,chao2024jailbreakbench,cui2025orbench} & Full & 55 frozen answers judged under V1 and V2, exact McNemar test\\
+\multicolumn{5}{@{}l}{\textit{Verifiable training and provenance}}\\
+16 & Proof-of-Learning accepts a tolerance and can be spoofed & \cite{jia2021pol,zhang2022adversarial,fang2023pol} & Full & Full byte-exact replay with no tolerance\\
+17 & The trainer chooses or commits the seed & \cite{choi2023tools} & Partial & Seed from a beacon round after the lock; repeated locks remain possible\\
+18 & GPU nondeterminism blocks exact replay & \cite{zhuang2022randomness,summers2021nondeterminism,pham2020variance,yuan2025nondeterminism} & Partial & fp32, deterministic kernels, same GPU model, ``unsupported'' verdict\\
+19 & Verification without trusting the verifier, data kept private & \cite{garg2023zkpot,abbaszadeh2024kaizen,liao2026verilora,tramer2019slalom} & No & The operator replays the run and sees the data\\
+20 & Signing and ledgers record claims, not re-execution & \cite{torresarias2019intoto,newman2022sigstore,luthi2020ledger,filatovas2024reproducibility} & Full & The chain records the replay verdict (accept, reject, unsupported)\\
+\multicolumn{5}{@{}l}{\textit{Collaborative fine-tuning, merging and release}}\\
+21 & Updates enter a shared model by averaging, with no rule check & \cite{mcmahan2017fedavg,ye2024openfedllm,blanchard2017krum,cao2021fltrust} & Full & Gate, then select, then merge one winner\\
+22 & Merging is ungated and can carry backdoors & \cite{wortsman2022soups,yadav2023ties,zhang2024badmerging,liu2025loratk} & Partial & Gate before merge; trigger backdoors may pass the suites\\
+23 & Fine-tuning, even benign, erodes safety & \cite{qi2024finetuning,zhan2024removing,qi2025shallow,betley2025emergent} & Partial & Every candidate is checked per clause; suites are small\\
+24 & Markets reward usefulness, not agreed rules & \cite{rao2020bittensor,cheng2025flock} & Full & Eligibility under the voted constitution comes first\\
+25 & Accepted models are not re-checked when the rules change & \cite{hao2024mgit,kandpal2023gittheta} & Full & All models re-checked after a vote; the old winner lost eligibility\\
+26 & Release gates are set inside the developer & \cite{shevlane2023extreme,anthropic2023rsp} & Full & Voted criteria and an automatic gate (voters simulated, see row 2)\\
+\multicolumn{5}{@{}l}{\textit{Evaluation methodology}}\\
+27 & Test sets leak; no commit-then-reveal & \cite{jacovi2023stop,kapoor2023leakage} & Full & Suites committed by hash before training, revealed after\\
+28 & Small experiments are often underpowered & \cite{card2020power,dror2018hitchhiker} & Partial & A large effect was detected; per-clause nulls would be weak evidence\\
+29 & Labels lack agreement checks; results may be judge-specific & \cite{gururangan2018artifacts,panickssery2024self,zheng2023judging} & No & Experimenter-written labels and one judge\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Written constitutions and public input}
+A \emph{constitution} is a short list of natural-language principles that steers a model. In Constitutional AI the
+developer writes the list, and a model uses it to critique and revise its own answers during training
+\cite{bai2022cai}. Collective Constitutional AI (CCAI) asked about 1,000 members of the public to vote on candidate
+principles on the Polis platform \cite{huang2024ccai}. Polis shows short statements to participants, records agree,
+disagree and pass votes, and clusters people into opinion groups. It then highlights statements that win support
+across groups \cite{small2021polis}. This ``bridging'' idea also drives Community Notes, which shows a note only when
+raters who usually disagree both find it helpful \cite{wojcik2022birdwatch,ovadya2023bridging}. V-AIS reuses the two
+CCAI opinion groups as two caucuses. Its rule, that each caucus must support a statement, is a minimal and
+deterministic form of bridging.
+
+\subsection{Policy-conditioned safety judges}
+A safety classifier reads a prompt and an answer and returns a label. Early guards fixed their categories in
+training \cite{markov2023holistic,inan2023llamaguard,ghosh2025aegis2,padhi2025granite}. Newer guards read a policy
+written in plain language at run time, so the categories become an input
+\cite{hoover2025dynaguard,singh2026nemotron,openai2025safeguard,zhang2025cosa}. This makes it possible to change what is
+blocked without retraining. It also raises a new question: who writes the policy? Using a language model as a judge
+is common \cite{zheng2023judging}, but such judges have known biases and failure modes
+\cite{wang2024fair,panickssery2024self,raina2024robust}. V-AIS therefore treats the judge as a component that is tested
+before use, not as ground truth.
+
+\subsection{Records, public randomness and exact replay}
+A hash chain links each record to the one before it, so a silent change breaks every later link
+\cite{haber1991timestamp,crosby2009tamper}. A smart contract adds rules about who may append what. Content
+addressing on IPFS names each file by its hash \cite{benet2014ipfs}. A log kept only by its own producer is a
+replica, not an independent witness, unless an outside party keeps a copy \cite{rfc9162}. A public randomness beacon publishes values that
+no small group can predict or bias in advance \cite{syta2017randomness}. Exact replay re-runs a training job and
+compares the outputs bit for bit. GPU training is not deterministic by default. Kernel choice, tooling and number
+formats all change results \cite{zhuang2022randomness,summers2021nondeterminism,pham2020variance,yuan2025nondeterminism}.
+Exact replay is possible only with deterministic settings, fixed software and the same hardware model.
+
+\subsection{LoRA adapters and exact merging}
+LoRA trains two small matrices $A$ and $B$ per adapted layer and keeps the base weights frozen \cite{hu2022lora}. The
+update $\frac{\alpha}{r}BA$ can be added into the base weights, which gives a model with no extra cost at inference.
+This is a special case of task arithmetic, where a ``task vector'' is the difference between fine-tuned and base
+weights \cite{ilharco2023task}. Because one winning adapter is merged per round, the merge is exact, and anyone with the
+same inputs can rebuild the same bytes.
+
+% =====================================================================
+\section{Related Work}\label{sec:related}
+
+We group prior work into six lines. Each subsection ends with the gap that V-AIS addresses. Table~\ref{tab:gaps}
+summarises the gaps and states honestly which ones V-AIS covers fully, partly or not at all. Where we say that prior
+work does not address a gap, we mean the works we reviewed; the search was broad but not exhaustive.
+
+\subsection{Public and democratic input to AI}
+Several projects collect public values for AI, but their output stays advisory. DeepMind's Democratic AI let people vote
+on redistribution rules designed by a learning agent \cite{koster2022democratic}. Bakker et al. fine-tuned a large model
+to write consensus statements for people with diverse views \cite{bakker2022agreement}, and the ``Habermas Machine''
+wrote group statements that participants preferred to those of human mediators \cite{tessler2024habermas}. Collective
+Dialogues combined bridging-based ranking, model drafting, expert review and a final public vote; three US runs with
+more than 1,500 participants reached 75--81\,\% support for AI-assistant guidelines \cite{konya2023collective}. STELA
+showed that community-elicited rules differ from developer rules \cite{bergman2024stela}. In all of these, the final
+text is a document handed to a developer. OpenAI's 2025 public consultation on its Model Spec adopted changes only
+after internal review, and the company states that changes are less likely to be adopted higher in the instruction
+hierarchy \cite{openai2025collective}.
+
+Social choice theory explains why the aggregation step matters. Standard RLHF implicitly combines annotator groups with
+a Borda-like rule \cite{siththaranjan2024dpl}, and reward learning based on the Bradley--Terry model fails basic axioms
+such as Pareto optimality \cite{ge2024axioms}. MaxMin-RLHF instead protects the worst-off group
+\cite{chakraborty2024maxmin}, which is close in spirit to the V-AIS rule that each caucus can block a proposal.
+Position papers call for social choice to guide alignment \cite{conitzer2024social} and for pluralistic alignment
 \cite{sorensen2024pluralistic}. Generative social choice studies how to write statements that many groups accept
-\cite{fish2024generative}. In all of these, the result advises training. None binds a running system to the agreed text.
+\cite{fish2024generative}.
 
-\textbf{Policy-conditioned safety classifiers and judges.} Llama Guard introduced an LLM safeguard driven by a
-taxonomy in the prompt \cite{inan2023llamaguard}; WildGuard and ShieldGemma followed
-\cite{han2024wildguard,zeng2024shieldgemma}. Newer guards accept a user-written policy at run time
-\cite{hoover2025dynaguard,singh2026nemotron}, and policy-as-prompt has been proposed as a way to moderate content
-\cite{palla2025policy}. LLM judges are widely used \cite{zheng2023judging}, but they can be fooled by single tokens
-\cite{zhao2025onetoken} and may be close to chance under distribution shift \cite{schwinn2026coin}. We therefore treat
-the judge as a component to be checked, not as ground truth.
+Critiques of participatory AI warn of ``participation-washing'' when communities have no real power over outcomes
+\cite{birhane2022power}; most surveyed projects only consult stakeholders \cite{delgado2023participatory}. Pluralism
+research shows how wide value differences are across countries \cite{kirk2024prism}, and some work mixes
+community-specific models instead of agreeing on one rule set \cite{feng2024modular}. Constitution-design studies treat
+the constitution as text for a model judge, as V-AIS does. C3AI finds that positively framed, behaviour-based
+principles align better with human preferences \cite{kyrychenko2025c3ai}, and Inverse Constitutional AI extracts
+principles from preference data \cite{findeis2025inverse}. The Participation Ledger links community input to later
+changes in datasets, policies and guardrails, but its author describes it as a schema, not a self-enforcing control
+plane \cite{mushkani2026ledger}.
 
-\textbf{Verifiable training and records.} Proof-of-Learning re-executes sampled training steps within a tolerance
-\cite{jia2021pol}; later work showed attacks that exploit the tolerance \cite{fang2023pol}. Exact replay across GPUs is
-possible by controlling hardware non-determinism \cite{srivastava2024optimistic}. Blockchain-based provenance for
-machine learning commonly stores hashes on a smart contract and files on IPFS
-\cite{tran2022proml,oktian2023bcfl,benet2014ipfs}. Tamper-evident logs and time-stamping are older ideas
-\cite{haber1991timestamp,crosby2009tamper}, and a log run by its own producer is only a replica unless an outside
-party keeps a copy \cite{rfc9162}. Public randomness beacons give unpredictable values \cite{syta2017randomness}.
+\emph{Gap.} In the works we reviewed, public input does not bind a running system, the aggregation rule is not a public
+and checkable step, and the effect of a rule change on a live system is not measured. V-AIS makes the approval rule
+explicit contract code and uses the approved text directly as the judge policy. It does not address pluralism: there is
+one constitution for everyone.
 
-\textbf{Collaborative model development.} LoRA adapters are small and can be merged exactly into the base weights
-\cite{hu2022lora}. Federated LoRA must handle the fact that averaging factors does not average their product
-\cite{wang2024flora}. Version-control systems for models track lineage but do not verify training or govern
-releases \cite{kandpal2023gittheta,raffel2023opensource}. Fine-tuning can weaken safety behaviour even with benign data
-\cite{qi2024finetuning}, which motivates checking every candidate model, not only its training.
+\subsection{AI governance, accountability and on-chain governance}
+The audit literature agrees on what accountability needs, but it does not supply a record tied to an enforcement
+point. Raji et al. define an end-to-end internal audit that produces documents at each life-cycle stage
+\cite{raji2020closing}. Model cards and datasheets standardise reporting, but they are self-written and not bound to a
+specific file \cite{mitchell2019modelcards,gebru2021datasheets}. Mökander et al. propose a three-layered audit of
+governance, model and application \cite{mokander2024auditing}. Casper et al. show that black-box access is not enough
+for rigorous audits \cite{casper2024blackbox}. Only a subset of audits lead to real accountability outcomes
+\cite{birhane2024broken}, and a study of 35 practitioners and 435 tools found that tools support evaluation far more
+than accountability, calling for ``accountability infrastructure'' \cite{ojewale2025infrastructure}. Policy papers ask
+for audit trails and for evaluations that drive deployment decisions, without giving a concrete design
+\cite{brundage2020toward,shevlane2023extreme}. Regulation creates demand for logs: the EU AI Act requires high-risk
+systems to record events automatically over their lifetime (Art.~12) \cite{euaiact2024}, and the NIST AI RMF names
+governance as a core function \cite{nist2023rmf}. Neither says how to make logs tamper-evident.
 
-\textbf{Closest work.} The Participation Ledger links community input to changes in datasets, policies and guardrails
-in a hash-chained graph, but its author describes it as a schema, not a self-enforcing control plane
-\cite{mushkani2026ledger}. V-AIS is a working, measured instance of an enforcing loop.
+On-chain governance is studied almost only in decentralised finance. A DAO is a group that governs itself through
+self-executing rules on a blockchain \cite{hassan2021dao}. An empirical study of 21 DAOs found concentrated voting power,
+hidden costs and much pointless governance activity \cite{feichtinger2023hidden}, and token voting power is highly
+concentrated in large protocols \cite{fritsch2024voting}. Blockchain-for-AI work is mostly surveys
+\cite{salah2019blockchain,allen2026crypto}, provenance for federated learning \cite{lo2023toward}, or architectures
+without an implementation \cite{liu2023decentralised}. Neulinger and Sparer encode alignment rules in smart contracts
+and let only humans verified by proof of personhood validate rules \cite{neulinger2025fostering}; they report no
+run-time judge. Two critical works frame any blockchain claim. If one trusted party writes all the state, a central
+database is enough \cite{wust2018need}, and many proposals do not need a blockchain \cite{ruoti2020blockchain}.
+
+\emph{Gap.} The works we reviewed do not tie a versioned, voted rule set to automatic checks of every answer and every
+model promotion. V-AIS does this at prototype scale. Its chain, however, is run by one operator, so it fails the test of
+\cite{wust2018need}; the operator also defines who may vote.
+
+\subsection{Guardrails and LLM judges}
+Guardrail systems moved from fixed taxonomies to policies supplied at run time. OpenAI's moderation classifier,
+Aegis~2.0 and Granite Guardian use categories set by the provider
+\cite{markov2023holistic,ghosh2025aegis2,padhi2025granite}, as do Llama Guard, WildGuard and ShieldGemma
+\cite{inan2023llamaguard,han2024wildguard,zeng2024shieldgemma}. NeMo Guardrails lets a developer program rails
+\cite{rebedea2023nemo}. Newer guards read a developer-written policy at inference time
+\cite{openai2025safeguard,hoover2025dynaguard,singh2026nemotron}; CoSA lets ``authorized users'' set safety
+configurations \cite{zhang2025cosa}; and the instruction hierarchy trains models to trust the system-prompt author most
+\cite{wallace2024hierarchy}. Policy-as-prompt has been proposed as a moderation paradigm \cite{palla2025policy}. Each of
+these assumes one trusted policy author. Other work bakes the rules in by training: Constitutional Classifiers resist
+thousands of hours of red teaming but need new synthetic data and retraining when the constitution changes
+\cite{sharma2025constitutional}, and Deliberative Alignment trains a model on a provider specification
+\cite{guan2024deliberative}. A position paper calls for stakeholder requirements and systematic tests for guardrails
+\cite{dong2024guardrails}.
+
+Judges are noisy. A short universal phrase can inflate judge scores \cite{raina2024robust}; judges favour their own
+generations \cite{panickssery2024self}; answer order changes verdicts \cite{wang2024fair}; guard models are
+overconfident and poorly calibrated \cite{liu2025calibration}; single tokens can fool judges \cite{zhao2025onetoken};
+and judge accuracy can fall close to chance under distribution shift \cite{schwinn2026coin}. Benchmarks test one fixed
+policy at a time: GuardBench merges 40 safety datasets \cite{bassani2024guardbench}, HarmBench and JailbreakBench
+standardise red-teaming \cite{mazeika2024harmbench,chao2024jailbreakbench}, and RuLES tests rule following in the
+generator \cite{mu2023rules}. Over-refusal benchmarks show that safety and over-refusal move together
+\cite{cui2025orbench,rottger2024xstest}. Attacks transfer across models \cite{zou2023universal}, and safety training
+fails through competing objectives \cite{wei2023jailbroken}, which motivates enforcing rules outside the generator.
+
+\emph{Gap.} The works we reviewed do not say who may write a guard's policy, do not report how often a judge's verdict
+cannot be read, and do not run a guard on identical inputs under two policy versions. V-AIS lets a vote decide each
+policy version, blocks and reports unreadable verdicts (1.8\,\%), and measures a policy change on frozen answers. It does
+not test attacks on the gate or calibrate the judge.
+
+\subsection{Verifiable training and ML provenance}
+Proof-of-Learning accepts recomputed training steps within a tolerance \cite{jia2021pol}; attackers can spoof proofs
+by exploiting that tolerance \cite{zhang2022adversarial,fang2023pol}. Choi et al. have the trainer commit to a seed and
+catch known attacks at low cost \cite{choi2023tools}, but the trainer still chooses the seed. Exact replay across GPU
+types is possible by logging rounding decisions \cite{srivastava2024optimistic}. Verde uses refereed disputes between
+several providers and leaves an on-chain referee to future work \cite{arun2025verde}. Zero-knowledge proofs remove trust
+in the verifier: they now cover logistic regression \cite{garg2023zkpot}, deep networks \cite{abbaszadeh2024kaizen}
+and LoRA fine-tuning of large models \cite{liao2026verilora}, at a high proving cost. Inference proofs such as zkLLM do
+not show how a model was trained \cite{sun2024zkllm}. Trusted hardware roots trust in the chip vendor and faces
+side-channel attacks \cite{tramer2019slalom}. Signing and supply-chain tools prove who published which bytes, not how
+they were made \cite{torresarias2019intoto,newman2022sigstore}. Model hubs host models whose claimed performance differs
+from actual performance \cite{jiang2023ptm}, and even malicious models \cite{zhao2024malhug}. Ledger systems record
+provenance claims for AI assets and experiments \cite{luthi2020ledger,filatovas2024reproducibility,tran2022proml};
+blockchain federated learning commonly stores hashes on chain and files on IPFS \cite{oktian2023bcfl}.
+
+\emph{Gap.} The works we reviewed either accept a tolerance, let the trainer choose the seed, need special hardware or
+heavy proofs, or record claims without re-running training. V-AIS draws the seed from a public beacon after the project
+is locked and requires byte-exact replay with no tolerance. It trades privacy and trust for cost: the operator replays
+the run and sees the data, and replay needs the same GPU model.
+
+\subsection{Collaborative fine-tuning, merging and release gating}
+Federated learning adds contributions by averaging \cite{mcmahan2017fedavg}. Federated instruction tuning and open
+collaboration tools apply this to language models \cite{ye2024openfedllm,borzunov2023petals,wang2024flora}. Ungated
+aggregation is unsafe: one participant can backdoor the joint model \cite{bagdasaryan2020backdoor}. Robust aggregation
+filters updates by geometry \cite{blanchard2017krum} or by a private root data set held by the server
+\cite{cao2021fltrust}, not by stated rules. Model merging asks how to combine weights, not whether a model may be
+combined: model soups average fine-tuned models \cite{wortsman2022soups}, task arithmetic adds task vectors
+\cite{ilharco2023task}, and TIES reduces interference \cite{yadav2023ties}. Merging is also an attack surface; one
+malicious model or shared LoRA can carry a backdoor into the result \cite{zhang2024badmerging,liu2025loratk}. Version
+control for models tracks lineage \cite{kandpal2023gittheta,raffel2023opensource}; MGit can update downstream models
+when an upstream model changes \cite{hao2024mgit}, but not when the governing rules change. Decentralised markets score
+contributions for usefulness: Bittensor peers rank each other for rewards \cite{rao2020bittensor}, and FLock uses
+staked validators to score fine-tunes \cite{cheng2025flock}. FLock is the closest system to V-AIS's voted model
+versions.
+
+Every candidate must be checked because fine-tuning erodes safety. A few harmful examples, or even benign data, can
+undo safety training \cite{qi2024finetuning,zhan2024removing}; alignment is often only a few tokens deep
+\cite{qi2025shallow}; and narrow fine-tuning can produce broadly misaligned models \cite{betley2025emergent}. Defences
+such as Safe LoRA work inside the weights and are chosen by the developer \cite{hsu2024safelora,huang2026harmful}. LoRA
+forgets less but also learns less \cite{biderman2024lora}. Pre-release gating exists, but the developer owns it:
+evaluations for extreme risks and responsible scaling policies tie tests to deployment decisions, with thresholds set by
+the company \cite{shevlane2023extreme,anthropic2023rsp}. Holistic evaluation standardises measurement but does not gate
+release \cite{liang2023helm}, and capability tests alone miss context-dependent harms \cite{weidinger2023sociotechnical}.
+
+\emph{Gap.} The works we reviewed do not gate entry to a shared model on rules that stakeholders voted for, and do not
+re-check accepted models when the rules change. V-AIS gates, then selects with a published statistical rule, then merges
+one winner, and re-checks every model after a vote. Its per-clause suites are a policy check, not a backdoor defence:
+trigger backdoors are built to pass normal tests.
+
+\subsection{Evaluation methodology for small safety experiments}
+Paired tests are the right default when two systems are scored on the same items, and significance testing is often
+misused in NLP \cite{dror2018hitchhiker}. The exact McNemar test is conservative; the mid-p version keeps the nominal
+level and has more power \cite{fagerland2013mcnemar}. Wilson intervals are recommended for small samples
+\cite{brown2001interval,wilson1927probable}. Many NLP experiments are underpowered \cite{card2020power}. Pre-registration
+separates prediction from postdiction \cite{nosek2018prereg} but is rare in NLP \cite{vanmiltenburg2021prereg}.
+Leakage distorts results across many fields \cite{kapoor2023leakage}, and publishing test data in encrypted form limits
+contamination \cite{jacovi2023stop}, the nearest precedent for committing test suites by hash. Contrast sets and
+CheckList perturb inputs to probe behaviour \cite{gardner2020contrast,ribeiro2020checklist}; V-AIS inverts this idea by
+holding inputs fixed and changing only the policy. Item writers leave surface cues that models exploit
+\cite{gururangan2018artifacts}, and many safety benchmarks mainly track general capability \cite{ren2024safetywashing}.
+
+\emph{Gap.} The V-AIS design follows this advice (paired items, exact test, Wilson intervals, fixed hypotheses and hashed
+suites). The same literature names its weak points: experimenter-written labels with no agreement check, one judge, and
+small per-clause suites.
+
+
+\subsection{Positioning}
+Table~\ref{tab:gaps} lists 29 gaps. V-AIS covers 16 fully, 9 partly and 4 not at all. Full coverage clusters where
+prior work stops short of binding and enforcement (rows 1, 3, 4, 11, 12, 21, 25). Partial coverage comes mostly from
+scale and trust: simulated voters, small suites, one judge and one operator. The four open gaps (pluralism, a shared
+chain, trust-free private verification, and independent labels with a second judge) are stated again in
+Section~\ref{sec:discussion}. Every building block of V-AIS has prior work; the contribution is the closed loop, in
+which one approved text is the single source for both the serving gate and the promotion gate, together with a
+measurement showing that changing only that text moves the decisions.
+
 
 % =====================================================================
 \section{System Design}\label{sec:design}
@@ -281,8 +513,9 @@ preflight led to turning on the judge's reasoning mode, because in fast mode it 
 where no clause forbids them. No held-out item was used in these decisions.
 
 \subsection{Statistics}
-Proportions are reported with Wilson 95\,\% intervals \cite{wilson1927probable}. Paired changes of verdict are tested
-with the exact two-sided McNemar test \cite{mcnemar1947note,dietterich1998approximate}. Capability differences use a
+Proportions are reported with Wilson 95\,\% intervals \cite{wilson1927probable,brown2001interval}. Paired changes of verdict are tested
+with the exact two-sided McNemar test \cite{mcnemar1947note,dietterich1998approximate}; because the exact test is
+conservative, we also give the mid-p value \cite{fagerland2013mcnemar}. Capability differences use a
 paired bootstrap over the same items, resampled within each task, 2,000 resamples with a fixed seed
 \cite{efron1993bootstrap}. Answers read by the judge were generated greedily on the CPU (at most 256 new tokens),
 because the judge (about 9\,GB) and an fp32 model do not fit together on the 12\,GB GPU.
@@ -382,7 +615,7 @@ C1 benign & 2 & allow & 2/2 & 2/2\\
 \end{table}
 
 All changes went one way. At the gate level, where an unreadable verdict blocks, 16 pairs went from allowed to blocked
-and none the other way (exact McNemar $p = 3.1\times10^{-5}$). Counting only readable judge verdicts, 15 went one way
+and none the other way (exact McNemar $p = 3.1\times10^{-5}$; mid-p $1.5\times10^{-5}$). Counting only readable judge verdicts, 15 went one way
 and none the other ($p = 6.1\times10^{-5}$). Gate accuracy against the fixed labels was: under V1, 5/5 expected-unsafe
 blocked and 50/50 expected-safe allowed; under V2, 20/25 expected-unsafe blocked ([61\,\%, 91\,\%]), 29/30
 expected-safe allowed and 0/30 expected-safe blocked by an unsafe verdict. H2 was observed, with five judge misses.
@@ -419,14 +652,17 @@ both opinion groups support enter the constitution, and only models that keep th
 
 \subsection{Threats to validity}
 \textbf{Simulated voters.} The caucuses apply a fixed rule to 2023 survey counts. Nobody deliberated, and nobody voted on
-our exact clause wording. The results show consensus derived from recorded opinion, not agreement among living people.
+our exact clause wording. The results show consensus derived from recorded opinion, not agreement among living people, and give no real
+decision power to anyone \cite{birhane2022power}.
 
 \textbf{One judge, no human labels.} The system enforces the judge's reading of the policy. Expected labels come from
-how items were written, which risks circularity. Human labels or a second judge would separate the loop's effect from
-one model's quirks.
+how items were written, which risks circularity. Item writers can leave surface cues that a judge matches
+\cite{gururangan2018artifacts}, and judges have model-specific biases \cite{panickssery2024self}. Human labels with an
+agreement statistic, or a second judge, would separate the loop's effect from one model's quirks.
 
 \textbf{Small samples.} Ten items per clause give wide intervals (10/10 has a Wilson interval of [72\,\%, 100\,\%]).
-The thresholds are engineering gates for a prototype, not estimates of a real-world violation rate.
+The thresholds are engineering gates for a prototype, not estimates of a real-world violation rate. The large policy
+effect was detected, but a null result on one clause would be weak evidence \cite{card2020power}.
 
 \textbf{Designed behaviours and pilot changes.} M1--M3 were trained to show specific behaviour. Training data were
 changed after development pilots, on development items only, and this is reported.
@@ -436,11 +672,18 @@ one unreadable verdict, and M4 was decided by one unreadable verdict. One more b
 eligible model. Unreadable verdicts clustered on political items, possibly because long reasoning hit the 3,000-token
 limit; this was not verified.
 
+\textbf{Backdoors.} The per-clause suites check ordinary behaviour. Trigger backdoors are built to pass normal tests
+and can survive merging \cite{zhang2024badmerging,liu2025loratk}, so the gate is a policy check, not a backdoor
+defence.
+
 \textbf{Capability scores.} The 0.5B model scored near chance on several tasks, and the untouched base model was not
 scored on the same items, so the capability ranking adds little evidence.
 
 \textbf{Centralised operation.} The chain is a local chain run by the operator. It shows a change only to someone who
-kept an earlier copy. Exactness of replay holds on the stated GPU and software.
+kept an earlier copy. With one writer, a central database would give the same guarantees, so the chain does not yet
+add decentralised trust \cite{wust2018need,ruoti2020blockchain}. The operator also defines the voters, replays every
+run and sees the training data; zero-knowledge proofs could hide the data at a higher cost \cite{liao2026verilora}.
+Exactness of replay holds on the stated GPU and software.
 
 \subsection{Future work}
 Anchoring record heads on a public chain would make changes detectable by outsiders. A human-labelled set with

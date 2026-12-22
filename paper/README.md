@@ -1,8 +1,10 @@
 # V-AIS paper (IEEE conference format)
 
 - `main.tex`: the paper (IEEEtran, conference mode).
-- `references.bib`: the references. Each one comes from the checked list in
-  `reports/VAIS parts fit and novelty.md`. Open each link once before you submit.
+- `references.bib`: 153 references. The first 40 come from `reports/VAIS parts fit and novelty.md`;
+  the other 113 come from the master list in `reports/VAIS related work and gaps.md` (22 Dec 2026).
+  Where that list had no checked initials, only surnames are given (often "et al."): complete
+  the author names from each DOI or arXiv record before you submit, and open each link once.
 - `figures/`: PNG copies of `research/ccog_ccai_experiment/results/figures/13_full_workflow.png`
   and `06_ccog_per_model.png`.
 - `main.pdf`: the built paper.
