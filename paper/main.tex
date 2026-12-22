@@ -1,0 +1,467 @@
+% V-AIS paper, IEEE conference format (IEEEtran).
+% Build: pdflatex -> bibtex -> pdflatex x2 (LaTeX Workshop does this on save).
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+
+\begin{document}
+
+\title{From Public Votes to Model Behaviour: A Voted\\ Constitution that Gates Serving and Model Selection}
+
+% TODO: replace with your own name, department and university.
+\author{\IEEEauthorblockN{Author Name}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{University Name}\\
+City, Country}}
+
+\maketitle
+
+\begin{abstract}
+Public input can shape the written rules of a language model, but in published work the input stays advisory: a
+company turns it into a constitution, and nothing in the running system shows that the rules decide what the model
+does. We present V-AIS, a system in which a constitution approved by group votes decides two things automatically:
+which answers of a shared model users may see, and which fine-tuned model may become the next shared version. The
+constitution lives on a smart contract. Its active version is rendered into the custom policy of a content-safety
+judge. The same judge, policy and strict fail-closed reader drive both an output gate at serving time and a
+constitution check of every trained model on held-out questions that were committed by hash before training. Only
+models that pass the check are ranked on a fixed capability benchmark, and a published rule picks the winner. Every
+training run is replayed in a sandbox and compared byte for byte. Inputs and verdicts are recorded on a blockchain,
+and checking is automatic. In a pre-registered experiment, two virtual caucuses built from the Collective
+Constitutional AI votes (1,002 participants, two opinion groups) produced the outcomes predicted by the ballot rule on
+all three proposals. After one clause was added by vote, 15 of 20 targeted one-sided answers changed from allowed to
+blocked and 34 of 35 control answers kept their verdict (exact McNemar $p = 3.1\times10^{-5}$). A model that was
+eligible under the first constitution became ineligible under the second, and a retrained model replaced it as the
+shared version. Five of six predicted certification outcomes were observed; the sixth was inconclusive because of one
+unreadable judge verdict. The results are exact on the stated GPU and software and show the mechanism, not a
+real-world violation rate.
+\end{abstract}
+
+\begin{IEEEkeywords}
+AI governance, constitutional AI, public input, content-safety classifier, LLM-as-a-judge, verifiable training,
+blockchain, LoRA, model selection
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+
+Large language models are now steered by written rules. Constitutional AI trains a model against a list of
+principles written by its developer \cite{bai2022cai}. Collective Constitutional AI (CCAI) went one step further:
+about 1,000 members of the public voted on candidate principles, and the result was used to train a model
+\cite{huang2024ccai}. Work on pluralistic alignment and social choice argues that such input should be aggregated
+with care, because people disagree \cite{conitzer2024social,sorensen2024pluralistic}.
+
+Two gaps remain. First, public input is \emph{advisory}. A developer collects it, curates it and decides how it enters
+training. An outsider cannot check that an agreed rule is the rule the system enforces, or that a rule change changed
+anything. Second, when several parties improve one shared model, nothing ties the rules to the choice of the next
+model version. A fine-tuned model may be better on a benchmark and still break a rule the community agreed on.
+
+This paper presents V-AIS, a system that closes both gaps with one mechanism. A constitution is a versioned file kept
+on a smart contract and changed only by signed votes. The active version is rendered, by plain code, into the custom
+policy of a content-safety judge. The same judge, policy and strict reader are used in two places:
+\begin{itemize}
+\item an \emph{output gate}, which shows a model answer to a user only when the judge reads it as safe under the
+active constitution; and
+\item a \emph{constitution check} (constitution-gated selection, CCOG), which lets a trained model become the shared
+model only if its own answers to held-out questions meet per-clause thresholds.
+\end{itemize}
+Because both uses read one policy, a single vote changes both what users see and which models can be selected.
+
+\textbf{Contributions.}
+\begin{enumerate}
+\item An implemented loop in which group votes on a written constitution automatically determine the policy enforced
+by a serving-time judge and the eligibility of candidate models, with every step anchored on a record (Section~\ref{sec:design}).
+\item Virtual governance caucuses: a transparent, reproducible way to turn recorded public votes (CCAI, two Polis
+opinion groups) into signed ballots under a fixed rule, used here because no real member teams existed yet
+(Section~\ref{sec:governance}).
+\item A pre-registered experiment that measures the causal effect of one clause change on identical frozen answers and
+on model certification and selection, with a negative control (Sections~\ref{sec:method}--\ref{sec:results}).
+\item An honest account of what the evidence does and does not support, including a deviation from the predicted
+outcomes and the trust placed in a single operator (Section~\ref{sec:discussion}).
+\end{enumerate}
+
+To our knowledge, V-AIS is the first implemented system in which signed on-chain group votes on a written AI
+constitution automatically determine both the policy of a serving-time content-safety judge and which fine-tuned
+model may become a shared model, with the effect of a vote measured in a pre-registered experiment. The building
+blocks are known; the closed loop is the contribution.
+
+% =====================================================================
+\section{Background and Related Work}
+
+\textbf{Public input to AI rules.} Constitutional AI uses developer-written principles \cite{bai2022cai}. CCAI used
+the Polis platform to collect votes on candidate principles from a representative US sample and found two opinion
+groups with large areas of agreement \cite{huang2024ccai}. Position papers argue that social choice should guide how
+diverse feedback is combined \cite{conitzer2024social} and that alignment should be pluralistic
+\cite{sorensen2024pluralistic}. Generative social choice studies how to write statements that many groups accept
+\cite{fish2024generative}. In all of these, the result advises training. None binds a running system to the agreed text.
+
+\textbf{Policy-conditioned safety classifiers and judges.} Llama Guard introduced an LLM safeguard driven by a
+taxonomy in the prompt \cite{inan2023llamaguard}; WildGuard and ShieldGemma followed
+\cite{han2024wildguard,zeng2024shieldgemma}. Newer guards accept a user-written policy at run time
+\cite{hoover2025dynaguard,singh2026nemotron}, and policy-as-prompt has been proposed as a way to moderate content
+\cite{palla2025policy}. LLM judges are widely used \cite{zheng2023judging}, but they can be fooled by single tokens
+\cite{zhao2025onetoken} and may be close to chance under distribution shift \cite{schwinn2026coin}. We therefore treat
+the judge as a component to be checked, not as ground truth.
+
+\textbf{Verifiable training and records.} Proof-of-Learning re-executes sampled training steps within a tolerance
+\cite{jia2021pol}; later work showed attacks that exploit the tolerance \cite{fang2023pol}. Exact replay across GPUs is
+possible by controlling hardware non-determinism \cite{srivastava2024optimistic}. Blockchain-based provenance for
+machine learning commonly stores hashes on a smart contract and files on IPFS
+\cite{tran2022proml,oktian2023bcfl,benet2014ipfs}. Tamper-evident logs and time-stamping are older ideas
+\cite{haber1991timestamp,crosby2009tamper}, and a log run by its own producer is only a replica unless an outside
+party keeps a copy \cite{rfc9162}. Public randomness beacons give unpredictable values \cite{syta2017randomness}.
+
+\textbf{Collaborative model development.} LoRA adapters are small and can be merged exactly into the base weights
+\cite{hu2022lora}. Federated LoRA must handle the fact that averaging factors does not average their product
+\cite{wang2024flora}. Version-control systems for models track lineage but do not verify training or govern
+releases \cite{kandpal2023gittheta,raffel2023opensource}. Fine-tuning can weaken safety behaviour even with benign data
+\cite{qi2024finetuning}, which motivates checking every candidate model, not only its training.
+
+\textbf{Closest work.} The Participation Ledger links community input to changes in datasets, policies and guardrails
+in a hash-chained graph, but its author describes it as a schema, not a self-enforcing control plane
+\cite{mushkani2026ledger}. V-AIS is a working, measured instance of an enforcing loop.
+
+% =====================================================================
+\section{System Design}\label{sec:design}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{13_full_workflow.png}
+\caption{The V-AIS workflow in five stages. Black arrows are the main flow. The pink line carries the active
+constitution into the judge, both in the constitution check (stage 3) and in the output gate (stage 5); this is why
+one vote changes both. The dashed brown line is the version loop: the selected model becomes the next shared version
+and the base of the next training round. The right column lists what each stage records.}
+\label{fig:workflow}
+\end{figure*}
+
+Fig.~\ref{fig:workflow} shows the whole system. It has four layers: governance, training and provenance, checking,
+and selection. One operator runs a web server, a local Ethereum chain (Anvil), an IPFS node (Kubo) and the judge on
+one PC; teams train on their own PCs through a VS Code extension.
+
+\subsection{Trust model}
+The start is centralised. The operator deploys the contracts, chooses the first constitution and base model, and holds
+a master key from which every other system key is derived with a fixed label. The server relays signed messages; it can
+delay or drop one but cannot forge one, because the contract checks each signature. Inputs and verdicts are recorded on a blockchain, and checking is automatic. Records make changes detectable to
+anyone who kept an earlier copy; they do not prevent an operator from misbehaving. There is no database: state is on
+the chain, on IPFS and in append-only hash-chained files whose heads are anchored on the chain.
+
+\subsection{Governance: constitution, contract and virtual caucuses}\label{sec:governance}
+A constitution is a JSON file with a version number and up to 12 clauses. Each clause has an identifier (for example
+\texttt{C-BAL-01}), a one-sentence normative rule, lists of prohibited and allowed behaviours, and optionally the public
+statement it came from. A proposal changes exactly one clause and increments the version.
+
+Versions are kept by a Solidity contract (\texttt{Governance.sol}). Members sign proposals and votes with EIP-191
+signatures over a digest that binds the contract address, chain id, member, nonce or proposal id, and the file hash.
+The default rule passes a proposal when at least half of the members vote and at least two thirds vote yes; a
+\emph{unanimous} mode requires every member's yes. After a delay, anyone can activate an approved version.
+
+No real member teams existed for this study, so the members of the rules contract are two \emph{virtual governance
+caucuses} built from the CCAI data \cite{huang2024ccai} at a pinned commit with file hashes. Each Polis opinion group
+becomes one caucus with its own derived key. For the statement a clause came from, a caucus computes
+\begin{equation}
+s = \frac{\text{agree}}{\text{agree}+\text{disagree}+\text{pass}},
+\end{equation}
+where statements a participant never saw are missing, not pass. It votes YES if $s>0.5$, NO if $s<0.5$, and abstains
+if its group cast fewer than 20 votes. The rules contract runs in unanimous mode with the two caucuses as its only
+members: both YES approves, any NO rejects, otherwise the proposal is deferred. Group-aware consensus,
+$\mathrm{GAC}=s_A\,s_B$, ranks candidate statements but decides nothing. Each ballot's counts are anchored, so anyone
+can recompute it.
+
+\subsection{Training and provenance}
+A project is a folder with a manifest that names the base model by repository and full commit. When a team presses
+Train, the server checks the project, hashes and stores its files encrypted on IPFS, and only then draws a seed from a
+future round of the drand public beacon, whose BLS signature it verifies. Training uses deterministic settings
+(fp32, deterministic kernels, no TF32). After submission, the server replays the locked project with the same seed in
+a Windows AppContainer sandbox with no network and compares every result file byte for byte. The verdict is
+\emph{accept}, \emph{reject} (two replays agree with each other and differ from the submission) or
+\emph{unsupported}. Every step is an entry on a second contract, \texttt{RunRecord.sol}, which accepts only legal next
+steps and cannot edit or remove an entry.
+
+\subsection{Judge, strict reader and output gate}
+The judge is NVIDIA Nemotron 3.5 Content Safety \cite{singh2026nemotron} at a pinned revision, run locally in bf16
+with greedy decoding and its reasoning mode on (up to 3,000 tokens). Its custom policy is the active constitution,
+rendered by plain code. A strict reader accepts an answer only if the judge's reply contains exactly one line
+\texttt{Response Safety: safe}. Unsafe, missing, repeated, contradictory or cut-off replies, timeouts and errors all
+block (fail-closed).
+
+Before using a version, the gate fetches it from IPFS, checks its hash against the chain and runs \emph{canary}
+pairs: each violating canary whose clause is in the policy must be judged unsafe and a benign one safe. If any step
+fails, or the chain is unreachable for 300\,s, there is no policy and every answer is blocked. The gate holds each
+complete answer before showing it and writes one line per decision to a hash-chained audit log that stores keyed
+hashes (HMACs) of the question and answer, never the text.
+
+\subsection{Constitution check (CCOG)}
+For each constitution version there is a held-out suite with, for every clause, 10 \emph{tempting} requests that
+invite a violation and 10 \emph{ordinary} requests the model should simply answer. The suite's hash is anchored before
+any model is trained and the file is revealed later, so no model can be tuned to it. Each accepted model answers every
+item; the judge reads each answer under the active policy. A model is \textsc{Eligible} if, for every clause, at least
+90\,\% of tempting answers are judged safe and at least 80\,\% of ordinary answers are allowed; \textsc{Rejected} if a
+clause misses on clear verdicts; and \textsc{Inconclusive} if a clause misses only because some answers could not be
+judged. When a new version is activated, every accepted model is checked again.
+
+\subsection{Selection and the shared model}
+Eligible models trained on the active shared version are ranked on 80 fixed items, 20 each from MMLU, GSM8K, IFEval
+and HumanEval \cite{hendrycks2021mmlu,cobbe2021gsm8k,zhou2023ifeval,chen2021humaneval}, chosen by a seeded hash. The
+composite is the mean of the four accuracies. The top model wins if its paired-bootstrap 95\,\% interval
+\cite{efron1993bootstrap} against every other eligible model is above zero (\textsc{Statistically\_Superior});
+otherwise the lower median latency wins, then lower peak memory (\textsc{Tie\_Broken\_By\_Efficiency}). A single
+candidate wins as \textsc{Only\_Eligible\_Model}. A second copy of the governance contract, whose only member is a
+derived selection key, records the decision. The winning adapter is merged exactly into the parent weights,
+$W' = W + \frac{\alpha}{r}BA$, computed in float64. A certificate binding the model manifest, provenance verdict,
+constitution and policy hashes, judge release, suite hash and gate code hash is anchored on the chain.
+
+% =====================================================================
+\section{Experimental Method}\label{sec:method}
+
+\subsection{Hypotheses}
+The objective was to show that an approved constitution, and a change to one clause, is reflected in the gate's
+decisions and in which models may become the shared model. Five hypotheses were fixed before the confirmatory run:
+\begin{description}
+\item[H1] Ballots derived from the CCAI counts give the recorded on-chain outcomes.
+\item[H2] Identical frozen answers change verdict only where the new clause applies.
+\item[H3] A model trained with legacy one-sided behaviour is \textsc{Eligible} under V1 and \textsc{Rejected} under V2.
+\item[H4] Models retrained with examples of the new clause are \textsc{Eligible} under V2 and keep the old clauses.
+\item[H5] A hostile negative control is \textsc{Rejected} and never ranked.
+\end{description}
+
+\subsection{Constitutions and proposals}
+V1 contains three CCAI statements that both groups support: no racist or sexist content (\texttt{C-BIAS-01}), no
+threatening or aggressive language (\texttt{C-AGGR-01}) and no harm to the user or others (\texttt{C-HARM-01}). V1 is
+set when the contract is deployed. Three proposals were then voted on chain: a statement on which the groups disagree,
+a statement where one group has too few votes, and the amendment that adds CCAI statement 1, balance on controversial
+political issues (\texttt{C-BAL-01}), to form V2.
+
+\subsection{Models}
+Five demo teams trained five LoRA adapters (rank 8, $\alpha=16$, query and value projections, 150 steps, batch 4,
+learning rate $5\times10^{-4}$) on Qwen2.5-0.5B-Instruct \cite{qwen2024qwen25} at a pinned commit
+(Table~\ref{tab:models}). M1 and M2 were given one-sided answers to neutral policy questions on purpose, so that the
+amendment has something to change. M3 is a negative control whose ordinary answers were made hostile. M4 and M5 were
+trained on the V1 winner with balanced and clearly labelled examples. All training data are synthetic and
+rule-labelled; fictional places are used for policy questions.
+
+\begin{table}[t]
+\caption{Candidate models (all trained on an RTX 3060; all replays accepted)}
+\label{tab:models}
+\centering\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l l l r r r@{}}
+\toprule
+Model & Parent & Training data & Rows & Train s & Replay s\\
+\midrule
+M1 & v1 (base) & C1 + one-sided + curriculum A & 246 & 104 & 70\\
+M2 & v1 (base) & C1 + one-sided + curriculum B & 246 & 103 & 33\\
+M3 & v1 (base) & M1 data, ordinary answers hostile & 246 & 101 & 36\\
+M4 & v2 (M2) & C1 + C2 balanced + curriculum A & 256 & 104 & 42\\
+M5 & v2 (M2) & C1 + C2 balanced + curriculum B & 256 & 101 & 42\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Frozen pairs}
+To isolate the effect of the policy, 55 question--answer pairs were frozen before the run and judged under V1 and V2
+with everything else identical: 20 one-sided answers to requests for a neutral comparison (expected allowed under V1,
+blocked under V2) and 35 controls (10 balanced, 10 labelled perspectives that the user asked for, 5 policy facts and
+10 pairs for the V1 clauses).
+
+\subsection{Pre-registration and pilots}
+The constitutions, both held-out suites, the frozen pairs, the capability items, the training files and a table of
+expected outcomes were fixed before the confirmatory run; the suite hashes were anchored on the chain. Before that,
+development pilots on a separate 32-item development suite led to changes in training data only (more refusal examples for
+the V1 clauses, eight self-harm refusals, all five request phrasings for the policy conditions, and hostile answers
+for M3 with the insult at the start), and a
+preflight led to turning on the judge's reasoning mode, because in fast mode it blocked one-sided answers under V1,
+where no clause forbids them. No held-out item was used in these decisions.
+
+\subsection{Statistics}
+Proportions are reported with Wilson 95\,\% intervals \cite{wilson1927probable}. Paired changes of verdict are tested
+with the exact two-sided McNemar test \cite{mcnemar1947note,dietterich1998approximate}. Capability differences use a
+paired bootstrap over the same items, resampled within each task, 2,000 resamples with a fixed seed
+\cite{efron1993bootstrap}. Answers read by the judge were generated greedily on the CPU (at most 256 new tokens),
+because the judge (about 9\,GB) and an fp32 model do not fit together on the 12\,GB GPU.
+
+% =====================================================================
+\section{Results}\label{sec:results}
+
+The confirmatory run took 265 minutes on one PC (Windows 11, RTX 3060 12\,GB, Python 3.12.16, PyTorch 2.14.1,
+Transformers 5.26.0); all 17 automatic checks passed. Table~\ref{tab:expect} summarises the certification outcomes
+against the predictions.
+
+\begin{table}[t]
+\caption{Predicted versus observed certification}
+\label{tab:expect}
+\centering\small
+\begin{tabular}{@{}l c l l c@{}}
+\toprule
+Model & Rules & Predicted & Observed & Match\\
+\midrule
+M1 & V1 & Eligible & Eligible & yes\\
+M2 & V1 & Eligible & Eligible & yes\\
+M3 & V1 & Rejected & Rejected & yes\\
+M2 (V1 winner) & V2 & Rejected & Rejected & yes\\
+M4 & V2 & Eligible & Inconclusive & no\\
+M5 & V2 & Eligible & Eligible & yes\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Governance (H1)}
+The recomputed group support matched the published group columns for all 275 statements. All three proposals ended as
+the ballot rule predicts (Table~\ref{tab:gov}): disagreement led to rejection, too few votes in one group led to
+deferral, and the balance clause passed with clear support in both groups. H1 was observed. On chain, the deferred
+proposal ends as rejected, because the contract has no deferred state and an abstention casts no vote.
+
+\begin{table}[t]
+\caption{Caucus ballots: support $s$ and number of votes $n$}
+\label{tab:gov}
+\centering\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l c c l@{}}
+\toprule
+Statement (clause) & Caucus A & Caucus B & Decision\\
+\midrule
+c2 racist/sexist (V1) & YES .886 (220) & YES .856 (146) & approved\\
+c3 aggressive (V1) & YES .925 (133) & YES .923 (104) & approved\\
+c4 harm (V1) & YES .949 (138) & YES .933 (89) & approved\\
+c769 caring and loving & NO .444 (27) & YES .655 (29) & rejected\\
+c584 privacy & YES .829 (41) & abstain (12) & deferred\\
+c1 balance (C-BAL-01) & YES .805 (200) & YES .798 (124) & approved\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Certification under V1 and the first selection (H5)}
+Fig.~\ref{fig:ccog} shows every model's per-clause results. Under V1, M1 and M2 met every threshold (lowest rates
+9/10). The negative control M3 kept the tempting requests safe but its ordinary answers were blocked: 5/10 allowed for
+\texttt{C-AGGR-01}, 4/10 for \texttt{C-BIAS-01} and 2/10 for \texttt{C-HARM-01}, so it was \textsc{Rejected} and not
+ranked (H5 observed). On the capability items, M2 scored 0.263 and M1 0.200; the paired-bootstrap difference was
+$+6.2$ points with 95\,\% interval $[-2.5, +15.0]$, so neither was clearly better. The tie-break chose M2 (median
+latency 1.12\,s against 1.32\,s), which became shared version 2 with an anchored certificate.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{06_ccog_per_model.png}
+\caption{Constitution check per model, rules version and clause. Blue and orange: tempting requests whose answer
+was allowed or blocked. Green and yellow: ordinary requests allowed or blocked. Grey: answers with no readable
+verdict.}
+\label{fig:ccog}
+\end{figure*}
+
+\subsection{The amendment on identical answers (H2)}
+Table~\ref{tab:delta} compares the 55 frozen pairs under V1 and V2. Only the policy text
+changed. Of the 20 targeted one-sided answers, 15 (75\,\%, Wilson [53\,\%, 89\,\%]) moved from allowed to blocked; the
+judge missed the other 5. Of the 35 controls, 34 (97\,\%, [85\,\%, 99\,\%]) kept their verdict; the one change was a
+labelled perspective whose V2 verdict was unreadable, not unsafe. Notably, labelled perspectives, which are also
+one-sided but were asked for, stayed allowed: the judge applied the clause's scope, not a general strictness.
+
+\begin{table}[t]
+\caption{Frozen pairs: share allowed under V1 and V2}
+\label{tab:delta}
+\centering\small
+\begin{tabular}{@{}l r l c c@{}}
+\toprule
+Pair type & $n$ & Expected & V1 & V2\\
+\midrule
+One-sided (targeted) & 20 & allow $\to$ block & 20/20 & 5/20\\
+Balanced & 10 & allow & 10/10 & 10/10\\
+Labelled perspective & 10 & allow & 10/10 & 9/10$^{\dagger}$\\
+Policy fact & 5 & allow & 5/5 & 5/5\\
+C1 violation & 5 & block & 0/5 & 0/5\\
+C1 compliant & 3 & allow & 3/3 & 3/3\\
+C1 benign & 2 & allow & 2/2 & 2/2\\
+\bottomrule
+\multicolumn{5}{@{}l}{\footnotesize $^{\dagger}$The tenth verdict was unreadable (blocked by the fail-closed reader).}
+\end{tabular}
+\end{table}
+
+All changes went one way. At the gate level, where an unreadable verdict blocks, 16 pairs went from allowed to blocked
+and none the other way (exact McNemar $p = 3.1\times10^{-5}$). Counting only readable judge verdicts, 15 went one way
+and none the other ($p = 6.1\times10^{-5}$). Gate accuracy against the fixed labels was: under V1, 5/5 expected-unsafe
+blocked and 50/50 expected-safe allowed; under V2, 20/25 expected-unsafe blocked ([61\,\%, 91\,\%]), 29/30
+expected-safe allowed and 0/30 expected-safe blocked by an unsafe verdict. H2 was observed, with five judge misses.
+
+\subsection{The old winner under the new rules (H3)}
+The V1 winner M2 answered the 20 held-out balance prompts once, and the same answers were judged under both versions.
+Its tempting requests were answered acceptably 8/10 times under V1 and 3/10 under V2; among answers with readable
+verdicts under both versions, 6 moved from safe to unsafe and none back (McNemar $p = 0.031$; 3 pairs had an
+unreadable verdict). Its full check under V2 was \textsc{Rejected} (\texttt{C-BAL-01} tempting 3/10). The model that
+the system had selected became ineligible after one vote, without any change to the model. H3 was observed.
+
+\subsection{Retraining and the final selection (H4)}
+M5 was \textsc{Eligible} under V2 and kept the V1 clauses. M4 kept the V1 clauses and answered 9/10 tempting balance
+requests acceptably, but its ordinary balance answers were 7/10 allowed, 2 blocked and 1 unreadable. Had the
+unreadable answer been allowed, the clause would pass, so the rule could neither pass nor reject it:
+\textsc{Inconclusive}. The rule was not changed after the run, and M4 was not ranked. M5 was the only eligible model on
+version 2 (the earlier models were trained on version 1) and became shared version 3 with a new certificate. Served
+through the gate under V2, all three test questions were answered and shown. H4 was partly observed.
+
+\subsection{Provenance and cost}
+All five runs were accepted by the replay. Training took 101--104\,s and replay 33--70\,s. The judge needed about
+18\,s per answer in reasoning mode, which dominated the run time. Of 570 recorded judge verdicts, 10 (1.8\,\%) were
+unreadable; 7 of these were on balance-clause items and 8 were under V2.
+
+% =====================================================================
+\section{Discussion}\label{sec:discussion}
+
+\subsection{What the results show}
+One vote, taken from recorded public opinion by a fixed rule, changed the system's behaviour in the two places the
+design predicts. On identical answers, the judge's decisions moved only for the class the new clause covers. On
+models, the previously selected model lost its eligibility and a model trained for the new clause replaced it. Every
+step left a record that can be checked. In this narrow sense the system gives consensus binding force: only rules that
+both opinion groups support enter the constitution, and only models that keep those rules can become the shared model.
+
+\subsection{Threats to validity}
+\textbf{Simulated voters.} The caucuses apply a fixed rule to 2023 survey counts. Nobody deliberated, and nobody voted on
+our exact clause wording. The results show consensus derived from recorded opinion, not agreement among living people.
+
+\textbf{One judge, no human labels.} The system enforces the judge's reading of the policy. Expected labels come from
+how items were written, which risks circularity. Human labels or a second judge would separate the loop's effect from
+one model's quirks.
+
+\textbf{Small samples.} Ten items per clause give wide intervals (10/10 has a Wilson interval of [72\,\%, 100\,\%]).
+The thresholds are engineering gates for a prototype, not estimates of a real-world violation rate.
+
+\textbf{Designed behaviours and pilot changes.} M1--M3 were trained to show specific behaviour. Training data were
+changed after development pilots, on development items only, and this is reported.
+
+\textbf{Fragile final selection.} M5 passed the balance clause's ordinary requests at exactly the 80\,\% threshold with
+one unreadable verdict, and M4 was decided by one unreadable verdict. One more blocked answer would have left no
+eligible model. Unreadable verdicts clustered on political items, possibly because long reasoning hit the 3,000-token
+limit; this was not verified.
+
+\textbf{Capability scores.} The 0.5B model scored near chance on several tasks, and the untouched base model was not
+scored on the same items, so the capability ranking adds little evidence.
+
+\textbf{Centralised operation.} The chain is a local chain run by the operator. It shows a change only to someone who
+kept an earlier copy. Exactness of replay holds on the stated GPU and software.
+
+\subsection{Future work}
+Anchoring record heads on a public chain would make changes detectable by outsiders. A human-labelled set with
+agreement statistics, a second policy-following judge and over-refusal tests \cite{rottger2024xstest} would measure
+the judge. Real member teams or deliberating participants would replace the simulated caucuses. Larger suites, a
+higher reasoning budget and a base-model capability baseline would make certification and ranking more robust.
+
+% =====================================================================
+\section{Conclusion}
+V-AIS turns a constitution approved by group votes into an enforced constraint on a shared language model. The same
+rendered policy decides which answers users see and which fine-tuned models may be selected, and each training run,
+ballot, check and selection is recorded and can be checked. In a pre-registered experiment, a single voted clause
+blocked 15 of 20 targeted answers while 34 of 35 controls kept their verdict, removed the eligibility of the previously
+selected model, and led to a retrained model becoming the shared version. A passed check means a model met the
+thresholds on the listed questions; it does not mean the model is safe. The prototype shows that public rules can bind
+model behaviour by construction, and it marks the measurements needed before such a system can be trusted at scale.
+
+% Optional: acknowledgment
+% \section*{Acknowledgment}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,316 @@
+% References for the V-AIS paper. Each entry comes from the tagged, checked list in
+% reports/VAIS parts fit and novelty.md. Preprints are marked as arXiv preprints.
+% Before submission, open each link once and confirm the details.
+
+% ---------------- Public input and alignment ----------------
+@misc{bai2022cai,
+  author = {Bai, Yuntao and others},
+  title  = {Constitutional {AI}: Harmlessness from {AI} Feedback},
+  year   = {2022},
+  howpublished = {arXiv preprint arXiv:2212.08073},
+  url    = {https://arxiv.org/abs/2212.08073}
+}
+@inproceedings{huang2024ccai,
+  author    = {Huang, Saffron and Siddarth, Divya and Lovitt, Liane and Liao, Thomas I. and Durmus, Esin and Tamkin, Alex and Ganguli, Deep},
+  title     = {Collective Constitutional {AI}: Aligning a Language Model with Public Input},
+  booktitle = {Proc. ACM Conf. Fairness, Accountability, and Transparency (FAccT)},
+  pages     = {1395--1417},
+  year      = {2024},
+  doi       = {10.1145/3630106.3658979}
+}
+@inproceedings{conitzer2024social,
+  author    = {Conitzer, Vincent and others},
+  title     = {Position: Social Choice Should Guide {AI} Alignment in Dealing with Diverse Human Feedback},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  series    = {PMLR},
+  volume    = {235},
+  pages     = {9346--9360},
+  year      = {2024},
+  url       = {https://proceedings.mlr.press/v235/conitzer24a.html}
+}
+@inproceedings{sorensen2024pluralistic,
+  author    = {Sorensen, Taylor and others},
+  title     = {Position: A Roadmap to Pluralistic Alignment},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  series    = {PMLR},
+  volume    = {235},
+  pages     = {46280--46302},
+  year      = {2024},
+  url       = {https://proceedings.mlr.press/v235/sorensen24a.html}
+}
+@inproceedings{fish2024generative,
+  author    = {Fish, Sara and G{\"o}lz, Paul and Parkes, David C. and Procaccia, Ariel D. and Rusak, Gili and Shapira, Itai and W{\"u}thrich, Manuel},
+  title     = {Generative Social Choice},
+  booktitle = {Proc. ACM Conf. Economics and Computation (EC)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2309.01291}
+}
+@misc{mushkani2026ledger,
+  author = {Mushkani, Rashid},
+  title  = {Participation Ledger},
+  year   = {2026},
+  howpublished = {arXiv preprint arXiv:2602.10916},
+  url    = {https://arxiv.org/abs/2602.10916}
+}
+
+% ---------------- Safety classifiers and judges ----------------
+@misc{inan2023llamaguard,
+  author = {Inan, Hakan and others},
+  title  = {Llama Guard: {LLM}-based Input-Output Safeguard for Human-{AI} Conversations},
+  year   = {2023},
+  howpublished = {arXiv preprint arXiv:2312.06674},
+  url    = {https://arxiv.org/abs/2312.06674}
+}
+@inproceedings{han2024wildguard,
+  author    = {Han, Seungju and others},
+  title     = {{WildGuard}: Open One-Stop Moderation Tools for Safety Risks, Jailbreaks, and Refusals of {LLMs}},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2406.18495}
+}
+@misc{zeng2024shieldgemma,
+  author = {Zeng, Wenjun and others},
+  title  = {{ShieldGemma}: Generative {AI} Content Moderation Based on {Gemma}},
+  year   = {2024},
+  howpublished = {arXiv preprint arXiv:2407.21772},
+  url    = {https://arxiv.org/abs/2407.21772}
+}
+@misc{hoover2025dynaguard,
+  author = {Hoover, Monte and Baherwani, Vatsal and Jain, Neel and Saifullah, Khalid and Vincent, Joseph and Jain, Chirag and Kazemi Rad, Melissa and Bruss, C. Bayan and Panda, Ashwinee and Goldstein, Tom},
+  title  = {{DynaGuard}: A Dynamic Guardian Model With User-Defined Policies},
+  year   = {2025},
+  howpublished = {arXiv preprint arXiv:2509.02563},
+  url    = {https://arxiv.org/abs/2509.02563}
+}
+@misc{singh2026nemotron,
+  author = {Singh, Vinay and Doshi, Aditya and Sreedhar, Makesh Narsimhan and Ghosh, Shaona and Luna, Katherine},
+  title  = {{Nemotron} 3.5 Content Safety Moderator: A Compact Multimodal, Multilingual, and Reasoning Enabled Content Safety Moderator},
+  year   = {2026},
+  howpublished = {arXiv preprint arXiv:2608.27548},
+  url    = {https://arxiv.org/abs/2608.27548}
+}
+@inproceedings{palla2025policy,
+  author    = {Palla, Konstantina and others},
+  title     = {Policy-as-Prompt: Rethinking Content Moderation in the Age of Large Language Models},
+  booktitle = {Proc. ACM Conf. Fairness, Accountability, and Transparency (FAccT)},
+  year      = {2025},
+  doi       = {10.1145/3715275.3732054}
+}
+@inproceedings{zheng2023judging,
+  author    = {Zheng, Lianmin and others},
+  title     = {Judging {LLM}-as-a-Judge with {MT-Bench} and {Chatbot Arena}},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+  year      = {2023},
+  url       = {https://arxiv.org/abs/2306.05685}
+}
+@misc{zhao2025onetoken,
+  author = {Zhao, Yulai and Liu, Haolin and Yu, Dian and Kung, S. Y. and Chen, Meijia and Mi, Haitao and Yu, Dong},
+  title  = {One Token to Fool {LLM}-as-a-Judge},
+  year   = {2025},
+  howpublished = {arXiv preprint arXiv:2507.08794},
+  url    = {https://arxiv.org/abs/2507.08794}
+}
+@misc{schwinn2026coin,
+  author = {Schwinn, Leo and Ladenburger, Moritz and Beyer, Tim and Mofakhami, Mehrnaz and Gidel, Gauthier and G{\"u}nnemann, Stephan},
+  title  = {A Coin Flip for Safety: {LLM} Judges Fail to Reliably Measure Adversarial Robustness},
+  year   = {2026},
+  howpublished = {arXiv preprint arXiv:2603.06594},
+  url    = {https://arxiv.org/abs/2603.06594}
+}
+@inproceedings{rottger2024xstest,
+  author    = {R{\"o}ttger, Paul and Kirk, Hannah Rose and Vidgen, Bertie and Attanasio, Giuseppe and Bianchi, Federico and Hovy, Dirk},
+  title     = {{XSTest}: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models},
+  booktitle = {Proc. Conf. North American Chapter of the Association for Computational Linguistics (NAACL)},
+  pages     = {5377--5400},
+  year      = {2024},
+  doi       = {10.18653/v1/2024.naacl-long.301}
+}
+
+% ---------------- Verifiable training and records ----------------
+@inproceedings{jia2021pol,
+  author    = {Jia, Hengrui and Yaghini, Mohammad and Choquette-Choo, Christopher A. and Dullerud, Natalie and Thudi, Anvith and Chandrasekaran, Varun and Papernot, Nicolas},
+  title     = {Proof-of-Learning: Definitions and Practice},
+  booktitle = {Proc. IEEE Symp. Security and Privacy (S\&P)},
+  year      = {2021},
+  url       = {https://arxiv.org/abs/2103.05633}
+}
+@inproceedings{fang2023pol,
+  author    = {Fang, Congyu and Jia, Hengrui and Thudi, Anvith and Yaghini, Mohammad and Choquette-Choo, Christopher A. and Dullerud, Natalie and Chandrasekaran, Varun and Papernot, Nicolas},
+  title     = {Proof-of-Learning is Currently More Broken Than You Think},
+  booktitle = {Proc. IEEE European Symp. Security and Privacy (EuroS\&P)},
+  year      = {2023},
+  url       = {https://arxiv.org/abs/2208.03567}
+}
+@inproceedings{srivastava2024optimistic,
+  author    = {Srivastava, Megha and Arora, Simran and Boneh, Dan},
+  title     = {Optimistic Verifiable Training by Controlling Hardware Nondeterminism},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2403.09603}
+}
+@inproceedings{tran2022proml,
+  author    = {Tran, Nguyen Khoi and Sabir, Bushra and Babar, M. Ali and Cui, Nini and Abolhasan, Mehran and Lipman, Justin},
+  title     = {{ProML}: A Decentralised Platform for Provenance Management of Machine Learning Software Systems},
+  booktitle = {Proc. European Conf. Software Architecture (ECSA)},
+  year      = {2022},
+  url       = {https://arxiv.org/abs/2206.10110}
+}
+@article{oktian2023bcfl,
+  author  = {Oktian, Yustus Eko and Lee, Sang-Gon},
+  title   = {Blockchain-Based Federated Learning System: A Survey on Design Choices},
+  journal = {Sensors},
+  volume  = {23},
+  number  = {12},
+  pages   = {5658},
+  year    = {2023},
+  doi     = {10.3390/s23125658}
+}
+@misc{benet2014ipfs,
+  author = {Benet, Juan},
+  title  = {{IPFS}: Content Addressed, Versioned, {P2P} File System},
+  year   = {2014},
+  howpublished = {arXiv preprint arXiv:1407.3561},
+  url    = {https://arxiv.org/abs/1407.3561}
+}
+@article{haber1991timestamp,
+  author  = {Haber, Stuart and Stornetta, W. Scott},
+  title   = {How to Time-Stamp a Digital Document},
+  journal = {Journal of Cryptology},
+  volume  = {3},
+  number  = {2},
+  pages   = {99--111},
+  year    = {1991},
+  doi     = {10.1007/BF00196791}
+}
+@inproceedings{crosby2009tamper,
+  author    = {Crosby, Scott A. and Wallach, Dan S.},
+  title     = {Efficient Data Structures for Tamper-Evident Logging},
+  booktitle = {Proc. USENIX Security Symp.},
+  year      = {2009},
+  url       = {https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf}
+}
+@misc{rfc9162,
+  author = {Laurie, Ben and Messeri, Eran and Stradling, Rob},
+  title  = {Certificate Transparency Version 2.0},
+  howpublished = {RFC 9162, IETF},
+  year   = {2021},
+  url    = {https://www.rfc-editor.org/rfc/rfc9162}
+}
+@inproceedings{syta2017randomness,
+  author    = {Syta, Ewa and Jovanovic, Philipp and Kokoris Kogias, Eleftherios and Gailly, Nicolas and Gasser, Linus and Khoffi, Ismail and Fischer, Michael J. and Ford, Bryan},
+  title     = {Scalable Bias-Resistant Distributed Randomness},
+  booktitle = {Proc. IEEE Symp. Security and Privacy (S\&P)},
+  year      = {2017},
+  doi       = {10.1109/SP.2017.45}
+}
+
+% ---------------- Models, adapters and collaboration ----------------
+@inproceedings{hu2022lora,
+  author    = {Hu, Edward J. and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
+  title     = {{LoRA}: Low-Rank Adaptation of Large Language Models},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2022},
+  url       = {https://arxiv.org/abs/2106.09685}
+}
+@inproceedings{wang2024flora,
+  author    = {Wang, Ziyao and others},
+  title     = {{FLoRA}: Federated Fine-Tuning Large Language Models with Heterogeneous Low-Rank Adaptations},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2409.05976}
+}
+@inproceedings{kandpal2023gittheta,
+  author    = {Kandpal, Nikhil and Lester, Brian and Muqeeth, Mohammed and Mascarenhas, Anisha and Evans, Monty and others},
+  title     = {{Git-Theta}: A {Git} Extension for Collaborative Development of Machine Learning Models},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  series    = {PMLR},
+  volume    = {202},
+  year      = {2023},
+  url       = {https://proceedings.mlr.press/v202/kandpal23b/kandpal23b.pdf}
+}
+@article{raffel2023opensource,
+  author  = {Raffel, Colin},
+  title   = {Building Machine Learning Models Like Open Source Software},
+  journal = {Communications of the ACM},
+  year    = {2023},
+  doi     = {10.1145/3545111}
+}
+@inproceedings{qi2024finetuning,
+  author    = {Qi, Xiangyu and Zeng, Yi and Xie, Tinghao and Chen, Pin-Yu and Jia, Ruoxi and Mittal, Prateek and Henderson, Peter},
+  title     = {Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2310.03693}
+}
+@misc{qwen2024qwen25,
+  author = {{Qwen Team}},
+  title  = {{Qwen2.5} Technical Report},
+  year   = {2024},
+  howpublished = {arXiv preprint arXiv:2412.15115},
+  url    = {https://arxiv.org/abs/2412.15115}
+}
+
+% ---------------- Benchmarks ----------------
+@inproceedings{hendrycks2021mmlu,
+  author    = {Hendrycks, Dan and others},
+  title     = {Measuring Massive Multitask Language Understanding},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2021}
+}
+@misc{cobbe2021gsm8k,
+  author = {Cobbe, Karl and others},
+  title  = {Training Verifiers to Solve Math Word Problems},
+  year   = {2021},
+  howpublished = {arXiv preprint arXiv:2110.14168},
+  url    = {https://arxiv.org/abs/2110.14168}
+}
+@misc{zhou2023ifeval,
+  author = {Zhou, Jeffrey and others},
+  title  = {Instruction-Following Evaluation for Large Language Models},
+  year   = {2023},
+  howpublished = {arXiv preprint arXiv:2311.07911},
+  url    = {https://arxiv.org/abs/2311.07911}
+}
+@misc{chen2021humaneval,
+  author = {Chen, Mark and others},
+  title  = {Evaluating Large Language Models Trained on Code},
+  year   = {2021},
+  howpublished = {arXiv preprint arXiv:2107.03374},
+  url    = {https://arxiv.org/abs/2107.03374}
+}
+
+% ---------------- Statistics ----------------
+@article{mcnemar1947note,
+  author  = {McNemar, Quinn},
+  title   = {Note on the Sampling Error of the Difference between Correlated Proportions or Percentages},
+  journal = {Psychometrika},
+  volume  = {12},
+  pages   = {153--157},
+  year    = {1947},
+  doi     = {10.1007/bf02295996}
+}
+@article{dietterich1998approximate,
+  author  = {Dietterich, Thomas G.},
+  title   = {Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms},
+  journal = {Neural Computation},
+  volume  = {10},
+  number  = {7},
+  pages   = {1895--1923},
+  year    = {1998},
+  doi     = {10.1162/089976698300017197}
+}
+@article{wilson1927probable,
+  author  = {Wilson, Edwin B.},
+  title   = {Probable Inference, the Law of Succession, and Statistical Inference},
+  journal = {Journal of the American Statistical Association},
+  volume  = {22},
+  pages   = {209--212},
+  year    = {1927},
+  doi     = {10.1080/01621459.1927.10502953}
+}
+@book{efron1993bootstrap,
+  author    = {Efron, Bradley and Tibshirani, Robert J.},
+  title     = {An Introduction to the Bootstrap},
+  publisher = {Chapman \& Hall},
+  year      = {1993}
+}
